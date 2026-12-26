@@ -59,7 +59,7 @@ document.head.appendChild(s);
 let p1 = { y: 175, targetY: 175, score: 0 };
 let p2 = { y: 175, targetY: 175, score: 0 };
 const PAD_W = 12, PAD_H = 90;
-let ball = { x: 360, y: 220, vx: 320, vy: 160, r: 9 };
+let ball = { x: 360, y: 220, vx: 320, vy: 160, r: 9, wait: 0 };
 let keys = {}, lastPadSend = 0, lastSentY = -1;
 
 window.addEventListener('keydown', e => { keys[e.key] = true; });
@@ -112,6 +112,7 @@ function sendBallState() {
         y: Math.round(ball.y),
         vx: +ball.vx.toFixed(1),
         vy: +ball.vy.toFixed(1),
+        wait: +ball.wait.toFixed(2),
         s1: p1.score,
         s2: p2.score
       }
@@ -126,7 +127,7 @@ function connectChannel() {
     if (role === 1 && mode === 'wait') {
       mode = 'online';
       launchBall(1);
-      channel.send({ type: 'broadcast', event: 'start', payload: { vx: ball.vx, vy: ball.vy } });
+      channel.send({ type: 'broadcast', event: 'start', payload: { vx: ball.vx, vy: ball.vy, wait: ball.wait } });
       showGame('🌐 Комната ' + roomCode + ' (Вы: Левый)');
     }
   });
@@ -137,6 +138,7 @@ function connectChannel() {
       ball.x = 360; ball.y = 220;
       ball.vx = payload.vx || 320;
       ball.vy = payload.vy || 160;
+      ball.wait = payload.wait !== undefined ? payload.wait : 3;
       showGame('🌐 Комната ' + roomCode + ' (Вы: Правый)');
     }
   });
@@ -152,6 +154,7 @@ function connectChannel() {
       ball.y = payload.y;
       ball.vx = payload.vx;
       ball.vy = payload.vy;
+      ball.wait = payload.wait || 0;
       p1.score = payload.s1;
       p2.score = payload.s2;
       sb.textContent = p1.score + ' : ' + p2.score;
@@ -169,6 +172,7 @@ function launchBall(dir) {
   ball.x = 360; ball.y = 220;
   ball.vx = 320 * dir;
   ball.vy = (Math.random() > 0.5 ? 1 : -1) * (120 + Math.random() * 110);
+  ball.wait = 3.0; // Задержка 3 секунды перед вылетом
   sendBallState();
 }
 
@@ -199,12 +203,30 @@ function update(dt) {
   }
 
   if (mode === 'bot') {
-    const target = ball.y - PAD_H / 2;
+    const target = ball.wait > 0 ? (220 - PAD_H / 2) : (ball.y - PAD_H / 2);
     const diff = target - p2.y;
     p2.y += Math.sign(diff) * Math.min(300 * dt, Math.abs(diff));
     p2.y = Math.max(0, Math.min(cv.height - PAD_H, p2.y));
   }
 
+  // Отправка позиции ракетки
+  const now = performance.now();
+  if (mode === 'online' && channel && now - lastPadSend >= 65) {
+    const myY = Math.round(role === 1 ? p1.y : p2.y);
+    if (myY !== lastSentY) {
+      lastSentY = myY;
+      lastPadSend = now;
+      channel.send({ type: 'broadcast', event: 'pad', payload: { y: myY } });
+    }
+  }
+
+  // Обратный отсчёт 3 секунды перед вылетом мяча
+  if (ball.wait > 0) {
+    ball.wait = Math.max(0, ball.wait - dt);
+    return;
+  }
+
+  // Движение мяча
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
 
@@ -244,16 +266,41 @@ function update(dt) {
       launchBall(-1);
     }
   }
+}
 
-  const now = performance.now();
-  if (mode === 'online' && channel && now - lastPadSend >= 65) {
-    const myY = Math.round(role === 1 ? p1.y : p2.y);
-    if (myY !== lastSentY) {
-      lastSentY = myY;
-      lastPadSend = now;
-      channel.send({ type: 'broadcast', event: 'pad', payload: { y: myY } });
-    }
-  }
+function drawArrow() {
+  const angle = Math.atan2(ball.vy, ball.vx);
+  const len = 68;
+  const ex = ball.x + Math.cos(angle) * len;
+  const ey = ball.y + Math.sin(angle) * len;
+
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.fillStyle = '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+
+  // Линия стрелки
+  ctx.beginPath();
+  ctx.moveTo(ball.x + Math.cos(angle) * 18, ball.y + Math.sin(angle) * 18);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+
+  // Наконечник стрелки
+  const head = 13;
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - head * Math.cos(angle - 0.5), ey - head * Math.sin(angle - 0.5));
+  ctx.lineTo(ex - head * Math.cos(angle + 0.5), ey - head * Math.sin(angle + 0.5));
+  ctx.closePath();
+  ctx.fill();
+
+  // Цифра обратного отсчёта над мячом (3, 2, 1)
+  ctx.fillStyle = '#fde047';
+  ctx.font = '900 32px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(Math.ceil(ball.wait)), ball.x, ball.y - 26);
+  ctx.restore();
 }
 
 function draw() {
@@ -266,6 +313,8 @@ function draw() {
 
   ctx.fillStyle = '#f472b6';
   ctx.fillRect(cv.width - 20 - PAD_W, p2.y, PAD_W, PAD_H);
+
+  if (ball.wait > 0) drawArrow();
 
   ctx.fillStyle = '#fde047';
   ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
