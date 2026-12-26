@@ -14,7 +14,8 @@ function getPlayerCups(u) {
 
 function getClanCups(clan, allUsers) {
   if (!clan || !clan.members) return 0;
-  return clan.members.reduce((acc, nick) => acc + getPlayerCups(allUsers[nick]), 0);
+  const membersSum = clan.members.reduce((acc, nick) => acc + getPlayerCups(allUsers[nick]), 0);
+  return membersSum + (Number(clan.bonusCups) || 0);
 }
 
 function updClanDot() {
@@ -30,6 +31,7 @@ function updClanDot() {
 }
 
 setInterval(updClanDot, 3000);
+
 function openClans(tab = 'my') {
   const me = getActNick();
   const box = modal('🛡️ Кланы и Кубки');
@@ -113,7 +115,7 @@ function openClans(tab = 'my') {
       if (name.length < 3 || tag.length < 2) { err.textContent = 'Укажите название (мин. 3) и тег (мин. 2)'; return; }
       if (Object.values(cs).some(x => x.name.toLowerCase() === name.toLowerCase())) { err.textContent = 'Такое название уже занято'; return; }
       const id = 'cl_' + Date.now();
-      cs[id] = { id, name, tag, owner: me, members: [me], joinReqs: [] };
+      cs[id] = { id, name, tag, owner: me, members: [me], joinReqs: [], bonusCups: 0 };
       a[me].coins -= 500; a[me].clan = id;
       setC(cs); setU(a); applyUser(me); openClans('my');
     };
