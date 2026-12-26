@@ -1,3 +1,47 @@
+function findPlayerClan(nick, u) {
+  let cId = u.clan || u.clanId || u.clanName;
+  let allClans = (typeof getC === 'function') ? getC() : null;
+
+  if (!allClans) {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.toLowerCase().includes('clan')) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k));
+          if (parsed && typeof parsed === 'object') {
+            allClans = parsed;
+            break;
+          }
+        } catch (e) {}
+      }
+    }
+  }
+
+  if (allClans) {
+    const list = Array.isArray(allClans) ? allClans : Object.values(allClans);
+    for (const c of list) {
+      if (!c || typeof c !== 'object') continue;
+      const members = Array.isArray(c.members)
+        ? c.members
+        : (c.members ? Object.keys(c.members) : []);
+
+      if (
+        (cId && (c.id === cId || c.name === cId || c.tag === cId)) ||
+        c.leader === nick ||
+        c.owner === nick ||
+        members.includes(nick)
+      ) {
+        const isLeader = (c.leader === nick || c.owner === nick);
+        const tag = c.tag ? '[' + c.tag + '] ' : '';
+        const name = c.name || c.title || cId || 'Без названия';
+        return tag + name + (isLeader ? ' (👑 Глава)' : '');
+      }
+    }
+  }
+
+  return cId ? String(cId) : 'Нет клана';
+}
+
 function openProfileSearch(preNick) {
   const box = modal('🔍 Просмотр аккаунта');
   const all = getU();
@@ -37,6 +81,8 @@ function openProfileSearch(preNick) {
     }
 
     const skinObj = SKINS.find(s => s.id === (u.eq || 'default')) || SKINS[0];
+    const clanText = findPlayerClan(nick, u);
+
     const head = el('div', 'background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px;margin-bottom:10px', null, out);
     el('div', 'font-size:16px;font-weight:900;color:#38bdf8;margin-bottom:8px', '👤 ' + nick + (nick === user ? ' (Вы)' : ''), head);
 
@@ -45,6 +91,7 @@ function openProfileSearch(preNick) {
     el('div', 'color:#c084fc', '🎡 Прокруты: ' + (Number(u.wSpins) || 0), stats);
     el('div', 'color:#34d399', '💡 Подсказки: ' + (Number(u.hints) || 0), stats);
     el('div', 'color:#e2e8f0', '🎨 Скин: ' + skinObj.n, stats);
+    el('div', 'color:#38bdf8;grid-column:span 2;margin-top:2px', '🛡️ Клан: ' + clanText, stats);
 
     el('div', 'font-size:12px;color:#94a3b8;font-weight:700;margin:8px 0 6px', '🏆 Рекорды в играх:', out);
     const recs = u.records || {};
