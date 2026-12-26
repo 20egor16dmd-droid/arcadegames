@@ -40,6 +40,10 @@ function openDevPanel() {
   const bCups = el('button', 'width:100%;padding:12px;background:#0284c7;font-size:14px', '🏆 Выдать кубки клану', list);
   bCups.className = 'btn-main';
   bCups.onclick = () => openDevGiveClan();
+
+  const bBan = el('button', 'width:100%;padding:12px;background:#dc2626;font-size:14px', '🔨 Бан / Разбан игрока', list);
+  bBan.className = 'btn-main';
+  bBan.onclick = () => openDevBan();
 }
 
 function openDevGiveUser(type) {
@@ -113,7 +117,6 @@ function openDevGiveUser(type) {
     st.textContent = '✅ Игроку ' + target + ' выдано: ' + (val > 0 ? '+' : '') + val + (isCoins ? ' 🪙' : ' 🎡');
   };
 }
-
 function openDevGiveClan() {
   const box = modal('🏆 Выдать кубки клану');
   const clans = getC();
@@ -174,5 +177,94 @@ function openDevGiveClan() {
 
     st.style.color = '#34d399';
     st.textContent = '✅ Клану [' + found.tag + '] ' + found.name + ' добавлено: ' + (val > 0 ? '+' : '') + val + ' 🏆';
+  };
+}
+
+function openDevBan() {
+  const box = modal('🔨 Бан / Разбан игрока');
+  const all = getU();
+  const nicks = Object.keys(all);
+
+  el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Никнейм игрока:', box);
+  const iNick = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  iNick.placeholder = 'Введите никнейм...';
+
+  if (nicks.length) {
+    const chips = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px', null, box);
+    nicks.forEach(n => {
+      const isB = !!all[n].banned && (!all[n].banUntil || all[n].banUntil > Date.now());
+      const ch = el('button', 'font-size:11px;padding:4px 8px;' + (isB ? 'border-color:#ef4444;color:#f87171' : ''), (isB ? '🚫 ' : '👤 ') + n, chips);
+      ch.className = 'btn';
+      ch.onclick = () => { iNick.value = n; };
+    });
+  }
+
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Срок блокировки:', box);
+  const selTime = el('select', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:14px', null, box);
+  const times = [
+    { label: '⏱️ На 10 минут', ms: 10 * 60 * 1000 },
+    { label: '⏱️ На 1 час', ms: 60 * 60 * 1000 },
+    { label: '📅 На 1 день (24 часа)', ms: 24 * 60 * 60 * 1000 },
+    { label: '📅 На 7 дней', ms: 7 * 24 * 60 * 60 * 1000 },
+    { label: '🗓️ На 1 месяц (30 дней)', ms: 30 * 24 * 60 * 60 * 1000 },
+    { label: '♾️ Навсегда', ms: 0 }
+  ];
+  times.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = String(t.ms);
+    opt.textContent = t.label;
+    selTime.appendChild(opt);
+  });
+
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Причина бана (покажется игроку):', box);
+  const iReason = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  iReason.placeholder = 'Например: Читы / Нарушение правил';
+
+  const st = el('div', 'font-size:12px;min-height:20px;margin-bottom:8px;font-weight:700', '', box);
+  const row = el('div', 'display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:6px', null, box);
+
+  const bBack = el('button', null, '← Назад', row);
+  bBack.className = 'btn';
+  bBack.onclick = openDevPanel;
+
+  const bBan = el('button', 'background:#dc2626', '🔨 Забанить', row);
+  bBan.className = 'btn-main';
+
+  const bUnban = el('button', 'background:#10b981', '✅ Разбанить', row);
+  bUnban.className = 'btn-main';
+
+  bBan.onclick = () => {
+    const target = iNick.value.trim();
+    const users = getU();
+    if (!target || !users[target]) {
+      st.style.color = '#f87171';
+      st.textContent = '❌ Игрок не найден';
+      return;
+    }
+    const dur = Number(selTime.value);
+    users[target].banned = true;
+    users[target].banUntil = dur > 0 ? (Date.now() + dur) : 0;
+    users[target].banReason = iReason.value.trim() || 'Нарушение правил портала';
+    setU(users);
+    if (user === target && typeof logoutUser === 'function') logoutUser();
+    const timeText = selTime.options[selTime.selectedIndex].text.replace(/^[^\s]+\s/, '');
+    st.style.color = '#f87171';
+    st.textContent = '🚫 Игрок ' + target + ' забанен (' + timeText + ')!';
+  };
+
+  bUnban.onclick = () => {
+    const target = iNick.value.trim();
+    const users = getU();
+    if (!target || !users[target]) {
+      st.style.color = '#f87171';
+      st.textContent = '❌ Игрок не найден';
+      return;
+    }
+    delete users[target].banned;
+    delete users[target].banUntil;
+    delete users[target].banReason;
+    setU(users);
+    st.style.color = '#34d399';
+    st.textContent = '✅ Игрок ' + target + ' разбанен!';
   };
 }
