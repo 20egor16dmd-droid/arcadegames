@@ -15,15 +15,13 @@
   .btn:hover { border-color: #38bdf8; }
   .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 12px 18px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; width: 100%; margin-top: 6px; }
   .modal-bg { position: fixed; inset: 0; background: rgba(6,9,19,0.92); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; }
-  .box { background: #131b2e; border: 2px solid #263354; border-radius: 22px; padding: 18px; width: 100%; max-width: 430px; max-height: 94vh; overflow-y: auto; }
+  .box { background: #131b2e; border: 2px solid #263354; border-radius: 22px; padding: 18px; width: 100%; max-width: 420px; max-height: 94vh; overflow-y: auto; }
   .box h2 { font-size: 20px; color: #38bdf8; margin-bottom: 10px; text-align: center; }
-  #preview-box { width: 100%; height: 180px; background: radial-gradient(circle, #1e293b, #090d16); border-radius: 14px; border: 1px solid #334155; margin-bottom: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  #preview-box { width: 100%; height: 170px; background: radial-gradient(circle, #1e293b, #090d16); border-radius: 14px; border: 1px solid #334155; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
   .opt-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; background: #090d16; padding: 8px 12px; border-radius: 11px; border: 1px solid #1e293b; font-size: 13px; font-weight: 700; }
   input[type="color"] { width: 42px; height: 28px; border: none; background: none; cursor: pointer; }
   select { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
   .toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: rgba(16,185,129,0.95); color: #fff; padding: 9px 18px; border-radius: 999px; font-weight: 800; font-size: 14px; z-index: 30; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
-  .labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
-  .tag { position: absolute; transform: translate(-50%, -100%); background: rgba(9,13,22,0.8); border: 1px solid rgba(56,189,248,0.4); color: #fff; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; white-space: nowrap; }
   #joy-zone { position: fixed; bottom: 24px; left: 24px; width: 110px; height: 110px; border-radius: 50%; background: rgba(30,41,59,0.6); border: 2px solid rgba(99,102,241,0.7); z-index: 20; display: none; }
   #joy-stick { position: absolute; top: 33px; left: 33px; width: 40px; height: 40px; border-radius: 50%; background: #6366f1; }
   #jump-btn { position: fixed; bottom: 32px; right: 24px; width: 78px; height: 78px; border-radius: 50%; background: rgba(245,158,11,0.9); border: 3px solid #fde047; color: #090d16; font-weight: 900; font-size: 14px; z-index: 20; display: none; }
@@ -39,21 +37,20 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="labels" id="labels"></div>
 <div id="joy-zone"><div id="joy-stick"></div></div>
 <button id="jump-btn">ПРЫЖОК</button>
-
+<canvas id="world-cv"></canvas>
 <div class="modal-bg" id="skin-modal" style="display:none">
   <div class="box">
-    <h2>🎨 Создание персонажа</h2>
-    <div id="preview-box"></div>
-    <div class="opt-row"><span>Цвет кожи (лицо и кисти)</span><input type="color" id="c-head" value="#fcd34d" oninput="updatePreview()"></div>
-    <div class="opt-row"><span>Цвет куртки / кофты</span><input type="color" id="c-body" value="#38bdf8" oninput="updatePreview()"></div>
-    <div class="opt-row"><span>Цвет штанов</span><input type="color" id="c-legs" value="#1e293b" oninput="updatePreview()"></div>
-    <div class="opt-row"><span>Цвет глаз</span><input type="color" id="c-eyes" value="#0f172a" oninput="updatePreview()"></div>
+    <h2>🎨 Создание 3D-персонажа</h2>
+    <div id="preview-box"><canvas id="prev-cv" width="240" height="165"></canvas></div>
+    <div class="opt-row"><span>Цвет кожи (лицо и кисти)</span><input type="color" id="c-head" value="#fcd34d"></div>
+    <div class="opt-row"><span>Цвет куртки</span><input type="color" id="c-body" value="#38bdf8"></div>
+    <div class="opt-row"><span>Цвет штанов</span><input type="color" id="c-legs" value="#1e293b"></div>
+    <div class="opt-row"><span>Цвет глаз</span><input type="color" id="c-eyes" value="#0f172a"></div>
     <div class="opt-row">
       <span>Головной убор</span>
-      <select id="c-hat" onchange="updatePreview()">
+      <select id="c-hat">
         <option value="none">Без шапки</option>
         <option value="crown">👑 Золотая корона</option>
         <option value="ears">🐰 Заячьи ушки</option>
@@ -65,8 +62,9 @@
     <button class="btn-main" onclick="saveSkin()">🚀 Телепорт в 3D мир</button>
   </div>
 </div>
+
 <script>
-const SKIN_KEY = 'gc_3d_skin_v2';
+const SKIN_KEY = 'gc_3d_skin_v3';
 let myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 900));
 let mySkin = null;
 try { mySkin = JSON.parse(localStorage.getItem(SKIN_KEY)); } catch (e) {}
@@ -77,7 +75,7 @@ function showToast(txt, color) {
   t.style.background = color || 'rgba(16,185,129,0.95)';
   t.style.display = 'block';
   clearTimeout(window._t3d);
-  window._t3d = setTimeout(() => { t.style.display = 'none'; }, 2400);
+  window._t3d = setTimeout(() => { t.style.display = 'none'; }, 2300);
 }
 
 function addCoins(n) {
@@ -116,136 +114,6 @@ function readFormSkin() {
   };
 }
 
-function buildCharacter(skin) {
-  const sk = Object.assign({ head: '#fcd34d', body: '#38bdf8', legs: '#1e293b', eyes: '#0f172a', hat: 'none' }, skin || {});
-  const root = new THREE.Group();
-
-  const skinMat = new THREE.MeshStandardMaterial({ color: sk.head, roughness: 0.5 });
-  const bodyMat = new THREE.MeshStandardMaterial({ color: sk.body, roughness: 0.6 });
-  const legMat = new THREE.MeshStandardMaterial({ color: sk.legs, roughness: 0.7 });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: sk.eyes });
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-
-  function makeLeg(x) {
-    const piv = new THREE.Group();
-    piv.position.set(x, 0.78, 0);
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.3), legMat);
-    leg.position.y = -0.32;
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.4), shoeMat);
-    shoe.position.set(0, -0.7, 0.05);
-    piv.add(leg, shoe);
-    return piv;
-  }
-  const leftLeg = makeLeg(-0.18), rightLeg = makeLeg(0.18);
-  root.add(leftLeg, rightLeg);
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.85, 0.42), bodyMat);
-  torso.position.y = 1.2;
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.44), shoeMat);
-  belt.position.y = 0.84;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.46), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
-  buckle.position.y = 0.84;
-  root.add(torso, belt, buckle);
-
-  function makeArm(x) {
-    const piv = new THREE.Group();
-    piv.position.set(x, 1.55, 0);
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.26), bodyMat);
-    sleeve.position.y = -0.26;
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), skinMat);
-    hand.position.y = -0.62;
-    piv.add(sleeve, hand);
-    return piv;
-  }
-  const leftArm = makeArm(-0.52), rightArm = makeArm(0.52);
-  root.add(leftArm, rightArm);
-
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.64, 0.64), skinMat);
-  head.position.y = 1.96;
-  root.add(head);
-
-  [-0.14, 0.14].forEach(ex => {
-    const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.04), whiteMat);
-    sclera.position.set(ex, 1.98, 0.32);
-    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.05), eyeMat);
-    pupil.position.set(ex, 1.98, 0.325);
-    root.add(sclera, pupil);
-  });
-
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.04), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
-  mouth.position.set(0, 1.78, 0.325);
-  root.add(mouth);
-
-  if (sk.hat === 'crown') {
-    const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.24, 6), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 }));
-    cr.position.y = 2.38;
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b }));
-    gem.position.set(0, 2.38, 0.31);
-    root.add(cr, gem);
-  } else if (sk.hat === 'ears') {
-    [-0.18, 0.18].forEach(x => {
-      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 0.12), skinMat);
-      ear.position.set(x, 2.5, 0);
-      const inner = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.36, 0.13), new THREE.MeshStandardMaterial({ color: 0xf472b6 }));
-      inner.position.set(x, 2.5, 0.01);
-      root.add(ear, inner);
-    });
-  } else if (sk.hat === 'halo') {
-    const hl = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b }));
-    hl.rotation.x = Math.PI / 2; hl.position.y = 2.46;
-    root.add(hl);
-  } else if (sk.hat === 'wizard') {
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x6366f1 }));
-    brim.position.y = 2.29;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 16), new THREE.MeshStandardMaterial({ color: 0x4f46e5 }));
-    cone.position.y = 2.64;
-    root.add(brim, cone);
-  } else if (sk.hat === 'headphones') {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
-    band.position.y = 1.98;
-    const cupMat = new THREE.MeshStandardMaterial({ color: 0x090d16 });
-    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), cupMat); c1.rotation.z = Math.PI / 2; c1.position.set(-0.35, 1.98, 0);
-    const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), cupMat); c2.rotation.z = Math.PI / 2; c2.position.set(0.35, 1.98, 0);
-    root.add(band, c1, c2);
-  }
-
-  root.userData = { leftLeg, rightLeg, leftArm, rightArm };
-  return root;
-}
-
-let prevScene, prevCam, prevRend, prevChar;
-function initPreview() {
-  const box = document.getElementById('preview-box');
-  if (prevRend || !window.THREE) return;
-  prevScene = new THREE.Scene();
-  prevCam = new THREE.PerspectiveCamera(45, (box.clientWidth || 350) / 180, 0.1, 20);
-  prevCam.position.set(0, 1.45, 3.6);
-  prevCam.lookAt(0, 1.25, 0);
-  prevRend = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  prevRend.setSize(box.clientWidth || 350, 180);
-  box.appendChild(prevRend.domElement);
-  prevScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-  const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(3, 5, 4); prevScene.add(dl);
-  updatePreview();
-  (function spin() {
-    requestAnimationFrame(spin);
-    if (document.getElementById('skin-modal').style.display !== 'none' && prevChar) {
-      prevChar.rotation.y += 0.025;
-      prevRend.render(prevScene, prevCam);
-    }
-  })();
-}
-
-function updatePreview() {
-  if (!prevScene) return;
-  const rot = prevChar ? prevChar.rotation.y : 0.4;
-  if (prevChar) prevScene.remove(prevChar);
-  prevChar = buildCharacter(readFormSkin());
-  prevChar.rotation.y = rot;
-  prevScene.add(prevChar);
-}
-
 function openSkinModal() {
   if (mySkin) {
     document.getElementById('c-head').value = mySkin.head;
@@ -255,460 +123,409 @@ function openSkinModal() {
     document.getElementById('c-hat').value = mySkin.hat;
   }
   document.getElementById('skin-modal').style.display = 'flex';
-  if (window.THREE) { initPreview(); updatePreview(); }
 }
 
 function saveSkin() {
   mySkin = readFormSkin();
   localStorage.setItem(SKIN_KEY, JSON.stringify(mySkin));
   document.getElementById('skin-modal').style.display = 'none';
-  if (window.rebuildMyPlayer) window.rebuildMyPlayer();
 }
 
 if (!mySkin) openSkinModal();
-
-function loadWithFallback(urls) {
-  return new Promise((resolve, reject) => {
-    let idx = 0;
-    function tryNext() {
-      if (idx >= urls.length) { reject(); return; }
-      const s = document.createElement('script');
-      s.src = urls[idx++];
-      s.onload = resolve;
-      s.onerror = () => { s.remove(); tryNext(); };
-      document.head.appendChild(s);
-    }
-    tryNext();
-  });
+function shadeHex(hex, factor) {
+  const c = parseInt(hex.replace('#', ''), 16);
+  const r = Math.min(255, Math.max(0, Math.round(((c >> 16) & 255) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(((c >> 8) & 255) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round((c & 255) * factor)));
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
-showToast('⏳ Загрузка 3D-мира...', 'rgba(56,189,248,0.9)');
+function createCam(w, h, fov) {
+  return { x: 0, y: 5, z: 10, yaw: 0, pitch: 0.35, w: w, h: h, fov: fov || 520 };
+}
 
-Promise.all([
-  loadWithFallback([
-    'https://cloudflare.com',
-    'https://unpkg.com',
-    'https://jsdelivr.net'
-  ]),
-  loadWithFallback([
-    'https://unpkg.com',
-    'https://jsdelivr.net'
-  ]).catch(() => null)
-]).then(() => {
-  document.getElementById('toast').style.display = 'none';
-  if (document.getElementById('skin-modal').style.display !== 'none') {
-    initPreview();
-    updatePreview();
+function projectPt(pt, cam) {
+  const dx = pt.x - cam.x, dy = pt.y - cam.y, dz = pt.z - cam.z;
+  const cy = Math.cos(-cam.yaw), sy = Math.sin(-cam.yaw);
+  const x1 = dx * cy - dz * sy;
+  const z1 = dx * sy + dz * cy;
+  const cp = Math.cos(-cam.pitch), sp = Math.sin(-cam.pitch);
+  const y2 = dy * cp - z1 * sp;
+  const z2 = dy * sp + z1 * cp;
+  if (z2 <= 0.25) return null;
+  const sc = cam.fov / z2;
+  return { sx: cam.w * 0.5 + x1 * sc, sy: cam.h * 0.5 - y2 * sc, z: z2 };
+}
+
+const BOX_FACES = [
+  { a: 3, b: 2, c: 6, d: 7, shade: 1.0 },
+  { a: 4, b: 5, c: 6, d: 7, shade: 0.85 },
+  { a: 0, b: 1, c: 2, d: 3, shade: 0.72 },
+  { a: 0, b: 4, c: 7, d: 3, shade: 0.78 },
+  { a: 1, b: 5, c: 6, d: 2, shade: 0.9 }
+];
+
+function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
+  const rY = rotY || 0;
+  const hw = w / 2, hh = h / 2, hd = d / 2;
+  const local = [
+    [-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd],
+    [-hw, -hh, hd],  [hw, -hh, hd],  [hw, hh, hd],  [-hw, hh, hd]
+  ];
+  const s = Math.sin(rY), c = Math.cos(rY);
+  const world = local.map(v => ({
+    x: cx + v[0] * c + v[2] * s,
+    y: cy + v[1],
+    z: cz - v[0] * s + v[2] * c
+  }));
+  for (let i = 0; i < BOX_FACES.length; i++) {
+    const f = BOX_FACES[i];
+    list.push({
+      pts: [world[f.a], world[f.b], world[f.c], world[f.d]],
+      color: shadeHex(color, f.shade)
+    });
   }
-  initWorld();
-}).catch(() => {
-  showToast('❌ Не удалось загрузить 3D-движок', 'rgba(220,38,38,0.95)');
+}
+function pushCharacter(list, x, y, z, yaw, skin, walkPhase, nick) {
+  const sk = Object.assign({ head: '#fcd34d', body: '#38bdf8', legs: '#1e293b', eyes: '#0f172a', hat: 'none' }, skin || {});
+  const swing = Math.sin(walkPhase) * 0.22;
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const off = (lx, ly, lz) => ({ x: x + lx * cos + lz * sin, y: y + ly, z: z - lx * sin + lz * cos });
+
+  const l1 = off(-0.18, 0.42, swing), l2 = off(0.18, 0.42, -swing);
+  pushBoxFaces(list, l1.x, l1.y, l1.z, 0.28, 0.68, 0.3, sk.legs, yaw);
+  pushBoxFaces(list, l2.x, l2.y, l2.z, 0.28, 0.68, 0.3, sk.legs, yaw);
+  const s1 = off(-0.18, 0.08, swing + 0.05), s2 = off(0.18, 0.08, -swing + 0.05);
+  pushBoxFaces(list, s1.x, s1.y, s1.z, 0.3, 0.16, 0.38, '#0f172a', yaw);
+  pushBoxFaces(list, s2.x, s2.y, s2.z, 0.3, 0.16, 0.38, '#0f172a', yaw);
+
+  pushBoxFaces(list, x, y + 1.18, z, 0.74, 0.84, 0.42, sk.body, yaw);
+  pushBoxFaces(list, x, y + 0.82, z, 0.76, 0.12, 0.44, '#090d16', yaw);
+  const bk = off(0, 0.82, 0.23);
+  pushBoxFaces(list, bk.x, bk.y, bk.z, 0.16, 0.14, 0.04, '#fbbf24', yaw);
+
+  const a1 = off(-0.5, 1.22, -swing), a2 = off(0.5, 1.22, swing);
+  pushBoxFaces(list, a1.x, a1.y, a1.z, 0.24, 0.54, 0.26, sk.body, yaw);
+  pushBoxFaces(list, a2.x, a2.y, a2.z, 0.24, 0.54, 0.26, sk.body, yaw);
+  const h1 = off(-0.5, 0.86, -swing), h2 = off(0.5, 0.86, swing);
+  pushBoxFaces(list, h1.x, h1.y, h1.z, 0.22, 0.2, 0.22, sk.head, yaw);
+  pushBoxFaces(list, h2.x, h2.y, h2.z, 0.22, 0.2, 0.22, sk.head, yaw);
+
+  pushBoxFaces(list, x, y + 1.94, z, 0.64, 0.64, 0.64, sk.head, yaw);
+  [-0.14, 0.14].forEach(ex => {
+    const ew = off(ex, 1.98, 0.33), ep = off(ex, 1.98, 0.34);
+    pushBoxFaces(list, ew.x, ew.y, ew.z, 0.13, 0.13, 0.03, '#ffffff', yaw);
+    pushBoxFaces(list, ep.x, ep.y, ep.z, 0.08, 0.09, 0.03, sk.eyes, yaw);
+  });
+  const mth = off(0, 1.78, 0.335);
+  pushBoxFaces(list, mth.x, mth.y, mth.z, 0.2, 0.05, 0.03, '#991b1b', yaw);
+
+  if (sk.hat === 'crown') {
+    pushBoxFaces(list, x, y + 2.38, z, 0.58, 0.22, 0.58, '#fbbf24', yaw);
+    const gm = off(0, 2.38, 0.3);
+    pushBoxFaces(list, gm.x, gm.y, gm.z, 0.12, 0.12, 0.04, '#ef4444', yaw);
+  } else if (sk.hat === 'ears') {
+    const e1 = off(-0.18, 2.5, 0), e2 = off(0.18, 2.5, 0);
+    pushBoxFaces(list, e1.x, e1.y, e1.z, 0.14, 0.48, 0.12, sk.head, yaw);
+    pushBoxFaces(list, e2.x, e2.y, e2.z, 0.14, 0.48, 0.12, sk.head, yaw);
+  } else if (sk.hat === 'halo') {
+    pushBoxFaces(list, x, y + 2.48, z, 0.56, 0.07, 0.56, '#fde047', yaw);
+  } else if (sk.hat === 'wizard') {
+    pushBoxFaces(list, x, y + 2.29, z, 0.95, 0.06, 0.95, '#6366f1', yaw);
+    pushBoxFaces(list, x, y + 2.52, z, 0.52, 0.4, 0.52, '#4f46e5', yaw);
+    pushBoxFaces(list, x, y + 2.82, z, 0.26, 0.32, 0.26, '#4338ca', yaw);
+  } else if (sk.hat === 'headphones') {
+    pushBoxFaces(list, x, y + 2.3, z, 0.72, 0.08, 0.16, '#38bdf8', yaw);
+    const c1 = off(-0.36, 1.98, 0), c2 = off(0.36, 1.98, 0);
+    pushBoxFaces(list, c1.x, c1.y, c1.z, 0.12, 0.26, 0.26, '#090d16', yaw);
+    pushBoxFaces(list, c2.x, c2.y, c2.z, 0.12, 0.26, 0.26, '#090d16', yaw);
+  }
+
+  if (nick) list.push({ label: nick, pt: { x: x, y: y + 2.85, z: z } });
+}
+
+function renderList(ctx, cam, list) {
+  const projected = [];
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (item.label) {
+      const p = projectPt(item.pt, cam);
+      if (p) projected.push({ label: item.label, sx: p.sx, sy: p.sy, sortZ: p.z });
+      continue;
+    }
+    const p2d = item.pts.map(pt => projectPt(pt, cam));
+    if (p2d.some(p => !p)) continue;
+    const avgZ = (p2d[0].z + p2d[1].z + p2d[2].z + p2d[3].z) * 0.25;
+    projected.push({ p2d: p2d, color: item.color, sortZ: avgZ });
+  }
+  projected.sort((a, b) => b.sortZ - a.sortZ);
+
+  for (let i = 0; i < projected.length; i++) {
+    const f = projected[i];
+    if (f.label) {
+      ctx.font = '800 12px Segoe UI, sans-serif';
+      const tw = ctx.measureText(f.label).width + 12;
+      ctx.fillStyle = 'rgba(9,13,22,0.82)';
+      ctx.fillRect(f.sx - tw / 2, f.sy - 18, tw, 20);
+      ctx.fillStyle = '#38bdf8';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.label, f.sx, f.sy - 4);
+      continue;
+    }
+    ctx.beginPath();
+    ctx.moveTo(f.p2d[0].sx, f.p2d[0].sy);
+    ctx.lineTo(f.p2d[1].sx, f.p2d[1].sy);
+    ctx.lineTo(f.p2d[2].sx, f.p2d[2].sy);
+    ctx.lineTo(f.p2d[3].sx, f.p2d[3].sy);
+    ctx.closePath();
+    ctx.fillStyle = f.color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+const cv = document.getElementById('world-cv'), ctx = cv.getContext('2d');
+const pCv = document.getElementById('prev-cv'), pCtx = pCv.getContext('2d');
+
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize);
+resize();
+
+const platforms = [
+  { x: 0, y: -0.5, z: 0, w: 28, h: 1, d: 28, color: '#1e293b', reward: 0 },
+  { x: -9, y: 0.03, z: -9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0 },
+  { x: 9, y: 0.03, z: -9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0 },
+  { x: -9, y: 0.03, z: 9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0 },
+  { x: 9, y: 0.03, z: 9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0 },
+  { x: 0, y: 0.25, z: 0, w: 4.8, h: 0.5, d: 4.8, color: '#334155', reward: 0 },
+  { x: 0, y: 0.3, z: 0, w: 3.8, h: 0.52, d: 3.8, color: '#0284c7', reward: 0 },
+
+  { x: 0, y: 0.4, z: -16, w: 3.5, h: 0.6, d: 3.5, color: '#10b981', reward: 0 },
+  { x: 0, y: 1.1, z: -21, w: 3.2, h: 0.6, d: 3.2, color: '#10b981', reward: 0 },
+  { x: 0, y: 1.8, z: -26, w: 3.0, h: 0.6, d: 3.0, color: '#10b981', reward: 0 },
+  { x: 0, y: 2.4, z: -31.5, w: 4.5, h: 0.7, d: 4.5, color: '#fbbf24', reward: 10 },
+
+  { x: 16, y: 0.6, z: 0, w: 2.6, h: 0.6, d: 2.6, color: '#f59e0b', reward: 0 },
+  { x: 21, y: 1.5, z: 2, w: 2.4, h: 0.6, d: 2.4, color: '#f59e0b', reward: 0 },
+  { x: 26, y: 2.4, z: -2, w: 2.2, h: 0.6, d: 2.2, color: '#f59e0b', reward: 0 },
+  { x: 31, y: 3.4, z: 1, w: 2.0, h: 0.6, d: 2.0, color: '#f59e0b', reward: 0 },
+  { x: 36.5, y: 4.2, z: 0, w: 4.2, h: 0.7, d: 4.2, color: '#fbbf24', reward: 30 },
+
+  { x: -16, y: 0.8, z: 0, w: 1.8, h: 0.6, d: 1.8, color: '#ef4444', reward: 0 },
+  { x: -21.5, y: 2.0, z: -3, w: 1.6, h: 0.6, d: 1.6, color: '#ef4444', reward: 0 },
+  { x: -27, y: 3.3, z: 2, w: 1.5, h: 0.6, d: 1.5, color: '#ef4444', reward: 0 },
+  { x: -32.5, y: 4.7, z: -2.5, w: 1.4, h: 0.6, d: 1.4, color: '#ef4444', reward: 0 },
+  { x: -38, y: 6.2, z: 1.5, w: 1.3, h: 0.6, d: 1.3, color: '#ef4444', reward: 0 },
+  { x: -44, y: 7.5, z: 0, w: 4.0, h: 0.7, d: 4.0, color: '#fbbf24', reward: 50 }
+];
+
+const staticDeco = [];
+function addTree(x, z) {
+  staticDeco.push({ x: x, y: 0.9, z: z, w: 0.5, h: 1.8, d: 0.5, color: '#78350f' });
+  staticDeco.push({ x: x, y: 2.2, z: z, w: 2.2, h: 1.2, d: 2.2, color: '#059669' });
+  staticDeco.push({ x: x, y: 3.2, z: z, w: 1.5, h: 1.1, d: 1.5, color: '#10b981' });
+}
+function addLamp(x, z) {
+  staticDeco.push({ x: x, y: 1.7, z: z, w: 0.2, h: 3.4, d: 0.2, color: '#475569' });
+  staticDeco.push({ x: x, y: 3.55, z: z, w: 0.45, h: 0.45, d: 0.45, color: '#fde047' });
+}
+function addArch(x, z, rot, color) {
+  const s = Math.sin(rot), c = Math.cos(rot);
+  staticDeco.push({ x: x - 1.7 * c, y: 1.8, z: z + 1.7 * s, w: 0.35, h: 3.6, d: 0.35, color: color });
+  staticDeco.push({ x: x + 1.7 * c, y: 1.8, z: z - 1.7 * s, w: 0.35, h: 3.6, d: 0.35, color: color });
+  staticDeco.push({ x: x, y: 3.6, z: z, w: rot ? 0.45 : 3.8, h: 0.4, d: rot ? 3.8 : 0.45, color: color });
+}
+
+addTree(-10.5, -10.5); addTree(10.5, -10.5); addTree(-10.5, 10.5); addTree(10.5, 10.5);
+addLamp(-5.5, -5.5); addLamp(5.5, -5.5); addLamp(-5.5, 5.5); addLamp(5.5, 5.5);
+addArch(0, -12.5, 0, '#10b981');
+addArch(12.5, 0, Math.PI / 2, '#f59e0b');
+addArch(-12.5, 0, Math.PI / 2, '#ef4444');
+staticDeco.push({ x: -19, y: -1.5, z: -18, w: 6, h: 1.5, d: 6, color: '#1e293b' });
+staticDeco.push({ x: 21, y: 1, z: -19, w: 5, h: 1.5, d: 5, color: '#1e293b' });
+
+const coins = [
+  [-6, 1, -9], [6, 1, -9], [-9, 1, 6], [9, 1, 6], [0, 1, 8], [-8, 1, -4], [8, 1, 4],
+  [0, 1.3, -16], [0, 2.7, -26], [21, 2.4, 2], [31, 4.3, 1], [-21.5, 2.9, -3], [-32.5, 5.6, -2.5]
+].map(p => ({ x: p[0], y: p[1], z: p[2], takenUntil: 0 }));
+
+const stars = Array.from({ length: 120 }, () => ({ x: Math.random() * 2000, y: Math.random() * 600, r: 1 + Math.random() * 1.5 }));
+const pState = { x: 0, y: 0.5, z: 6, vy: 0, onGround: false, yaw: 0, pitch: 0.35, faceYaw: 0, walk: 0 };
+const keys = {};
+let joyVec = { x: 0, z: 0 }, jumpPressed = false, lastRewardTime = 0;
+
+window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') jumpPressed = true; });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+let dragging = false, prevX = 0, prevY = 0;
+cv.addEventListener('mousedown', e => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
+window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  pState.yaw -= (e.clientX - prevX) * 0.006;
+  pState.pitch = Math.max(0.1, Math.min(1.15, pState.pitch + (e.clientY - prevY) * 0.005));
+  prevX = e.clientX; prevY = e.clientY;
 });
-</script>
-<script>
-function initWorld() {
-  if (!mySkin) openSkinModal();
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x070c1a);
-  scene.fog = new THREE.FogExp2(0x070c1a, 0.012);
+if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+  const jz = document.getElementById('joy-zone'), js = document.getElementById('joy-stick'), jb = document.getElementById('jump-btn');
+  jz.style.display = 'block'; jb.style.display = 'block';
+  jz.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const rect = jz.getBoundingClientRect();
+    const dx = e.touches[0].clientX - (rect.left + 55), dy = e.touches[0].clientY - (rect.top + 55);
+    const dist = Math.min(35, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx);
+    js.style.left = (35 + Math.cos(ang) * dist) + 'px'; js.style.top = (35 + Math.sin(ang) * dist) + 'px';
+    joyVec.x = (Math.cos(ang) * dist) / 35; joyVec.z = (Math.sin(ang) * dist) / 35;
+  }, { passive: false });
+  jz.addEventListener('touchend', () => { js.style.left = '33px'; js.style.top = '33px'; joyVec.x = 0; joyVec.z = 0; });
+  jb.addEventListener('touchstart', e => { e.preventDefault(); jumpPressed = true; }, { passive: false });
 
-  const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 180);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.domElement.id = 'world-cv';
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  document.body.appendChild(renderer.domElement);
-
-  scene.add(new THREE.AmbientLight(0xcbd5e1, 0.6));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
-  dirLight.position.set(25, 45, 25);
-  scene.add(dirLight);
-  const pointLight = new THREE.PointLight(0x38bdf8, 1.4, 25);
-  pointLight.position.set(0, 4, 0);
-  scene.add(pointLight);
-
-  const starGeo = new THREE.BufferGeometry();
-  const starPos = [];
-  for (let i = 0; i < 600; i++) {
-    starPos.push((Math.random() - 0.5) * 220, 15 + Math.random() * 80, (Math.random() - 0.5) * 220);
-  }
-  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.45 })));
-
-  const platforms = [];
-  const coins = [];
-  const animatedDeco = [];
-
-  function addBox(x, y, z, w, h, d, color, reward = 0, emissive = 0x000000) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.55 })
-    );
-    mesh.position.set(x, y, z);
-    scene.add(mesh);
-    platforms.push({ x, y, z, w, h, d, reward });
-    return mesh;
-  }
-
-  function addCoin(x, y, z) {
-    const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 18);
-    geo.rotateX(Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xb45309, metalness: 0.75, roughness: 0.2 }));
-    mesh.position.set(x, y, z);
-    scene.add(mesh);
-    coins.push({ mesh, baseY: y, takenUntil: 0 });
-  }
-
-  function addTree(x, z, scale = 1) {
-    const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 1.8 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    trunk.position.y = 0.9 * scale;
-    const leaves1 = new THREE.Mesh(new THREE.ConeGeometry(1.4 * scale, 2.2 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x059669 }));
-    leaves1.position.y = 2.3 * scale;
-    const leaves2 = new THREE.Mesh(new THREE.ConeGeometry(1.0 * scale, 1.8 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
-    leaves2.position.y = 3.3 * scale;
-    g.add(trunk, leaves1, leaves2);
-    g.position.set(x, 0, z);
-    scene.add(g);
-  }
-
-  function addLamp(x, z) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-    pole.position.set(x, 1.7, z);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b }));
-    bulb.position.set(x, 3.5, z);
-    scene.add(pole, bulb);
-  }
-
-  function addArch(x, z, rotY, color) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 });
-    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.35), mat); p1.position.set(-1.7, 1.8, 0);
-    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.35), mat); p2.position.set(1.7, 1.8, 0);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.38, 0.42), mat); top.position.set(0, 3.6, 0);
-    g.add(p1, p2, top);
-    g.position.set(x, 0, z);
-    g.rotation.y = rotY;
-    scene.add(g);
-  }
-
-  function addCrystal(x, y, z, color, size = 0.8) {
-    const mesh = new THREE.Mesh(
-      new THREE.OctahedronGeometry(size),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.4, roughness: 0.2 })
-    );
-    mesh.position.set(x, y, z);
-    scene.add(mesh);
-    animatedDeco.push({ mesh, baseY: y, speed: 1.5 + Math.random() });
-  }
-
-  // Главная площадь (28x28) с газонами
-  addBox(0, -0.5, 0, 28, 1, 28, 0x1e293b);
-  addBox(-9, 0.02, -9, 7, 0.06, 7, 0x064e3b);
-  addBox(9, 0.02, -9, 7, 0.06, 7, 0x064e3b);
-  addBox(-9, 0.02, 9, 7, 0.06, 7, 0x064e3b);
-  addBox(9, 0.02, 9, 7, 0.06, 7, 0x064e3b);
-
-  // Фонтан в центре
-  addBox(0, 0.25, 0, 4.6, 0.5, 4.6, 0x334155);
-  const water = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 3.8), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, roughness: 0.1 }));
-  water.position.set(0, 0.28, 0);
-  scene.add(water);
-  addCrystal(0, 1.8, 0, 0x38bdf8, 0.65);
-
-  // Деревья и фонари
-  addTree(-10.5, -10.5, 1.1); addTree(-7.5, -11, 0.85);
-  addTree(10.5, -10.5, 1.1);  addTree(11, -7.5, 0.8);
-  addTree(-10.5, 10.5, 1.15); addTree(10.5, 10.5, 1.05);
-  addLamp(-5.5, -5.5); addLamp(5.5, -5.5); addLamp(-5.5, 5.5); addLamp(5.5, 5.5);
-
-  // Парящие острова вокруг
-  addBox(-20, -2, -18, 6, 1.5, 6, 0x1e293b); addCrystal(-20, 0.5, -18, 0xa855f7, 1.2);
-  addBox(22, 1, -20, 5, 1.5, 5, 0x1e293b);   addCrystal(22, 3.5, -20, 0xf472b6, 1.1);
-  addBox(0, -1, 22, 7, 1.5, 5, 0x1e293b);    addCrystal(0, 1.5, 22, 0x10b981, 1.1);
-
-  // Порталы к паркурам
-  addArch(0, -12.5, 0, 0x10b981);
-  addArch(12.5, 0, Math.PI / 2, 0xf59e0b);
-  addArch(-12.5, 0, Math.PI / 2, 0xef4444);
-
-  // Монеты на площади (+1 монета)
-  [[-6, 1, -9], [6, 1, -9], [-9, 1, 6], [9, 1, 6], [0, 1, 8], [-8, 1, -4], [8, 1, 4], [0, 1, 21]].forEach(p => addCoin(p[0], p[1], p[2]));
-
-  // 1. ЛЁГКИЙ ПАРКУР (+10 монет)
-  addBox(0, 0.4, -16, 3.5, 0.6, 3.5, 0x10b981); addCoin(0, 1.3, -16);
-  addBox(0, 1.1, -21, 3.2, 0.6, 3.2, 0x10b981);
-  addBox(0, 1.8, -26, 3.0, 0.6, 3.0, 0x10b981); addCoin(0, 2.7, -26);
-  addBox(0, 2.4, -31.5, 4.5, 0.7, 4.5, 0xfbbf24, 10, 0x78350f);
-  addCrystal(0, 4.2, -31.5, 0xfde047, 0.7);
-
-  // 2. СРЕДНИЙ ПАРКУР (+30 монет)
-  addBox(16, 0.6, 0, 2.6, 0.6, 2.6, 0xf59e0b);
-  addBox(21, 1.5, 2, 2.4, 0.6, 2.4, 0xf59e0b); addCoin(21, 2.4, 2);
-  addBox(26, 2.4, -2, 2.2, 0.6, 2.2, 0xf59e0b);
-  addBox(31, 3.4, 1, 2.0, 0.6, 2.0, 0xf59e0b); addCoin(31, 4.3, 1);
-  addBox(36.5, 4.2, 0, 4.2, 0.7, 4.2, 0xfbbf24, 30, 0x78350f);
-  addCrystal(36.5, 6.0, 0, 0xfde047, 0.8);
-
-  // 3. СЛОЖНЫЙ ПАРКУР (+50 монет)
-  addBox(-16, 0.8, 0, 1.8, 0.6, 1.8, 0xef4444);
-  addBox(-21.5, 2.0, -3, 1.6, 0.6, 1.6, 0xef4444); addCoin(-21.5, 2.9, -3);
-  addBox(-27, 3.3, 2, 1.5, 0.6, 1.5, 0xef4444);
-  addBox(-32.5, 4.7, -2.5, 1.4, 0.6, 1.4, 0xef4444); addCoin(-32.5, 5.6, -2.5);
-  addBox(-38, 6.2, 1.5, 1.3, 0.6, 1.3, 0xef4444);
-  addBox(-44, 7.5, 0, 4.0, 0.7, 4.0, 0xfbbf24, 50, 0x78350f);
-  addCrystal(-44, 9.4, 0, 0xfde047, 0.95);
-  let playerMesh = buildCharacter(mySkin);
-  scene.add(playerMesh);
-  window.rebuildMyPlayer = () => {
-    const pos = playerMesh.position.clone();
-    scene.remove(playerMesh);
-    playerMesh = buildCharacter(mySkin);
-    playerMesh.position.copy(pos);
-    scene.add(playerMesh);
-  };
-
-  function animateCharacter(mesh, speed, time) {
-    const limbs = mesh.userData;
-    if (!limbs || !limbs.leftLeg) return;
-    if (speed > 0.3) {
-      const swing = Math.sin(time * 0.012) * 0.65;
-      limbs.leftLeg.rotation.x = swing;
-      limbs.rightLeg.rotation.x = -swing;
-      limbs.leftArm.rotation.x = -swing * 0.8;
-      limbs.rightArm.rotation.x = swing * 0.8;
-    } else {
-      limbs.leftLeg.rotation.x *= 0.8;
-      limbs.rightLeg.rotation.x *= 0.8;
-      limbs.leftArm.rotation.x *= 0.8;
-      limbs.rightArm.rotation.x *= 0.8;
+  let camId = null, cx = 0, cy = 0;
+  cv.addEventListener('touchstart', e => { const t = e.changedTouches[0]; camId = t.identifier; cx = t.clientX; cy = t.clientY; }, { passive: true });
+  cv.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === camId) {
+        pState.yaw -= (t.clientX - cx) * 0.008;
+        pState.pitch = Math.max(0.1, Math.min(1.15, pState.pitch + (t.clientY - cy) * 0.006));
+        cx = t.clientX; cy = t.clientY;
+      }
     }
-  }
+  }, { passive: true });
+}
 
-  const pState = { x: 0, y: 0.5, z: 6, vy: 0, onGround: false, yaw: 0, pitch: 0.35 };
-  const keys = {};
-  let joyVec = { x: 0, z: 0 }, jumpPressed = false, lastRewardTime = 0;
+const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
+const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
+const myId = 'u3d_' + Math.random().toString(36).slice(2, 8);
+let others = [];
 
-  window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code === 'Space') jumpPressed = true;
-  });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-  let dragging = false, prevX = 0, prevY = 0;
-  renderer.domElement.addEventListener('mousedown', e => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
-  window.addEventListener('mouseup', () => { dragging = false; });
-  window.addEventListener('mousemove', e => {
-    if (!dragging) return;
-    pState.yaw -= (e.clientX - prevX) * 0.006;
-    pState.pitch = Math.max(0.1, Math.min(1.2, pState.pitch + (e.clientY - prevY) * 0.005));
-    prevX = e.clientX; prevY = e.clientY;
-  });
-
-  if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
-    const jz = document.getElementById('joy-zone'), js = document.getElementById('joy-stick'), jb = document.getElementById('jump-btn');
-    jz.style.display = 'block'; jb.style.display = 'block';
-
-    jz.addEventListener('touchmove', e => {
-      e.preventDefault();
-      const rect = jz.getBoundingClientRect();
-      const dx = e.touches[0].clientX - (rect.left + 55);
-      const dy = e.touches[0].clientY - (rect.top + 55);
-      const dist = Math.min(35, Math.hypot(dx, dy));
-      const ang = Math.atan2(dy, dx);
-      js.style.left = (35 + Math.cos(ang) * dist) + 'px';
-      js.style.top = (35 + Math.sin(ang) * dist) + 'px';
-      joyVec.x = (Math.cos(ang) * dist) / 35;
-      joyVec.z = (Math.sin(ang) * dist) / 35;
-    }, { passive: false });
-
-    jz.addEventListener('touchend', () => {
-      js.style.left = '33px'; js.style.top = '33px';
-      joyVec.x = 0; joyVec.z = 0;
+setInterval(async () => {
+  try {
+    const payload = JSON.stringify({ nick: myNick, x: +pState.x.toFixed(1), y: +pState.y.toFixed(1), z: +pState.z.toFixed(1), yaw: +pState.faceYaw.toFixed(2), skin: mySkin, t: Date.now() });
+    await fetch(SB_URL + '?player_id=eq.' + myId, { method: 'DELETE', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+    await fetch(SB_URL, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ player_id: myId, save_data: payload })
     });
-
-    jb.addEventListener('touchstart', e => { e.preventDefault(); jumpPressed = true; }, { passive: false });
-
-    let camTouchId = null, cx = 0, cy = 0;
-    renderer.domElement.addEventListener('touchstart', e => {
-      const t = e.changedTouches[0];
-      camTouchId = t.identifier; cx = t.clientX; cy = t.clientY;
-    }, { passive: true });
-    renderer.domElement.addEventListener('touchmove', e => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === camTouchId) {
-          pState.yaw -= (t.clientX - cx) * 0.008;
-          pState.pitch = Math.max(0.1, Math.min(1.2, pState.pitch + (t.clientY - cy) * 0.006));
-          cx = t.clientX; cy = t.clientY;
-        }
-      }
-    }, { passive: true });
-  }
-
-  let channel = null;
-  const myId = 'p_' + Math.random().toString(36).slice(2, 9);
-  const others = {};
-  const labelsDiv = document.getElementById('labels');
-
-  if (window.supabase) {
-    const supa = window.supabase.createClient(
-      'https://' + 'jmqoerglbesshsqhuqsg.supabase.co',
-      'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9'
-    );
-    channel = supa.channel('world3d_hub', { config: { broadcast: { self: false, ack: false } } });
-    channel.on('broadcast', { event: 'pos' }, ({ payload }) => {
-      if (!payload || payload.id === myId) return;
-      let o = others[payload.id];
-      if (!o) {
-        const mesh = buildCharacter(payload.skin);
-        scene.add(mesh);
-        const tag = document.createElement('div');
-        tag.className = 'tag';
-        tag.textContent = payload.nick || 'Игрок';
-        labelsDiv.appendChild(tag);
-        o = others[payload.id] = { mesh, tag, targetPos: new THREE.Vector3(payload.x, payload.y, payload.z), yaw: payload.yaw || 0, moving: false, lastSeen: Date.now() };
-      }
-      o.moving = o.targetPos.distanceTo(new THREE.Vector3(payload.x, payload.y, payload.z)) > 0.05;
-      o.targetPos.set(payload.x, payload.y, payload.z);
-      o.yaw = payload.yaw || 0;
-      o.lastSeen = Date.now();
-    });
-    channel.subscribe();
-  }
-
-  let lastNet = 0;
-  function updateNet(now) {
-    if (channel && now - lastNet > 85) {
-      lastNet = now;
-      channel.send({
-        type: 'broadcast',
-        event: 'pos',
-        payload: { id: myId, nick: myNick, x: +pState.x.toFixed(2), y: +pState.y.toFixed(2), z: +pState.z.toFixed(2), yaw: +playerMesh.rotation.y.toFixed(2), skin: mySkin }
-      });
+    const res = await fetch(SB_URL + '?player_id=like.u3d_*&select=player_id,save_data', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+    if (res.ok) {
+      const rows = await res.json();
+      others = rows.filter(r => r.player_id !== myId).map(r => { try { return JSON.parse(r.save_data); } catch { return null; } }).filter(p => p && Date.now() - p.t < 8000);
+      document.getElementById('online-ui').textContent = '🌐 Игроков: ' + (1 + others.length);
     }
-    let count = 1;
-    for (const id in others) {
-      const o = others[id];
-      if (Date.now() - o.lastSeen > 5000) {
-        scene.remove(o.mesh); o.tag.remove(); delete others[id];
-        continue;
-      }
-      count++;
-      o.mesh.position.lerp(o.targetPos, 0.25);
-      o.mesh.rotation.y = o.yaw;
-      animateCharacter(o.mesh, o.moving ? 5 : 0, now);
+  } catch (e) {}
+}, 1200);
 
-      const headPos = o.mesh.position.clone().add(new THREE.Vector3(0, 2.75, 0));
-      headPos.project(camera);
-      if (headPos.z < 1) {
-        o.tag.style.display = 'block';
-        o.tag.style.left = ((headPos.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-        o.tag.style.top = ((-headPos.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-      } else {
-        o.tag.style.display = 'none';
-      }
-    }
-    document.getElementById('online-ui').textContent = '🌐 Игроков: ' + count;
-  }
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
 
-  let lastT = performance.now();
-  function animate(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
-    lastT = now;
+  if (document.getElementById('skin-modal').style.display !== 'none') {
+    pCtx.clearRect(0, 0, pCv.width, pCv.height);
+    const pCam = { x: 0, y: 1.5, z: 3.6, yaw: 0, pitch: 0.1, w: pCv.width, h: pCv.height, fov: 280 };
+    const pList = [];
+    pushCharacter(pList, 0, 0, 0, now * 0.002, readFormSkin(), 0, null);
+    renderList(pCtx, pCam, pList);
+  } else {
+    let fwd = 0, str = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) fwd -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) fwd += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) str -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) str += 1;
+    if (joyVec.x || joyVec.z) { str = joyVec.x; fwd = joyVec.z; }
 
-    for (const d of animatedDeco) {
-      d.mesh.rotation.y += 1.4 * dt;
-      d.mesh.position.y = d.baseY + Math.sin(now * 0.002 * d.speed) * 0.25;
-    }
+    const sin = Math.sin(pState.yaw), cos = Math.cos(pState.yaw);
+    const vx = (str * cos + fwd * sin) * 7.8;
+    const vz = (fwd * cos - str * sin) * 7.8;
+    const spd = Math.hypot(vx, vz);
 
-    let moveSpd = 0;
-    if (document.getElementById('skin-modal').style.display === 'none') {
-      let fwd = 0, str = 0;
-      if (keys['KeyW'] || keys['ArrowUp']) fwd -= 1;
-      if (keys['KeyS'] || keys['ArrowDown']) fwd += 1;
-      if (keys['KeyA'] || keys['ArrowLeft']) str -= 1;
-      if (keys['KeyD'] || keys['ArrowRight']) str += 1;
-      if (joyVec.x || joyVec.z) { str = joyVec.x; fwd = joyVec.z; }
+    pState.x += vx * dt;
+    pState.z += vz * dt;
+    if (spd > 0.2) { pState.faceYaw = Math.atan2(vx, vz); pState.walk += dt * 12; }
 
-      const sin = Math.sin(pState.yaw), cos = Math.cos(pState.yaw);
-      const vx = (str * cos + fwd * sin) * 7.8;
-      const vz = (fwd * cos - str * sin) * 7.8;
-      moveSpd = Math.hypot(vx, vz);
+    if (jumpPressed && pState.onGround) { pState.vy = 10.8; pState.onGround = false; }
+    jumpPressed = false;
 
-      pState.x += vx * dt;
-      pState.z += vz * dt;
-      if (moveSpd > 0.2) playerMesh.rotation.y = Math.atan2(vx, vz);
+    pState.vy -= 26 * dt;
+    const prevY = pState.y;
+    pState.y += pState.vy * dt;
+    pState.onGround = false;
 
-      if (jumpPressed && pState.onGround) {
-        pState.vy = 10.8;
-        pState.onGround = false;
-      }
-      jumpPressed = false;
-
-      pState.vy -= 26 * dt;
-      const prevY = pState.y;
-      pState.y += pState.vy * dt;
-      pState.onGround = false;
-
-      for (const pl of platforms) {
-        const top = pl.y + pl.h / 2;
-        if (Math.abs(pState.x - pl.x) <= pl.w / 2 + 0.3 && Math.abs(pState.z - pl.z) <= pl.d / 2 + 0.3) {
-          if (prevY >= top - 0.15 && pState.y <= top && pState.vy <= 0) {
-            pState.y = top;
-            pState.vy = 0;
-            pState.onGround = true;
-
-            if (pl.reward > 0 && now - lastRewardTime > 3000) {
-              lastRewardTime = now;
-              addCoins(pl.reward);
-              showToast('🏆 Паркур пройден! +' + pl.reward + ' 🪙', 'rgba(217,119,6,0.95)');
-              pState.x = 0; pState.y = 1; pState.z = 6;
-            }
+    for (let i = 0; i < platforms.length; i++) {
+      const pl = platforms[i];
+      const top = pl.y + pl.h / 2;
+      if (Math.abs(pState.x - pl.x) <= pl.w / 2 + 0.3 && Math.abs(pState.z - pl.z) <= pl.d / 2 + 0.3) {
+        if (prevY >= top - 0.15 && pState.y <= top && pState.vy <= 0) {
+          pState.y = top; pState.vy = 0; pState.onGround = true;
+          if (pl.reward > 0 && now - lastRewardTime > 3000) {
+            lastRewardTime = now;
+            addCoins(pl.reward);
+            showToast('🏆 Паркур пройден! +' + pl.reward + ' 🪙', 'rgba(217,119,6,0.95)');
+            pState.x = 0; pState.y = 1; pState.z = 6;
           }
         }
       }
-
-      if (pState.y < -10) {
-        pState.x = 0; pState.y = 1; pState.z = 6; pState.vy = 0;
-      }
     }
-
-    playerMesh.position.set(pState.x, pState.y, pState.z);
-    animateCharacter(playerMesh, moveSpd, now);
-
-    for (const c of coins) {
-      if (c.takenUntil > now) { c.mesh.visible = false; continue; }
-      c.mesh.visible = true;
-      c.mesh.rotation.y += 2.5 * dt;
-      c.mesh.position.y = c.baseY + Math.sin(now * 0.004) * 0.15;
-
-      if (Math.hypot(pState.x - c.mesh.position.x, (pState.y + 1) - c.mesh.position.y, pState.z - c.mesh.position.z) < 1.2) {
-        c.takenUntil = now + 15000;
-        addCoins(1);
-        showToast('+1 🪙 Монета!');
-      }
-    }
-
-    const camDist = 7.5;
-    camera.position.x = pState.x + Math.sin(pState.yaw) * Math.cos(pState.pitch) * camDist;
-    camera.position.y = pState.y + 1.8 + Math.sin(pState.pitch) * camDist;
-    camera.position.z = pState.z + Math.cos(pState.yaw) * Math.cos(pState.pitch) * camDist;
-    camera.lookAt(pState.x, pState.y + 1.3, pState.z);
-
-    updateNet(now);
-    renderer.render(scene, camera);
-    requestAnimationFrame(animate);
+    if (pState.y < -10) { pState.x = 0; pState.y = 1; pState.z = 6; pState.vy = 0; }
   }
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  for (let i = 0; i < coins.length; i++) {
+    const c = coins[i];
+    if (c.takenUntil <= now && Math.hypot(pState.x - c.x, (pState.y + 1) - c.y, pState.z - c.z) < 1.25) {
+      c.takenUntil = now + 15000;
+      addCoins(1);
+      showToast('+1 🪙 Монета!');
+    }
+  }
 
-  requestAnimationFrame(animate);
+  ctx.fillStyle = '#070c1a';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#cbd5e1';
+  for (let i = 0; i < stars.length; i++) {
+    const st = stars[i];
+    ctx.fillRect(st.x % cv.width, st.y % (cv.height * 0.65), st.r, st.r);
+  }
+
+  const camDist = 8.0;
+  const cam = createCam(cv.width, cv.height, Math.min(cv.width, cv.height) * 0.85);
+  cam.x = pState.x + Math.sin(pState.yaw) * Math.cos(pState.pitch) * camDist;
+  cam.y = pState.y + 1.8 + Math.sin(pState.pitch) * camDist;
+  cam.z = pState.z + Math.cos(pState.yaw) * Math.cos(pState.pitch) * camDist;
+  cam.yaw = pState.yaw;
+  cam.pitch = pState.pitch;
+
+  const drawList = [];
+  for (let i = 0; i < platforms.length; i++) {
+    const pl = platforms[i];
+    pushBoxFaces(drawList, pl.x, pl.y, pl.z, pl.w, pl.h, pl.d, pl.color);
+  }
+  for (let i = 0; i < staticDeco.length; i++) {
+    const d = staticDeco[i];
+    pushBoxFaces(drawList, d.x, d.y, d.z, d.w, d.h, d.d, d.color);
+  }
+
+  pushBoxFaces(drawList, 0, 1.9 + Math.sin(now * 0.003) * 0.25, 0, 0.7, 0.7, 0.7, '#38bdf8', now * 0.002);
+
+  for (let i = 0; i < coins.length; i++) {
+    const c = coins[i];
+    if (c.takenUntil <= now) {
+      pushBoxFaces(drawList, c.x, c.y + Math.sin(now * 0.004) * 0.15, c.z, 0.55, 0.55, 0.16, '#fde047', now * 0.003);
+    }
+  }
+
+  for (let i = 0; i < others.length; i++) {
+    const o = others[i];
+    pushCharacter(drawList, o.x, o.y, o.z, o.yaw || 0, o.skin, now * 0.008, o.nick);
+  }
+  pushCharacter(drawList, pState.x, pState.y, pState.z, pState.faceYaw, mySkin, pState.walk, myNick);
+
+  renderList(ctx, cam, drawList);
+  requestAnimationFrame(loop);
 }
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
