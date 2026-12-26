@@ -112,18 +112,17 @@ function openProfileSearch(preNick) {
   };
 
   function getDump() {
-    var d = {};
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      d[k] = localStorage.getItem(k);
-    }
+    var d = {}, keys = [];
+    for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    keys.sort();
+    for (var j = 0; j < keys.length; j++) d[keys[j]] = localStorage.getItem(keys[j]);
     return JSON.stringify(d);
   }
 
   async function saveCloud(showAlert) {
     var dataStr = getDump();
     if (dataStr === '{}') {
-      if (showAlert) alert('Пока нечего сохранять (зайдите в аккаунт или наберите очки)');
+      if (showAlert) alert('Пока нечего сохранять');
       return;
     }
     try {
@@ -134,14 +133,14 @@ function openProfileSearch(preNick) {
         body: JSON.stringify({ player_id: 'GLOBAL_PORTAL_DB', save_data: dataStr })
       });
       if (!res.ok) {
-        var err = await res.text();
-        if (showAlert) alert('Ошибка Supabase: ' + err);
+        if (showAlert) alert('Ошибка: ' + await res.text());
         return false;
       }
+      sessionStorage.setItem('_cloud_synced', dataStr);
       if (showAlert) alert('✅ Успешно сохранено в облако!');
       return true;
     } catch (e) {
-      if (showAlert) alert('Нет связи с сервером: ' + e.message);
+      if (showAlert) alert('Нет связи: ' + e.message);
       return false;
     }
   }
@@ -152,15 +151,19 @@ function openProfileSearch(preNick) {
       if (!res.ok) return;
       var rows = await res.json();
       if (rows && rows.length > 0 && rows[0].save_data) {
-        var cur = getDump();
-        if (rows[0].save_data !== cur) {
-          var obj = JSON.parse(rows[0].save_data);
+        var obj = JSON.parse(rows[0].save_data);
+        var sortedCloud = {};
+        Object.keys(obj).sort().forEach(function(k) { sortedCloud[k] = obj[k]; });
+        var cloudStr = JSON.stringify(sortedCloud);
+
+        if (cloudStr !== getDump() && sessionStorage.getItem('_cloud_synced') !== cloudStr) {
           localStorage.clear();
-          for (var k in obj) localStorage.setItem(k, obj[k]);
-          if (showAlert) alert('✅ Данные загружены! Страница обновится.');
+          for (var k in sortedCloud) localStorage.setItem(k, sortedCloud[k]);
+          sessionStorage.setItem('_cloud_synced', cloudStr);
+          if (showAlert) alert('✅ Данные загружены!');
           location.reload();
         } else if (showAlert) {
-          alert('У вас уже самые свежие сохранения!');
+          alert('✅ У вас уже самые свежие сохранения!');
         }
       } else if (showAlert) {
         alert('В облаке пока пусто. Нажмите "⬆️ В облако".');
@@ -177,7 +180,10 @@ function openProfileSearch(preNick) {
 
     var b2 = document.createElement('button');
     b2.id = 'btn-dn'; b2.className = 'btn'; b2.innerHTML = '⬇️ Из облака';
-    b2.onclick = function() { loadCloud(true); };
+    b2.onclick = function() {
+      sessionStorage.removeItem('_cloud_synced');
+      loadCloud(true);
+    };
     bar.appendChild(b2);
   }
 
