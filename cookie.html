@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Печенька Кликер</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
@@ -35,6 +35,7 @@
 <div class="top">
   <button class="btn" onclick="location.href='index.html'">← В меню</button>
   <div style="font-weight:800;color:#fde047" id="coins-lbl">🪙 Монеты: 0</div>
+  <div style="font-weight:800;color:#c084fc" id="reb-lbl">🌟 Перерождений: 0</div>
   <div style="font-weight:800;color:#38bdf8" id="mult-lbl">✨ Множитель: x1</div>
 </div>
 
@@ -103,11 +104,11 @@ function addPortalCoins(amount) {
 
 function saveProgress() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  const best = Math.floor(state.total);
+  const rebirths = Math.max(0, (Number(state.prestige) || 1) - 1);
   try {
     const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
-    if (best > (Number(recs.cookie) || 0)) {
-      recs.cookie = best;
+    if (rebirths > (Number(recs.cookie) || 0)) {
+      recs.cookie = rebirths;
       localStorage.setItem('gc_records', JSON.stringify(recs));
     }
     const uNick = localStorage.getItem('gc_active_user_v1');
@@ -115,8 +116,8 @@ function saveProgress() {
       const all = JSON.parse(localStorage.getItem('gc_users_v1') || '{}');
       if (all[uNick]) {
         all[uNick].records = all[uNick].records || {};
-        if (best > (Number(all[uNick].records.cookie) || 0)) {
-          all[uNick].records.cookie = best;
+        if (rebirths > (Number(all[uNick].records.cookie) || 0)) {
+          all[uNick].records.cookie = rebirths;
           localStorage.setItem('gc_users_v1', JSON.stringify(all));
         }
       }
@@ -126,9 +127,11 @@ function saveProgress() {
 
 function render() {
   const st = getStats();
+  const rebirths = Math.max(0, (Number(state.prestige) || 1) - 1);
   document.getElementById('cookies').textContent = fmt(state.cookies);
   document.getElementById('per-click').textContent = fmt(st.click);
   document.getElementById('per-sec').textContent = fmt(st.afk);
+  document.getElementById('reb-lbl').textContent = '🌟 Перерождений: ' + rebirths;
   document.getElementById('mult-lbl').textContent = '✨ Множитель: x' + state.prestige;
   document.getElementById('coins-lbl').textContent = '🪙 Монеты: ' + (localStorage.getItem('gc_coins') || 0);
 
@@ -191,7 +194,6 @@ document.getElementById('pres-btn').onclick = () => {
   render();
 };
 
-// АФК-доход каждую секунду
 setInterval(() => {
   const afk = getStats().afk;
   if (afk > 0) {
@@ -201,10 +203,8 @@ setInterval(() => {
   }
 }, 1000);
 
-// Автосохранение каждые 5 секунд
 setInterval(saveProgress, 5000);
 
-// Случайная Золотая Печенька каждые 35 секунд
 setInterval(() => {
   const g = document.createElement('div');
   g.className = 'gold';
@@ -224,8 +224,8 @@ setInterval(() => {
   setTimeout(() => { if (g.parentNode) g.remove(); }, 7000);
 }, 35000);
 
+saveProgress();
 render();
 </script>
 </body>
 </html>
-
