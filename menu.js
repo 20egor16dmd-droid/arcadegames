@@ -47,6 +47,32 @@ const getU = () => { try { return JSON.parse(localStorage.getItem(UKEY)) || {}; 
 const setU = u => { try { localStorage.setItem(UKEY, JSON.stringify(u)); } catch {} };
 const el = (t, css, txt, p) => { const e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; if (p) p.appendChild(e); return e; };
 
+function fmtBanLeft(ms) {
+  const mins = Math.ceil(ms / 60000);
+  if (mins < 60) return mins + ' мин.';
+  const hours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  if (hours < 24) return hours + ' ч. ' + remMins + ' мин.';
+  const days = Math.floor(hours / 24);
+  return days + ' дн. ' + (hours % 24) + ' ч.';
+}
+
+function isUserBanned(nick) {
+  const users = getU();
+  const u = users[nick];
+  if (!u || !u.banned) return null;
+  if (u.banUntil && u.banUntil > 0 && Date.now() >= u.banUntil) {
+    delete u.banned;
+    delete u.banUntil;
+    delete u.banReason;
+    setU(users);
+    return null;
+  }
+  const reason = u.banReason || 'Нарушение правил портала';
+  const left = (u.banUntil && u.banUntil > 0) ? fmtBanLeft(u.banUntil - Date.now()) : 'Навсегда';
+  return { reason, left };
+}
+
 function fmtLeft(tab) {
   const now = new Date();
   let end;
@@ -97,6 +123,14 @@ function syncFromGames() {
 }
 
 function applyUser(nick) {
+  if (nick) {
+    const banInfo = isUserBanned(nick);
+    if (banInfo) {
+      localStorage.removeItem(SKEY);
+      nick = null;
+      alert('🚫 Аккаунт заблокирован!\nПричина: ' + banInfo.reason + '\nОсталось: ' + banInfo.left);
+    }
+  }
   user = nick; const all = getU();
   const st = document.getElementById('auth-status'), co = document.getElementById('coin-status'), out = document.getElementById('logout-btn'), op = document.getElementById('open-auth-btn');
   if (nick && all[nick]) {
@@ -114,7 +148,6 @@ function applyUser(nick) {
   }
   updDot();
 }
-
 function goGame(url) {
   if (user && getU()[user]) {
     localStorage.setItem('gc_coins', String(getU()[user].coins || 0));
@@ -147,7 +180,14 @@ function openAuth(mode) {
     if (mode === 'register') {
       if (all[nick]) { err.textContent = 'Никнейм занят'; return; }
       all[nick] = { hash, coins: 0, hints: 0, claimed: [], owned: ['default'], eq: 'default', records: {} }; setU(all);
-    } else if (!all[nick] || all[nick].hash !== hash) { err.textContent = 'Неверный логин или пароль'; return; }
+    } else {
+      if (!all[nick] || all[nick].hash !== hash) { err.textContent = 'Неверный логин или пароль'; return; }
+      const banInfo = isUserBanned(nick);
+      if (banInfo) {
+        err.textContent = '🚫 Аккаунт забанен (' + banInfo.reason + '). Осталось: ' + banInfo.left;
+        return;
+      }
+    }
     localStorage.setItem(SKEY, nick); applyUser(nick); closeM();
   };
 }
@@ -222,10 +262,11 @@ function openLeaders(gk = 'snake') {
   const box = modal('🏆 Лидеры'), tabs = el('div', 'display:flex;gap:5px;flex-wrap:wrap;margin-top:8px', null, box);
   GAMES.forEach(g => { const b = el('button', 'font-size:11px;padding:5px 8px;' + (g.id === gk ? 'background:#6366f1' : ''), g.i + ' ' + g.t, tabs); b.className = 'btn'; b.onclick = () => openLeaders(g.id); });
   const list = el('div', null, null, box); list.className = 'm-list'; const all = getU();
-  const rows = Object.keys(all).map(n => ({ n, v: Number((all[n].records || {})[gk]) || 0 })).sort((a, b) => b.v - a.v);
+  const rows = Object.keys(all).filter(n => !isUserBanned(n)).map(n => ({ n, v: Number((all[n].records || {})[gk]) || 0 })).sort((a, b) => b.v - a.v);
   if (!rows.length) { el('div', 'text-align:center;color:#94a3b8;padding:20px', 'Нет игроков', list); return; }
   rows.forEach((r, i) => { const row = el('div', null, null, list); row.className = 'row'; el('div', 'font-weight:700', '#' + (i + 1) + ' ' + r.n, row); el('div', 'color:#fbbf24;font-weight:800', r.v, row); });
 }
 
+setInterval(() => { if (user) applyUser(user); }, 2000);
 syncFromGames();
 applyUser(user && getU()[user] ? user : null);
