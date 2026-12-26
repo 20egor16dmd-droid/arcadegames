@@ -25,37 +25,60 @@ function openDevAuth() {
 
 function openDevPanel() {
   const box = modal('🛠️ Консоль разработчика');
+  el('div', 'font-size:12px;color:#94a3b8;margin:8px 0 12px', 'Выберите действие:', box);
+
+  const list = el('div', 'display:flex;flex-direction:column;gap:8px', null, box);
+
+  const bCoins = el('button', 'width:100%;padding:12px;background:#d97706;font-size:14px', '🪙 Выдать монеты', list);
+  bCoins.className = 'btn-main';
+  bCoins.onclick = () => openDevGiveUser('coins');
+
+  const bSpins = el('button', 'width:100%;padding:12px;background:#7c3aed;font-size:14px', '🎡 Выдать прокруты', list);
+  bSpins.className = 'btn-main';
+  bSpins.onclick = () => openDevGiveUser('spins');
+
+  const bCups = el('button', 'width:100%;padding:12px;background:#0284c7;font-size:14px', '🏆 Выдать кубки клану', list);
+  bCups.className = 'btn-main';
+  bCups.onclick = () => openDevGiveClan();
+}
+
+function openDevGiveUser(type) {
+  const isCoins = (type === 'coins');
+  const box = modal(isCoins ? '🪙 Выдать монеты' : '🎡 Выдать прокруты');
   const all = getU();
   const nicks = Object.keys(all);
 
-  el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Никнейм игрока (оставь пустым для Гостя):', box);
+  el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Никнейм игрока (пусто — для Гостя):', box);
   const iNick = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
-  iNick.placeholder = nicks.length ? 'Зарегистрированы: ' + nicks.join(', ') : 'Никнейм аккаунта';
+  iNick.placeholder = nicks.length ? 'Например: ' + nicks[0] : 'Никнейм аккаунта';
   if (user) iNick.value = user;
 
-  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Количество (монет или прокрутов):', box);
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', isCoins ? 'Сколько монет выдать:' : 'Сколько прокрутов выдать:', box);
   const iAmt = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:15px', null, box);
   iAmt.type = 'number';
-  iAmt.value = '100';
+  iAmt.value = isCoins ? '500' : '5';
 
   const st = el('div', 'font-size:12px;min-height:20px;margin-bottom:8px;font-weight:700', '', box);
-  const row = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px', null, box);
-  const bCoins = el('button', 'background:#d97706', '🪙 Выдать монеты', row);
-  bCoins.className = 'btn-main';
-  const bSpins = el('button', 'background:#7c3aed', '🎡 Выдать прокруты', row);
-  bSpins.className = 'btn-main';
+  const row = el('div', 'display:grid;grid-template-columns:1fr 2fr;gap:8px', null, box);
 
-  function give(type) {
+  const bBack = el('button', null, '← Назад', row);
+  bBack.className = 'btn';
+  bBack.onclick = openDevPanel;
+
+  const bGive = el('button', 'background:' + (isCoins ? '#d97706' : '#7c3aed'), 'Выдать', row);
+  bGive.className = 'btn-main';
+
+  bGive.onclick = () => {
     const target = iNick.value.trim();
     const val = Math.floor(Number(iAmt.value));
-    if (!val || val === 0) {
+    if (!val) {
       st.style.color = '#f87171';
-      st.textContent = 'Введите число больше 0';
+      st.textContent = 'Введите число (не 0)';
       return;
     }
 
     if (!target) {
-      if (type === 'coins') {
+      if (isCoins) {
         const cur = Math.max(0, (Number(localStorage.getItem('gc_coins')) || 0) + val);
         localStorage.setItem('gc_coins', String(cur));
       } else {
@@ -65,7 +88,7 @@ function openDevPanel() {
       if (!user) applyUser(null);
       if (typeof updWheelDot === 'function') updWheelDot();
       st.style.color = '#34d399';
-      st.textContent = '✅ Выдано Гостю: +' + val + (type === 'coins' ? ' 🪙' : ' 🎡');
+      st.textContent = '✅ Выдано Гостю: ' + (val > 0 ? '+' : '') + val + (isCoins ? ' 🪙' : ' 🎡');
       return;
     }
 
@@ -76,7 +99,7 @@ function openDevPanel() {
       return;
     }
 
-    if (type === 'coins') {
+    if (isCoins) {
       users[target].coins = Math.max(0, (Number(users[target].coins) || 0) + val);
     } else {
       users[target].wSpins = Math.max(0, (Number(users[target].wSpins) || 0) + val);
@@ -87,9 +110,69 @@ function openDevPanel() {
     if (typeof updWheelDot === 'function') updWheelDot();
 
     st.style.color = '#34d399';
-    st.textContent = '✅ Игроку ' + target + ' выдано: +' + val + (type === 'coins' ? ' 🪙' : ' 🎡');
+    st.textContent = '✅ Игроку ' + target + ' выдано: ' + (val > 0 ? '+' : '') + val + (isCoins ? ' 🪙' : ' 🎡');
+  };
+}
+
+function openDevGiveClan() {
+  const box = modal('🏆 Выдать кубки клану');
+  const clans = getC();
+  const clanList = Object.values(clans);
+
+  el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Название или тег клана:', box);
+  const iClan = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  iClan.placeholder = clanList.length ? 'Например: ' + clanList[0].name : 'Название клана';
+
+  if (clanList.length) {
+    const chips = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px', null, box);
+    clanList.forEach(c => {
+      const ch = el('button', 'font-size:11px;padding:4px 8px', '[' + c.tag + '] ' + c.name, chips);
+      ch.className = 'btn';
+      ch.onclick = () => { iClan.value = c.name; };
+    });
   }
 
-  bCoins.onclick = () => give('coins');
-  bSpins.onclick = () => give('spins');
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Сколько кубков добавить:', box);
+  const iAmt = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:15px', null, box);
+  iAmt.type = 'number';
+  iAmt.value = '1000';
+
+  const st = el('div', 'font-size:12px;min-height:20px;margin-bottom:8px;font-weight:700', '', box);
+  const row = el('div', 'display:grid;grid-template-columns:1fr 2fr;gap:8px', null, box);
+
+  const bBack = el('button', null, '← Назад', row);
+  bBack.className = 'btn';
+  bBack.onclick = openDevPanel;
+
+  const bGive = el('button', 'background:#0284c7', 'Добавить кубки', row);
+  bGive.className = 'btn-main';
+
+  bGive.onclick = () => {
+    const q = iClan.value.trim().toLowerCase();
+    const val = Math.floor(Number(iAmt.value));
+    if (!q) {
+      st.style.color = '#f87171';
+      st.textContent = 'Введите название клана';
+      return;
+    }
+    if (!val) {
+      st.style.color = '#f87171';
+      st.textContent = 'Введите количество кубков';
+      return;
+    }
+
+    const cs = getC();
+    const found = Object.values(cs).find(c => c.name.toLowerCase() === q || c.tag.toLowerCase() === q);
+    if (!found) {
+      st.style.color = '#f87171';
+      st.textContent = '❌ Клан "' + iClan.value.trim() + '" не найден';
+      return;
+    }
+
+    found.bonusCups = Math.max(0, (Number(found.bonusCups) || 0) + val);
+    setC(cs);
+
+    st.style.color = '#34d399';
+    st.textContent = '✅ Клану [' + found.tag + '] ' + found.name + ' добавлено: ' + (val > 0 ? '+' : '') + val + ' 🏆';
+  };
 }
