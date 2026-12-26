@@ -3,7 +3,7 @@ const GAMES = [
   { id: 'flappy', i: '🐦', t: 'Прыгун' }, { id: 'g2048', i: '🔢', t: '2048' },
   { id: 'space', i: '👾', t: 'Космос' }, { id: 'mines', i: '💣', t: 'Сапёр' },
   { id: 'tetris', i: '🧩', t: 'Тетрис' }, { id: 'pong', i: '🏓', t: 'Пинг-Понг' },
-  { id: 'catcher', i: '🍎', t: 'Ловец' }
+  { id: 'catcher', i: '🍎', t: 'Ловец' }, { id: 'cookie', i: '🍪', t: 'Печенька' }
 ];
 const SKINS = [
   { id: 'default', n: 'Классика', p: 0, c: '#10b981' },
@@ -106,6 +106,17 @@ function syncFromGames() {
   const liveRec = JSON.parse(localStorage.getItem('gc_records') || '{}');
   const liveCoins = Number(localStorage.getItem('gc_coins') || 0);
   const liveHints = Number(localStorage.getItem('gc_hints') || 0);
+
+  // Синхронизируем количество перерождений из Печеньки
+  try {
+    const ck = JSON.parse(localStorage.getItem('gc_cookie_save_v1') || '{}');
+    const rebirths = Math.max(0, (Number(ck.prestige) || 1) - 1);
+    if (rebirths > 0) {
+      liveRec.cookie = Math.max(Number(liveRec.cookie) || 0, rebirths);
+      localStorage.setItem('gc_records', JSON.stringify(liveRec));
+    }
+  } catch (e) {}
+
   if (user && getU()[user]) {
     const all = getU();
     all[user].coins = Math.max(Number(all[user].coins) || 0, liveCoins);
