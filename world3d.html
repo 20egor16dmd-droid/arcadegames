@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D Мир Онлайн</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { overflow: hidden; background: #060913; color: #f8fafc; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 10; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .pill { background: rgba(15,23,42,0.88); border: 1px solid #334155; padding: 8px 13px; border-radius: 12px; font-weight: 800; font-size: 13px; backdrop-filter: blur(6px); }
+  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 8px 13px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .btn:hover { border-color: #38bdf8; }
+  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 11px 18px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(6,9,19,0.88); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .box { background: #131b2e; border: 2px solid #263354; border-radius: 20px; padding: 20px; width: 100%; max-width: 400px; }
+  .box h2 { font-size: 22px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
+  .opt-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #090d16; padding: 10px 12px; border-radius: 12px; border: 1px solid #1e293b; font-size: 14px; font-weight: 700; }
+  input[type="color"] { width: 44px; height: 32px; border: none; background: none; cursor: pointer; }
+  select { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; }
+  .toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: rgba(16,185,129,0.95); color: #fff; padding: 9px 18px; border-radius: 999px; font-weight: 800; font-size: 14px; z-index: 30; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: rgba(9,13,22,0.75); color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  /* Сенсорное управление для телефона */
+  #joy-zone { position: fixed; bottom: 24px; left: 24px; width: 110px; height: 110px; border-radius: 50%; background: rgba(30,41,59,0.55); border: 2px solid rgba(99,102,241,0.6); z-index: 20; display: none; }
+  #joy-stick { position: absolute; top: 33px; left: 33px; width: 40px; height: 40px; border-radius: 50%; background: #6366f1; }
+  #jump-btn { position: fixed; bottom: 32px; right: 24px; width: 76px; height: 76px; border-radius: 50%; background: rgba(245,158,11,0.85); border: 3px solid #fde047; color: #090d16; font-weight: 900; font-size: 14px; z-index: 20; display: none; }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <button class="btn" onclick="location.href='index.html'">← В меню</button>
+  <div class="pill" style="color:#fde047" id="coins-ui">🪙 Монеты: 0</div>
+  <div class="pill" style="color:#34d399" id="online-ui">🌐 Игроков: 1</div>
+  <button class="btn" onclick="openSkinModal()">🎨 Скин</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="labels" id="labels"></div>
+<div id="joy-zone"><div id="joy-stick"></div></div>
+<button id="jump-btn">ПРЫЖОК</button>
+
+<div class="modal-bg" id="skin-modal" style="display:none">
+  <div class="box">
+    <h2>🎨 Настройка 3D-скина</h2>
+    <div class="opt-row"><span>Цвет головы</span><input type="color" id="c-head" value="#fde047"></div>
+    <div class="opt-row"><span>Цвет тела</span><input type="color" id="c-body" value="#38bdf8"></div>
+    <div class="opt-row"><span>Цвет ног</span><input type="color" id="c-legs" value="#1e293b"></div>
+    <div class="opt-row">
+      <span>Аксессуар</span>
+      <select id="c-hat">
+        <option value="none">Без шапки</option>
+        <option value="crown">👑 Корона</option>
+        <option value="ears">🐰 Ушки</option>
+        <option value="halo">😇 Нимб</option>
+      </select>
+    </div>
+    <button class="btn-main" onclick="saveSkin()">🚀 Войти в 3D мир</button>
+  </div>
+</div>
+<script>
+const SKIN_KEY = 'gc_3d_skin_v1';
+let myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 900));
+let mySkin = null;
+try { mySkin = JSON.parse(localStorage.getItem(SKIN_KEY)); } catch (e) {}
+
+function showToast(txt, color) {
+  const t = document.getElementById('toast');
+  t.textContent = txt;
+  t.style.background = color || 'rgba(16,185,129,0.95)';
+  t.style.display = 'block';
+  clearTimeout(window._t3d);
+  window._t3d = setTimeout(() => { t.style.display = 'none'; }, 2400);
+}
+
+function addCoins(n) {
+  const cur = Number(localStorage.getItem('gc_coins') || 0) + n;
+  localStorage.setItem('gc_coins', String(cur));
+  document.getElementById('coins-ui').textContent = '🪙 Монеты: ' + cur;
+
+  const uNick = localStorage.getItem('gc_active_user_v1');
+  if (uNick) {
+    try {
+      const all = JSON.parse(localStorage.getItem('gc_users_v1') || '{}');
+      if (all[uNick]) {
+        all[uNick].coins = (Number(all[uNick].coins) || 0) + n;
+        all[uNick].records = all[uNick].records || {};
+        all[uNick].records.world3d = (Number(all[uNick].records.world3d) || 0) + n;
+        localStorage.setItem('gc_users_v1', JSON.stringify(all));
+      }
+    } catch (e) {}
+  }
+  try {
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    recs.world3d = (Number(recs.world3d) || 0) + n;
+    localStorage.setItem('gc_records', JSON.stringify(recs));
+  } catch (e) {}
+}
+
+document.getElementById('coins-ui').textContent = '🪙 Монеты: ' + (localStorage.getItem('gc_coins') || 0);
+
+function openSkinModal() {
+  if (mySkin) {
+    document.getElementById('c-head').value = mySkin.head;
+    document.getElementById('c-body').value = mySkin.body;
+    document.getElementById('c-legs').value = mySkin.legs;
+    document.getElementById('c-hat').value = mySkin.hat;
+  }
+  document.getElementById('skin-modal').style.display = 'flex';
+}
+
+function saveSkin() {
+  mySkin = {
+    head: document.getElementById('c-head').value,
+    body: document.getElementById('c-body').value,
+    legs: document.getElementById('c-legs').value,
+    hat: document.getElementById('c-hat').value
+  };
+  localStorage.setItem(SKIN_KEY, JSON.stringify(mySkin));
+  document.getElementById('skin-modal').style.display = 'none';
+  if (window.rebuildMyPlayer) window.rebuildMyPlayer();
+}
+
+// Загружаем Three.js и Supabase
+function loadScript(src) {
+  return new Promise(res => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res;
+    document.head.appendChild(s);
+  });
+}
+
+Promise.all([
+  loadScript('https://cdn.jsdelivr' + '.net/npm/three@0.158.0/build/three.min.js'),
+  loadScript('https://cdn.jsdelivr' + '.net/npm/@supabase/supabase-js@2')
+]).then(initWorld);
+function initWorld() {
+  if (!mySkin) {
+    openSkinModal();
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1121);
+  scene.fog = new THREE.Fog(0x0b1121, 25, 95);
+
+  const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 150);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
+
+  // Освещение
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  dirLight.position.set(20, 40, 20);
+  scene.add(dirLight);
+
+  const platforms = []; // { x, y, z, w, h, d, reward }
+  const coins = [];     // { mesh, baseY, takenUntil }
+
+  function addBox(x, y, z, w, h, d, color, reward = 0) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    platforms.push({ x, y, z, w, h, d, reward, mesh });
+    return mesh;
+  }
+
+  function addCoin(x, y, z) {
+    const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16);
+    geo.rotateX(Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xb45309, metalness: 0.7, roughness: 0.2 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    coins.push({ mesh, baseY: y, takenUntil: 0 });
+  }
+
+  // Главная площадь (спавн)
+  addBox(0, -0.5, 0, 24, 1, 24, 0x1e293b);
+  const gridHelper = new THREE.GridHelper(24, 24, 0x38bdf8, 0x0f172a);
+  gridHelper.position.y = 0.01;
+  scene.add(gridHelper);
+
+  // Монеты на площади (+1 монета)
+  [[-6, 1, -6], [6, 1, -6], [-6, 1, 6], [6, 1, 6], [0, 1, -8], [-8, 1, 0], [8, 1, 0]].forEach(p => addCoin(p[0], p[1], p[2]));
+
+  // 1. ЛЁГКИЙ ПАРКУР (вперёд, зелёный -> +10 монет)
+  addBox(0, 0.4, -14, 3.5, 0.6, 3.5, 0x10b981);
+  addCoin(0, 1.3, -14);
+  addBox(0, 1.1, -19, 3.2, 0.6, 3.2, 0x10b981);
+  addBox(0, 1.8, -24, 3.0, 0.6, 3.0, 0x10b981);
+  addCoin(0, 2.7, -24);
+  addBox(0, 2.4, -29.5, 4.5, 0.7, 4.5, 0xfbbf24, 10); // Финиш +10
+
+  // 2. СРЕДНИЙ ПАРКУР (направо, жёлтый -> +30 монет)
+  addBox(14, 0.6, 0, 2.6, 0.6, 2.6, 0xf59e0b);
+  addBox(19, 1.5, 2, 2.4, 0.6, 2.4, 0xf59e0b);
+  addCoin(19, 2.4, 2);
+  addBox(24, 2.4, -2, 2.2, 0.6, 2.2, 0xf59e0b);
+  addBox(29, 3.4, 1, 2.0, 0.6, 2.0, 0xf59e0b);
+  addCoin(29, 4.3, 1);
+  addBox(34.5, 4.2, 0, 4.2, 0.7, 4.2, 0xfbbf24, 30); // Финиш +30
+
+  // 3. СЛОЖНЫЙ ПАРКУР (налево, красный -> +50 монет)
+  addBox(-14, 0.8, 0, 1.8, 0.6, 1.8, 0xef4444);
+  addBox(-19.5, 2.0, -3, 1.6, 0.6, 1.6, 0xef4444);
+  addCoin(-19.5, 2.9, -3);
+  addBox(-25, 3.3, 2, 1.5, 0.6, 1.5, 0xef4444);
+  addBox(-30.5, 4.7, -2.5, 1.4, 0.6, 1.4, 0xef4444);
+  addCoin(-30.5, 5.6, -2.5);
+  addBox(-36, 6.2, 1.5, 1.3, 0.6, 1.3, 0xef4444);
+  addBox(-42, 7.5, 0, 4.0, 0.7, 4.0, 0xfbbf24, 50); // Финиш +50
+
+  // Создание 3D-модели человечка по скину
+  function buildCharacter(skin) {
+    const sk = skin || { head: '#fde047', body: '#38bdf8', legs: '#1e293b', hat: 'none' };
+    const g = new THREE.Group();
+    const legGeo = new THREE.BoxGeometry(0.32, 0.75, 0.35);
+    const legMat = new THREE.MeshStandardMaterial({ color: sk.legs });
+    const l1 = new THREE.Mesh(legGeo, legMat); l1.position.set(-0.2, 0.375, 0);
+    const l2 = new THREE.Mesh(legGeo, legMat); l2.position.set(0.2, 0.375, 0);
+    g.add(l1, l2);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 0.42), new THREE.MeshStandardMaterial({ color: sk.body }));
+    body.position.y = 1.175;
+    g.add(body);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: sk.head }));
+    head.position.y = 1.92;
+    g.add(head);
+
+    if (sk.hat === 'crown') {
+      const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
+      cr.position.y = 2.34; g.add(cr);
+    } else if (sk.hat === 'ears') {
+      const eGeo = new THREE.BoxGeometry(0.14, 0.45, 0.14);
+      const eMat = new THREE.MeshStandardMaterial({ color: sk.head });
+      const e1 = new THREE.Mesh(eGeo, eMat); e1.position.set(-0.18, 2.42, 0);
+      const e2 = new THREE.Mesh(eGeo, eMat); e2.position.set(0.18, 2.42, 0);
+      g.add(e1, e2);
+    } else if (sk.hat === 'halo') {
+      const hl = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 20), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b }));
+      hl.rotation.x = Math.PI / 2; hl.position.y = 2.42; g.add(hl);
+    }
+    return g;
+  }
+
+  let playerMesh = buildCharacter(mySkin);
+  scene.add(playerMesh);
+  window.rebuildMyPlayer = () => {
+    const pos = playerMesh.position.clone();
+    scene.remove(playerMesh);
+    playerMesh = buildCharacter(mySkin);
+    playerMesh.position.copy(pos);
+    scene.add(playerMesh);
+  };
+  // Физика игрока
+  const pState = { x: 0, y: 0.5, z: 4, vy: 0, onGround: false, yaw: 0, pitch: 0.35 };
+  const keys = {};
+  let joyVec = { x: 0, z: 0 }, jumpPressed = false, lastRewardTime = 0;
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space') jumpPressed = true;
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  // Поворот камеры мышкой (при зажатой кнопке)
+  let dragging = false, prevX = 0, prevY = 0;
+  renderer.domElement.addEventListener('mousedown', e => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    pState.yaw -= (e.clientX - prevX) * 0.006;
+    pState.pitch = Math.max(0.1, Math.min(1.2, pState.pitch + (e.clientY - prevY) * 0.005));
+    prevX = e.clientX; prevY = e.clientY;
+  });
+
+  // Сенсорное управление на телефоне
+  if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+    const jz = document.getElementById('joy-zone'), js = document.getElementById('joy-stick'), jb = document.getElementById('jump-btn');
+    jz.style.display = 'block'; jb.style.display = 'block';
+
+    jz.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const rect = jz.getBoundingClientRect();
+      const dx = e.touches[0].clientX - (rect.left + 55);
+      const dy = e.touches[0].clientY - (rect.top + 55);
+      const dist = Math.min(35, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+      js.style.left = (35 + Math.cos(ang) * dist) + 'px';
+      js.style.top = (35 + Math.sin(ang) * dist) + 'px';
+      joyVec.x = (Math.cos(ang) * dist) / 35;
+      joyVec.z = (Math.sin(ang) * dist) / 35;
+    }, { passive: false });
+
+    jz.addEventListener('touchend', () => {
+      js.style.left = '33px'; js.style.top = '33px';
+      joyVec.x = 0; joyVec.z = 0;
+    });
+
+    jb.addEventListener('touchstart', e => { e.preventDefault(); jumpPressed = true; }, { passive: false });
+
+    // Поворот камеры свайпом по правой части экрана
+    let camTouchId = null, cx = 0, cy = 0;
+    renderer.domElement.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      camTouchId = t.identifier; cx = t.clientX; cy = t.clientY;
+    }, { passive: true });
+    renderer.domElement.addEventListener('touchmove', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouchId) {
+          pState.yaw -= (t.clientX - cx) * 0.008;
+          pState.pitch = Math.max(0.1, Math.min(1.2, pState.pitch + (t.clientY - cy) * 0.006));
+          cx = t.clientX; cy = t.clientY;
+        }
+      }
+    }, { passive: true });
+  }
+
+  // Онлайн-мультиплеер через Supabase Realtime
+  const supa = window.supabase.createClient(
+    'https://' + 'jmqoerglbesshsqhuqsg.supabase.co',
+    'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9'
+  );
+  const myId = 'p_' + Math.random().toString(36).slice(2, 9);
+  const others = {}; // id -> { mesh, tag, targetPos, yaw, lastSeen }
+  const labelsDiv = document.getElementById('labels');
+
+  const channel = supa.channel('world3d_hub', { config: { broadcast: { self: false, ack: false } } });
+  channel.on('broadcast', { event: 'pos' }, ({ payload }) => {
+    if (!payload || payload.id === myId) return;
+    let o = others[payload.id];
+    if (!o) {
+      const mesh = buildCharacter(payload.skin);
+      scene.add(mesh);
+      const tag = document.createElement('div');
+      tag.className = 'tag';
+      tag.textContent = payload.nick || 'Игрок';
+      labelsDiv.appendChild(tag);
+      o = others[payload.id] = { mesh, tag, targetPos: new THREE.Vector3(payload.x, payload.y, payload.z), yaw: payload.yaw || 0, lastSeen: Date.now() };
+    }
+    o.targetPos.set(payload.x, payload.y, payload.z);
+    o.yaw = payload.yaw || 0;
+    o.lastSeen = Date.now();
+  });
+  channel.subscribe();
+
+  let lastNet = 0;
+  function updateNet(now) {
+    if (now - lastNet > 85) {
+      lastNet = now;
+      channel.send({
+        type: 'broadcast',
+        event: 'pos',
+        payload: { id: myId, nick: myNick, x: +pState.x.toFixed(2), y: +pState.y.toFixed(2), z: +pState.z.toFixed(2), yaw: +playerMesh.rotation.y.toFixed(2), skin: mySkin }
+      });
+    }
+    // Удаляем вышедших игроков и обновляем ники над головами
+    let count = 1;
+    for (const id in others) {
+      const o = others[id];
+      if (Date.now() - o.lastSeen > 5000) {
+        scene.remove(o.mesh); o.tag.remove(); delete others[id];
+        continue;
+      }
+      count++;
+      o.mesh.position.lerp(o.targetPos, 0.25);
+      o.mesh.rotation.y = o.yaw;
+
+      const headPos = o.mesh.position.clone().add(new THREE.Vector3(0, 2.6, 0));
+      headPos.project(camera);
+      if (headPos.z < 1) {
+        o.tag.style.display = 'block';
+        o.tag.style.left = ((headPos.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+        o.tag.style.top = ((-headPos.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      } else {
+        o.tag.style.display = 'none';
+      }
+    }
+    document.getElementById('online-ui').textContent = '🌐 Игроков: ' + count;
+  }
+
+  // Игровой цикл
+  let lastT = performance.now();
+  function animate(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    if (document.getElementById('skin-modal').style.display === 'none') {
+      let fwd = 0, str = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) fwd -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) fwd += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) str -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) str += 1;
+      if (joyVec.x || joyVec.z) { str = joyVec.x; fwd = joyVec.z; }
+
+      const sin = Math.sin(pState.yaw), cos = Math.cos(pState.yaw);
+      const vx = (str * cos + fwd * sin) * 7.5;
+      const vz = (fwd * cos - str * sin) * 7.5;
+
+      pState.x += vx * dt;
+      pState.z += vz * dt;
+      if (Math.hypot(vx, vz) > 0.2) playerMesh.rotation.y = Math.atan2(vx, vz);
+
+      if (jumpPressed && pState.onGround) {
+        pState.vy = 10.5;
+        pState.onGround = false;
+      }
+      jumpPressed = false;
+
+      pState.vy -= 26 * dt;
+      const prevY = pState.y;
+      pState.y += pState.vy * dt;
+      pState.onGround = false;
+
+      // Проверка приземления на платформы
+      for (const pl of platforms) {
+        const top = pl.y + pl.h / 2;
+        if (Math.abs(pState.x - pl.x) <= pl.w / 2 + 0.3 && Math.abs(pState.z - pl.z) <= pl.d / 2 + 0.3) {
+          if (prevY >= top - 0.15 && pState.y <= top && pState.vy <= 0) {
+            pState.y = top;
+            pState.vy = 0;
+            pState.onGround = true;
+
+            // Награда за финиш паркура
+            if (pl.reward > 0 && now - lastRewardTime > 3000) {
+              lastRewardTime = now;
+              addCoins(pl.reward);
+              showToast('🏆 Паркур пройден! +' + pl.reward + ' 🪙', 'rgba(217,119,6,0.95)');
+              pState.x = 0; pState.y = 1; pState.z = 4; // Телепорт на площадь
+            }
+          }
+        }
+      }
+
+      // Падение вниз -> телепорт на спавн
+      if (pState.y < -10) {
+        pState.x = 0; pState.y = 1; pState.z = 4; pState.vy = 0;
+      }
+    }
+
+    playerMesh.position.set(pState.x, pState.y, pState.z);
+
+    // Сбор монет на карте (+1 монета, возрождаются через 15 сек)
+    for (const c of coins) {
+      if (c.takenUntil > now) {
+        c.mesh.visible = false;
+        continue;
+      }
+      c.mesh.visible = true;
+      c.mesh.rotation.y += 2.5 * dt;
+      c.mesh.position.y = c.baseY + Math.sin(now * 0.004) * 0.15;
+
+      if (Math.hypot(pState.x - c.mesh.position.x, (pState.y + 1) - c.mesh.position.y, pState.z - c.mesh.position.z) < 1.2) {
+        c.takenUntil = now + 15000;
+        addCoins(1);
+        showToast('+1 🪙 Монета!');
+      }
+    }
+
+    // Камера от третьего лица за спиной
+    const camDist = 7.5;
+    camera.position.x = pState.x + Math.sin(pState.yaw) * Math.cos(pState.pitch) * camDist;
+    camera.position.y = pState.y + 1.8 + Math.sin(pState.pitch) * camDist;
+    camera.position.z = pState.z + Math.cos(pState.yaw) * Math.cos(pState.pitch) * camDist;
+    camera.lookAt(pState.x, pState.y + 1.3, pState.z);
+
+    updateNet(now);
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  requestAnimationFrame(animate);
+}
+</script>
+</body>
+</html>
