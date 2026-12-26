@@ -38,6 +38,7 @@ function openDevPanel() {
   const bBan = el('button', 'width:100%;padding:12px;background:#dc2626;font-size:14px', '🔨 Бан / Разбан игрока', list);
   bBan.className = 'btn-main'; bBan.onclick = () => openDevBan();
 }
+
 function openDevGiveUser(type) {
   const isCoins = (type === 'coins');
   const box = modal(isCoins ? '🪙 Выдать монеты' : '🎡 Выдать прокруты');
@@ -163,14 +164,15 @@ function openDevBan(preNick, preReason) {
   }
   el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Срок блокировки:', box);
   const selTime = el('select', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:14px', null, box);
-  [
+  const times = [
     { label: '⏱️ На 10 минут', ms: 600000 },
     { label: '⏱️ На 1 час', ms: 3600000 },
     { label: '📅 На 1 день', ms: 86400000 },
     { label: '📅 На 7 дней', ms: 604800000 },
     { label: '🗓️ На 1 месяц (30 дней)', ms: 2592000000 },
     { label: '♾️ Навсегда', ms: 0 }
-  ].forEach(t => { const o = document.createElement('option'); o.value = String(t.ms); o.textContent = t.label; selTime.appendChild(o); });
+  ];
+  times.forEach(t => { const o = document.createElement('option'); o.value = String(t.ms); o.textContent = t.label; selTime.appendChild(o); });
 
   el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Причина:', box);
   const iReason = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
