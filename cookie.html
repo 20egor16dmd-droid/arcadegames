@@ -1,1 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Печенька Кликер</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at 20% 20%, rgba(245,158,11,0.14), transparent 45%), linear-gradient(180deg, #060913 0%, #0b1121 100%); color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  .top { width: 100%; max-width: 960px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(15,23,42,0.8); padding: 12px 16px; border-radius: 16px; border: 1px solid #1e293b; margin-bottom: 16px; }
+  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .btn:hover { border-color: #f59e0b; background: #263449; }
+  .wrap { width: 100%; max-width: 960px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
+  @media (max-width: 720px) { .wrap { grid-template-columns: 1fr; } }
+  .panel { background: rgba(15,23,42,0.85); border: 1px solid #1e293b; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+  .score { font-size: 36px; font-weight: 900; color: #fbbf24; text-align: center; }
+  .sub { font-size: 13px; color: #94a3b8; margin-top: 4px; font-weight: 600; }
+  .cookie-box { position: relative; margin: 28px 0; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
+  .cookie { font-size: 145px; cursor: pointer; transition: transform 0.08s; filter: drop-shadow(0 0 25px rgba(245,158,11,0.35)); }
+  .cookie:active { transform: scale(0.9); }
+  .float-txt { position: absolute; font-weight: 900; color: #fde047; font-size: 18px; pointer-events: none; animation: up 0.85s ease-out forwards; }
+  @keyframes up { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-75px) scale(1.2); } }
+  .shop-list { width: 100%; display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+  .item { display: flex; justify-content: space-between; align-items: center; background: #090d16; border: 1px solid #1e293b; padding: 11px 14px; border-radius: 14px; gap: 10px; }
+  .item.can { border-color: rgba(245,158,11,0.45); }
+  .buy { background: linear-gradient(135deg, #d97706, #f59e0b); color: #090d16; border: none; padding: 8px 13px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; min-width: 92px; }
+  .buy:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+  .prestige { width: 100%; margin-top: auto; background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; border: none; padding: 11px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .prestige:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+  .gold { position: fixed; font-size: 46px; cursor: pointer; z-index: 50; animation: pulse 0.6s infinite alternate; filter: drop-shadow(0 0 15px #fde047); }
+  @keyframes pulse { from { transform: scale(1) rotate(-8deg); } to { transform: scale(1.18) rotate(8deg); } }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← В меню</button>
+  <div style="font-weight:800;color:#fde047" id="coins-lbl">🪙 Монеты: 0</div>
+  <div style="font-weight:800;color:#38bdf8" id="mult-lbl">✨ Множитель: x1</div>
+</div>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="score"><span id="cookies">0.0</span> 🍪</div>
+    <div class="sub">За клик: +<span id="per-click">0.1</span> • АФК: +<span id="per-sec">0.0</span>/сек</div>
+    <div class="cookie-box" id="c-box">
+      <div class="cookie" id="cookie-btn">🍪</div>
+    </div>
+    <button class="prestige" id="pres-btn" disabled>🌟 Перерождение (нужно 10 000 🍪)</button>
+  </div>
+
+  <div class="panel" style="align-items:stretch">
+    <h3 style="margin-bottom:10px;font-size:17px">🛒 Улучшения и АФК-пекарни</h3>
+    <div class="shop-list" id="shop"></div>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = 'gc_cookie_save_v1';
+let state = { cookies: 0, total: 0, prestige: 1, levels: {} };
+try {
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (saved) state = Object.assign(state, saved);
+} catch (e) {}
+
+const ITEMS = [
+  { id: 'c1', ico: '👆', name: 'Крепкий палец', desc: '+0.1 за клик', type: 'click', val: 0.1, base: 1.5, mult: 1.35 },
+  { id: 'a1', ico: '🖱️', name: 'Авто-курсор', desc: '+0.2 в сек (АФК)', type: 'afk', val: 0.2, base: 5, mult: 1.3 },
+  { id: 'c2', ico: '🧤', name: 'Пекарская перчатка', desc: '+0.5 за клик', type: 'click', val: 0.5, base: 25, mult: 1.4 },
+  { id: 'a2', ico: '👵', name: 'Бабушка-пекарь', desc: '+1.5 в сек (АФК)', type: 'afk', val: 1.5, base: 60, mult: 1.32 },
+  { id: 'c3', ico: '🥄', name: 'Золотая скалка', desc: '+2.5 за клик', type: 'click', val: 2.5, base: 180, mult: 1.42 },
+  { id: 'a3', ico: '🏪', name: 'Уютная пекарня', desc: '+8.0 в сек (АФК)', type: 'afk', val: 8.0, base: 400, mult: 1.35 },
+  { id: 'c4', ico: '⚡', name: 'Турбо-миксер', desc: '+15.0 за клик', type: 'click', val: 15.0, base: 1200, mult: 1.45 },
+  { id: 'a4', ico: '🏭', name: 'Печенье-фабрика', desc: '+45.0 в сек (АФК)', type: 'afk', val: 45.0, base: 3000, mult: 1.38 },
+  { id: 'a5', ico: '🚀', name: 'Космо-реактор', desc: '+250.0 в сек (АФК)', type: 'afk', val: 250.0, base: 15000, mult: 1.4 }
+];
+const fmt = n => n >= 1000 ? Math.floor(n).toLocaleString('ru-RU') : n.toFixed(1);
+const getCost = it => +(it.base * Math.pow(it.mult, state.levels[it.id] || 0)).toFixed(1);
+
+function getStats() {
+  let click = 0.1, afk = 0;
+  ITEMS.forEach(it => {
+    const lv = state.levels[it.id] || 0;
+    if (it.type === 'click') click += it.val * lv;
+    else afk += it.val * lv;
+  });
+  return { click: click * state.prestige, afk: afk * state.prestige };
+}
+
+function addPortalCoins(amount) {
+  const cur = Number(localStorage.getItem('gc_coins') || 0) + amount;
+  localStorage.setItem('gc_coins', String(cur));
+  const uNick = localStorage.getItem('gc_active_user_v1');
+  if (uNick) {
+    try {
+      const all = JSON.parse(localStorage.getItem('gc_users_v1') || '{}');
+      if (all[uNick]) {
+        all[uNick].coins = (Number(all[uNick].coins) || 0) + amount;
+        localStorage.setItem('gc_users_v1', JSON.stringify(all));
+      }
+    } catch (e) {}
+  }
+}
+
+function saveProgress() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  const best = Math.floor(state.total);
+  try {
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    if (best > (Number(recs.cookie) || 0)) {
+      recs.cookie = best;
+      localStorage.setItem('gc_records', JSON.stringify(recs));
+    }
+    const uNick = localStorage.getItem('gc_active_user_v1');
+    if (uNick) {
+      const all = JSON.parse(localStorage.getItem('gc_users_v1') || '{}');
+      if (all[uNick]) {
+        all[uNick].records = all[uNick].records || {};
+        if (best > (Number(all[uNick].records.cookie) || 0)) {
+          all[uNick].records.cookie = best;
+          localStorage.setItem('gc_users_v1', JSON.stringify(all));
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+function render() {
+  const st = getStats();
+  document.getElementById('cookies').textContent = fmt(state.cookies);
+  document.getElementById('per-click').textContent = fmt(st.click);
+  document.getElementById('per-sec').textContent = fmt(st.afk);
+  document.getElementById('mult-lbl').textContent = '✨ Множитель: x' + state.prestige;
+  document.getElementById('coins-lbl').textContent = '🪙 Монеты: ' + (localStorage.getItem('gc_coins') || 0);
+
+  const pBtn = document.getElementById('pres-btn');
+  const need = 10000 * state.prestige;
+  pBtn.disabled = state.cookies < need;
+  pBtn.textContent = state.cookies >= need
+    ? '🌟 Переродиться сейчас (множитель станет x' + (state.prestige + 1) + ' + 100 🪙)'
+    : '🌟 Перерождение (нужно ' + need.toLocaleString('ru-RU') + ' 🍪)';
+
+  const shop = document.getElementById('shop');
+  shop.replaceChildren();
+  ITEMS.forEach(it => {
+    const lv = state.levels[it.id] || 0;
+    const cost = getCost(it);
+    const can = state.cookies >= cost;
+    const row = document.createElement('div');
+    row.className = 'item' + (can ? ' can' : '');
+    row.innerHTML = '<div><div style="font-weight:800;font-size:14px">' + it.ico + ' ' + it.name + ' <span style="color:#38bdf8">[Ур. ' + lv + ']</span></div><div style="font-size:11px;color:#94a3b8">' + it.desc + '</div></div>';
+    const b = document.createElement('button');
+    b.className = 'buy';
+    b.disabled = !can;
+    b.textContent = fmt(cost) + ' 🍪';
+    b.onclick = () => {
+      if (state.cookies < cost) return;
+      state.cookies = +(state.cookies - cost).toFixed(2);
+      state.levels[it.id] = lv + 1;
+      saveProgress();
+      render();
+    };
+    row.appendChild(b);
+    shop.appendChild(row);
+  });
+}
+
+document.getElementById('cookie-btn').onclick = e => {
+  const gain = getStats().click;
+  state.cookies = +(state.cookies + gain).toFixed(2);
+  state.total = +(state.total + gain).toFixed(2);
+
+  const f = document.createElement('div');
+  f.className = 'float-txt';
+  f.textContent = '+' + fmt(gain);
+  const rect = document.getElementById('c-box').getBoundingClientRect();
+  f.style.left = (e.clientX - rect.left - 15) + 'px';
+  f.style.top = (e.clientY - rect.top - 20) + 'px';
+  document.getElementById('c-box').appendChild(f);
+  setTimeout(() => f.remove(), 850);
+  render();
+};
+
+document.getElementById('pres-btn').onclick = () => {
+  const need = 10000 * state.prestige;
+  if (state.cookies < need) return;
+  state.cookies = 0;
+  state.levels = {};
+  state.prestige += 1;
+  addPortalCoins(100);
+  saveProgress();
+  render();
+};
+
+// АФК-доход каждую секунду
+setInterval(() => {
+  const afk = getStats().afk;
+  if (afk > 0) {
+    state.cookies = +(state.cookies + afk).toFixed(2);
+    state.total = +(state.total + afk).toFixed(2);
+    render();
+  }
+}, 1000);
+
+// Автосохранение каждые 5 секунд
+setInterval(saveProgress, 5000);
+
+// Случайная Золотая Печенька каждые 35 секунд
+setInterval(() => {
+  const g = document.createElement('div');
+  g.className = 'gold';
+  g.textContent = '🌟🍪';
+  g.style.left = (15 + Math.random() * 70) + 'vw';
+  g.style.top = (20 + Math.random() * 60) + 'vh';
+  g.onclick = () => {
+    const bonus = Math.max(5, getStats().click * 25 + getStats().afk * 15);
+    state.cookies = +(state.cookies + bonus).toFixed(2);
+    state.total = +(state.total + bonus).toFixed(2);
+    addPortalCoins(15);
+    g.remove();
+    saveProgress();
+    render();
+  };
+  document.body.appendChild(g);
+  setTimeout(() => { if (g.parentNode) g.remove(); }, 7000);
+}, 35000);
+
+render();
+</script>
+</body>
+</html>
 
