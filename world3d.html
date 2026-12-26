@@ -7,26 +7,26 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body { overflow: hidden; background: #060913; color: #f8fafc; touch-action: none; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  canvas#world-cv { display: block; width: 100vw; height: 100vh; }
   .hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 10; pointer-events: none; }
   .hud > * { pointer-events: auto; }
   .pill { background: rgba(15,23,42,0.88); border: 1px solid #334155; padding: 8px 13px; border-radius: 12px; font-weight: 800; font-size: 13px; backdrop-filter: blur(6px); }
   .btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 8px 13px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
   .btn:hover { border-color: #38bdf8; }
-  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 11px 18px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(6,9,19,0.88); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .box { background: #131b2e; border: 2px solid #263354; border-radius: 20px; padding: 20px; width: 100%; max-width: 400px; }
-  .box h2 { font-size: 22px; color: #38bdf8; margin-bottom: 12px; text-align: center; }
-  .opt-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #090d16; padding: 10px 12px; border-radius: 12px; border: 1px solid #1e293b; font-size: 14px; font-weight: 700; }
-  input[type="color"] { width: 44px; height: 32px; border: none; background: none; cursor: pointer; }
-  select { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; }
+  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 12px 18px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; width: 100%; margin-top: 6px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(6,9,19,0.92); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .box { background: #131b2e; border: 2px solid #263354; border-radius: 22px; padding: 18px; width: 100%; max-width: 430px; max-height: 94vh; overflow-y: auto; }
+  .box h2 { font-size: 20px; color: #38bdf8; margin-bottom: 10px; text-align: center; }
+  #preview-box { width: 100%; height: 180px; background: radial-gradient(circle, #1e293b, #090d16); border-radius: 14px; border: 1px solid #334155; margin-bottom: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .opt-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; background: #090d16; padding: 8px 12px; border-radius: 11px; border: 1px solid #1e293b; font-size: 13px; font-weight: 700; }
+  input[type="color"] { width: 42px; height: 28px; border: none; background: none; cursor: pointer; }
+  select { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
   .toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: rgba(16,185,129,0.95); color: #fff; padding: 9px 18px; border-radius: 999px; font-weight: 800; font-size: 14px; z-index: 30; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
   .labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
-  .tag { position: absolute; transform: translate(-50%, -100%); background: rgba(9,13,22,0.75); color: #fff; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; white-space: nowrap; }
-  /* Сенсорное управление для телефона */
-  #joy-zone { position: fixed; bottom: 24px; left: 24px; width: 110px; height: 110px; border-radius: 50%; background: rgba(30,41,59,0.55); border: 2px solid rgba(99,102,241,0.6); z-index: 20; display: none; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: rgba(9,13,22,0.8); border: 1px solid rgba(56,189,248,0.4); color: #fff; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  #joy-zone { position: fixed; bottom: 24px; left: 24px; width: 110px; height: 110px; border-radius: 50%; background: rgba(30,41,59,0.6); border: 2px solid rgba(99,102,241,0.7); z-index: 20; display: none; }
   #joy-stick { position: absolute; top: 33px; left: 33px; width: 40px; height: 40px; border-radius: 50%; background: #6366f1; }
-  #jump-btn { position: fixed; bottom: 32px; right: 24px; width: 76px; height: 76px; border-radius: 50%; background: rgba(245,158,11,0.85); border: 3px solid #fde047; color: #090d16; font-weight: 900; font-size: 14px; z-index: 20; display: none; }
+  #jump-btn { position: fixed; bottom: 32px; right: 24px; width: 78px; height: 78px; border-radius: 50%; background: rgba(245,158,11,0.9); border: 3px solid #fde047; color: #090d16; font-weight: 900; font-size: 14px; z-index: 20; display: none; }
 </style>
 </head>
 <body>
@@ -45,24 +45,28 @@
 
 <div class="modal-bg" id="skin-modal" style="display:none">
   <div class="box">
-    <h2>🎨 Настройка 3D-скина</h2>
-    <div class="opt-row"><span>Цвет головы</span><input type="color" id="c-head" value="#fde047"></div>
-    <div class="opt-row"><span>Цвет тела</span><input type="color" id="c-body" value="#38bdf8"></div>
-    <div class="opt-row"><span>Цвет ног</span><input type="color" id="c-legs" value="#1e293b"></div>
+    <h2>🎨 Создание персонажа</h2>
+    <div id="preview-box"></div>
+    <div class="opt-row"><span>Цвет кожи (лицо и кисти)</span><input type="color" id="c-head" value="#fcd34d" oninput="updatePreview()"></div>
+    <div class="opt-row"><span>Цвет куртки / кофты</span><input type="color" id="c-body" value="#38bdf8" oninput="updatePreview()"></div>
+    <div class="opt-row"><span>Цвет штанов</span><input type="color" id="c-legs" value="#1e293b" oninput="updatePreview()"></div>
+    <div class="opt-row"><span>Цвет глаз</span><input type="color" id="c-eyes" value="#0f172a" oninput="updatePreview()"></div>
     <div class="opt-row">
-      <span>Аксессуар</span>
-      <select id="c-hat">
+      <span>Головной убор</span>
+      <select id="c-hat" onchange="updatePreview()">
         <option value="none">Без шапки</option>
-        <option value="crown">👑 Корона</option>
-        <option value="ears">🐰 Ушки</option>
-        <option value="halo">😇 Нимб</option>
+        <option value="crown">👑 Золотая корона</option>
+        <option value="ears">🐰 Заячьи ушки</option>
+        <option value="halo">😇 Светящийся нимб</option>
+        <option value="wizard">🧙 Шляпа мага</option>
+        <option value="headphones">🎧 Наушники</option>
       </select>
     </div>
-    <button class="btn-main" onclick="saveSkin()">🚀 Войти в 3D мир</button>
+    <button class="btn-main" onclick="saveSkin()">🚀 Телепорт в 3D мир</button>
   </div>
 </div>
 <script>
-const SKIN_KEY = 'gc_3d_skin_v1';
+const SKIN_KEY = 'gc_3d_skin_v2';
 let myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 900));
 let mySkin = null;
 try { mySkin = JSON.parse(localStorage.getItem(SKIN_KEY)); } catch (e) {}
@@ -102,29 +106,171 @@ function addCoins(n) {
 
 document.getElementById('coins-ui').textContent = '🪙 Монеты: ' + (localStorage.getItem('gc_coins') || 0);
 
+function readFormSkin() {
+  return {
+    head: document.getElementById('c-head').value,
+    body: document.getElementById('c-body').value,
+    legs: document.getElementById('c-legs').value,
+    eyes: document.getElementById('c-eyes').value,
+    hat: document.getElementById('c-hat').value
+  };
+}
+
+function buildCharacter(skin) {
+  const sk = Object.assign({ head: '#fcd34d', body: '#38bdf8', legs: '#1e293b', eyes: '#0f172a', hat: 'none' }, skin || {});
+  const root = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: sk.head, roughness: 0.5 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: sk.body, roughness: 0.6 });
+  const legMat = new THREE.MeshStandardMaterial({ color: sk.legs, roughness: 0.7 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: sk.eyes });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+  // Ноги с шарнирами для анимации ходьбы
+  function makeLeg(x) {
+    const piv = new THREE.Group();
+    piv.position.set(x, 0.78, 0);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.3), legMat);
+    leg.position.y = -0.32;
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.4), shoeMat);
+    shoe.position.set(0, -0.7, 0.05);
+    piv.add(leg, shoe);
+    return piv;
+  }
+  const leftLeg = makeLeg(-0.18), rightLeg = makeLeg(0.18);
+  root.add(leftLeg, rightLeg);
+
+  // Туловище + ремень + полоска на груди
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.85, 0.42), bodyMat);
+  torso.position.y = 1.2;
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.44), shoeMat);
+  belt.position.y = 0.84;
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.46), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
+  buckle.position.y = 0.84;
+  root.add(torso, belt, buckle);
+
+  // Руки с рукавами и кистями
+  function makeArm(x) {
+    const piv = new THREE.Group();
+    piv.position.set(x, 1.55, 0);
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.52, 0.26), bodyMat);
+    sleeve.position.y = -0.26;
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), skinMat);
+    hand.position.y = -0.62;
+    piv.add(sleeve, hand);
+    return piv;
+  }
+  const leftArm = makeArm(-0.52), rightArm = makeArm(0.52);
+  root.add(leftArm, rightArm);
+
+  // Голова + лицо (глаза, блики, улыбка)
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.64, 0.64), skinMat);
+  head.position.y = 1.96;
+  root.add(head);
+
+  [-0.14, 0.14].forEach(ex => {
+    const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.04), whiteMat);
+    sclera.position.set(ex, 1.98, 0.32);
+    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.05), eyeMat);
+    pupil.position.set(ex, 1.98, 0.325);
+    root.add(sclera, pupil);
+  });
+
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.04), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+  mouth.position.set(0, 1.78, 0.325);
+  root.add(mouth);
+
+  // Головные уборы
+  if (sk.hat === 'crown') {
+    const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.24, 6), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 }));
+    cr.position.y = 2.38;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b }));
+    gem.position.set(0, 2.38, 0.31);
+    root.add(cr, gem);
+  } else if (sk.hat === 'ears') {
+    [-0.18, 0.18].forEach(x => {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 0.12), skinMat);
+      ear.position.set(x, 2.5, 0);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.36, 0.13), new THREE.MeshStandardMaterial({ color: 0xf472b6 }));
+      inner.position.set(x, 2.5, 0.01);
+      root.add(ear, inner);
+    });
+  } else if (sk.hat === 'halo') {
+    const hl = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b }));
+    hl.rotation.x = Math.PI / 2; hl.position.y = 2.46;
+    root.add(hl);
+  } else if (sk.hat === 'wizard') {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x6366f1 }));
+    brim.position.y = 2.29;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 16), new THREE.MeshStandardMaterial({ color: 0x4f46e5 }));
+    cone.position.y = 2.64;
+    root.add(brim, cone);
+  } else if (sk.hat === 'headphones') {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.04, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+    band.position.y = 1.98;
+    const cupMat = new THREE.MeshStandardMaterial({ color: 0x090d16 });
+    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), cupMat); c1.rotation.z = Math.PI / 2; c1.position.set(-0.35, 1.98, 0);
+    const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), cupMat); c2.rotation.z = Math.PI / 2; c2.position.set(0.35, 1.98, 0);
+    root.add(band, c1, c2);
+  }
+
+  root.userData = { leftLeg, rightLeg, leftArm, rightArm };
+  return root;
+}
+
+// Живое 3D-превью внутри окна создания скина
+let prevScene, prevCam, prevRend, prevChar;
+function initPreview() {
+  const box = document.getElementById('preview-box');
+  if (prevRend) return;
+  prevScene = new THREE.Scene();
+  prevCam = new THREE.PerspectiveCamera(45, box.clientWidth / 180, 0.1, 20);
+  prevCam.position.set(0, 1.45, 3.6);
+  prevCam.lookAt(0, 1.25, 0);
+  prevRend = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  prevRend.setSize(box.clientWidth || 350, 180);
+  box.appendChild(prevRend.domElement);
+  prevScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(3, 5, 4); prevScene.add(dl);
+  updatePreview();
+  (function spin() {
+    requestAnimationFrame(spin);
+    if (document.getElementById('skin-modal').style.display !== 'none' && prevChar) {
+      prevChar.rotation.y += 0.025;
+      prevRend.render(prevScene, prevCam);
+    }
+  })();
+}
+
+function updatePreview() {
+  if (!prevScene) return;
+  const rot = prevChar ? prevChar.rotation.y : 0.4;
+  if (prevChar) prevScene.remove(prevChar);
+  prevChar = buildCharacter(readFormSkin());
+  prevChar.rotation.y = rot;
+  prevScene.add(prevChar);
+}
+
 function openSkinModal() {
   if (mySkin) {
     document.getElementById('c-head').value = mySkin.head;
     document.getElementById('c-body').value = mySkin.body;
     document.getElementById('c-legs').value = mySkin.legs;
+    document.getElementById('c-eyes').value = mySkin.eyes || '#0f172a';
     document.getElementById('c-hat').value = mySkin.hat;
   }
   document.getElementById('skin-modal').style.display = 'flex';
+  if (window.THREE) { initPreview(); updatePreview(); }
 }
 
 function saveSkin() {
-  mySkin = {
-    head: document.getElementById('c-head').value,
-    body: document.getElementById('c-body').value,
-    legs: document.getElementById('c-legs').value,
-    hat: document.getElementById('c-hat').value
-  };
+  mySkin = readFormSkin();
   localStorage.setItem(SKIN_KEY, JSON.stringify(mySkin));
   document.getElementById('skin-modal').style.display = 'none';
   if (window.rebuildMyPlayer) window.rebuildMyPlayer();
 }
 
-// Загружаем Three.js и Supabase
 function loadScript(src) {
   return new Promise(res => {
     const s = document.createElement('script');
@@ -137,120 +283,163 @@ Promise.all([
   loadScript('https://cdn.jsdelivr' + '.net/npm/three@0.158.0/build/three.min.js'),
   loadScript('https://cdn.jsdelivr' + '.net/npm/@supabase/supabase-js@2')
 ]).then(initWorld);
+</script>
+<script>
 function initWorld() {
-  if (!mySkin) {
-    openSkinModal();
-  }
+  if (!mySkin) openSkinModal();
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1121);
-  scene.fog = new THREE.Fog(0x0b1121, 25, 95);
+  scene.background = new THREE.Color(0x070c1a);
+  scene.fog = new THREE.FogExp2(0x070c1a, 0.012);
 
-  const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 150);
+  const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 180);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.domElement.id = 'world-cv';
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   document.body.appendChild(renderer.domElement);
 
-  // Освещение
-  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-  dirLight.position.set(20, 40, 20);
+  // Освещение и небо со звёздами
+  scene.add(new THREE.AmbientLight(0xcbd5e1, 0.6));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+  dirLight.position.set(25, 45, 25);
   scene.add(dirLight);
+  const pointLight = new THREE.PointLight(0x38bdf8, 1.4, 25);
+  pointLight.position.set(0, 4, 0);
+  scene.add(pointLight);
 
-  const platforms = []; // { x, y, z, w, h, d, reward }
-  const coins = [];     // { mesh, baseY, takenUntil }
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = [];
+  for (let i = 0; i < 600; i++) {
+    starPos.push((Math.random() - 0.5) * 220, 15 + Math.random() * 80, (Math.random() - 0.5) * 220);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.45 })));
 
-  function addBox(x, y, z, w, h, d, color, reward = 0) {
-    const geo = new THREE.BoxGeometry(w, h, d);
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
-    const mesh = new THREE.Mesh(geo, mat);
+  const platforms = [];
+  const coins = [];
+  const animatedDeco = [];
+
+  function addBox(x, y, z, w, h, d, color, reward = 0, emissive = 0x000000) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.55 })
+    );
     mesh.position.set(x, y, z);
     scene.add(mesh);
-    platforms.push({ x, y, z, w, h, d, reward, mesh });
+    platforms.push({ x, y, z, w, h, d, reward });
     return mesh;
   }
 
   function addCoin(x, y, z) {
-    const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16);
+    const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 18);
     geo.rotateX(Math.PI / 2);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xb45309, metalness: 0.7, roughness: 0.2 });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xb45309, metalness: 0.75, roughness: 0.2 }));
     mesh.position.set(x, y, z);
     scene.add(mesh);
     coins.push({ mesh, baseY: y, takenUntil: 0 });
   }
 
-  // Главная площадь (спавн)
-  addBox(0, -0.5, 0, 24, 1, 24, 0x1e293b);
-  const gridHelper = new THREE.GridHelper(24, 24, 0x38bdf8, 0x0f172a);
-  gridHelper.position.y = 0.01;
-  scene.add(gridHelper);
-
-  // Монеты на площади (+1 монета)
-  [[-6, 1, -6], [6, 1, -6], [-6, 1, 6], [6, 1, 6], [0, 1, -8], [-8, 1, 0], [8, 1, 0]].forEach(p => addCoin(p[0], p[1], p[2]));
-
-  // 1. ЛЁГКИЙ ПАРКУР (вперёд, зелёный -> +10 монет)
-  addBox(0, 0.4, -14, 3.5, 0.6, 3.5, 0x10b981);
-  addCoin(0, 1.3, -14);
-  addBox(0, 1.1, -19, 3.2, 0.6, 3.2, 0x10b981);
-  addBox(0, 1.8, -24, 3.0, 0.6, 3.0, 0x10b981);
-  addCoin(0, 2.7, -24);
-  addBox(0, 2.4, -29.5, 4.5, 0.7, 4.5, 0xfbbf24, 10); // Финиш +10
-
-  // 2. СРЕДНИЙ ПАРКУР (направо, жёлтый -> +30 монет)
-  addBox(14, 0.6, 0, 2.6, 0.6, 2.6, 0xf59e0b);
-  addBox(19, 1.5, 2, 2.4, 0.6, 2.4, 0xf59e0b);
-  addCoin(19, 2.4, 2);
-  addBox(24, 2.4, -2, 2.2, 0.6, 2.2, 0xf59e0b);
-  addBox(29, 3.4, 1, 2.0, 0.6, 2.0, 0xf59e0b);
-  addCoin(29, 4.3, 1);
-  addBox(34.5, 4.2, 0, 4.2, 0.7, 4.2, 0xfbbf24, 30); // Финиш +30
-
-  // 3. СЛОЖНЫЙ ПАРКУР (налево, красный -> +50 монет)
-  addBox(-14, 0.8, 0, 1.8, 0.6, 1.8, 0xef4444);
-  addBox(-19.5, 2.0, -3, 1.6, 0.6, 1.6, 0xef4444);
-  addCoin(-19.5, 2.9, -3);
-  addBox(-25, 3.3, 2, 1.5, 0.6, 1.5, 0xef4444);
-  addBox(-30.5, 4.7, -2.5, 1.4, 0.6, 1.4, 0xef4444);
-  addCoin(-30.5, 5.6, -2.5);
-  addBox(-36, 6.2, 1.5, 1.3, 0.6, 1.3, 0xef4444);
-  addBox(-42, 7.5, 0, 4.0, 0.7, 4.0, 0xfbbf24, 50); // Финиш +50
-
-  // Создание 3D-модели человечка по скину
-  function buildCharacter(skin) {
-    const sk = skin || { head: '#fde047', body: '#38bdf8', legs: '#1e293b', hat: 'none' };
+  // Декоративные функции: деревья, фонари, арки-порталы, кристаллы, лавочки
+  function addTree(x, z, scale = 1) {
     const g = new THREE.Group();
-    const legGeo = new THREE.BoxGeometry(0.32, 0.75, 0.35);
-    const legMat = new THREE.MeshStandardMaterial({ color: sk.legs });
-    const l1 = new THREE.Mesh(legGeo, legMat); l1.position.set(-0.2, 0.375, 0);
-    const l2 = new THREE.Mesh(legGeo, legMat); l2.position.set(0.2, 0.375, 0);
-    g.add(l1, l2);
-
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 0.42), new THREE.MeshStandardMaterial({ color: sk.body }));
-    body.position.y = 1.175;
-    g.add(body);
-
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: sk.head }));
-    head.position.y = 1.92;
-    g.add(head);
-
-    if (sk.hat === 'crown') {
-      const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
-      cr.position.y = 2.34; g.add(cr);
-    } else if (sk.hat === 'ears') {
-      const eGeo = new THREE.BoxGeometry(0.14, 0.45, 0.14);
-      const eMat = new THREE.MeshStandardMaterial({ color: sk.head });
-      const e1 = new THREE.Mesh(eGeo, eMat); e1.position.set(-0.18, 2.42, 0);
-      const e2 = new THREE.Mesh(eGeo, eMat); e2.position.set(0.18, 2.42, 0);
-      g.add(e1, e2);
-    } else if (sk.hat === 'halo') {
-      const hl = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 20), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b }));
-      hl.rotation.x = Math.PI / 2; hl.position.y = 2.42; g.add(hl);
-    }
-    return g;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 1.8 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    trunk.position.y = 0.9 * scale;
+    const leaves1 = new THREE.Mesh(new THREE.ConeGeometry(1.4 * scale, 2.2 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x059669 }));
+    leaves1.position.y = 2.3 * scale;
+    const leaves2 = new THREE.Mesh(new THREE.ConeGeometry(1.0 * scale, 1.8 * scale, 8), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+    leaves2.position.y = 3.3 * scale;
+    g.add(trunk, leaves1, leaves2);
+    g.position.set(x, 0, z);
+    scene.add(g);
   }
 
+  function addLamp(x, z) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    pole.position.set(x, 1.7, z);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b }));
+    bulb.position.set(x, 3.5, z);
+    scene.add(pole, bulb);
+  }
+
+  function addArch(x, z, rotY, color) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 });
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.35), mat); p1.position.set(-1.7, 1.8, 0);
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.35), mat); p2.position.set(1.7, 1.8, 0);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.38, 0.42), mat); top.position.set(0, 3.6, 0);
+    g.add(p1, p2, top);
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+  }
+
+  function addCrystal(x, y, z, color, size = 0.8) {
+    const mesh = new THREE.Mesh(
+      new THREE.OctahedronGeometry(size),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.4, roughness: 0.2 })
+    );
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    animatedDeco.push({ mesh, baseY: y, speed: 1.5 + Math.random() });
+  }
+
+  // Главная площадь (28x28) с бортиками и травяными газонами
+  addBox(0, -0.5, 0, 28, 1, 28, 0x1e293b);
+  addBox(-9, 0.02, -9, 7, 0.06, 7, 0x064e3b);
+  addBox(9, 0.02, -9, 7, 0.06, 7, 0x064e3b);
+  addBox(-9, 0.02, 9, 7, 0.06, 7, 0x064e3b);
+  addBox(9, 0.02, 9, 7, 0.06, 7, 0x064e3b);
+
+  // Центральный фонтан со светящейся водой и парящим кристаллом
+  addBox(0, 0.25, 0, 4.6, 0.5, 4.6, 0x334155);
+  const water = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 3.8), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, roughness: 0.1 }));
+  water.position.set(0, 0.28, 0);
+  scene.add(water);
+  addCrystal(0, 1.8, 0, 0x38bdf8, 0.65);
+
+  // Деревья и фонари по углам площади
+  addTree(-10.5, -10.5, 1.1); addTree(-7.5, -11, 0.85);
+  addTree(10.5, -10.5, 1.1);  addTree(11, -7.5, 0.8);
+  addTree(-10.5, 10.5, 1.15); addTree(10.5, 10.5, 1.05);
+  addLamp(-5.5, -5.5); addLamp(5.5, -5.5); addLamp(-5.5, 5.5); addLamp(5.5, 5.5);
+
+  // Парящие декоративные острова с кристаллами вокруг площади
+  addBox(-20, -2, -18, 6, 1.5, 6, 0x1e293b); addCrystal(-20, 0.5, -18, 0xa855f7, 1.2);
+  addBox(22, 1, -20, 5, 1.5, 5, 0x1e293b);   addCrystal(22, 3.5, -20, 0xf472b6, 1.1);
+  addBox(0, -1, 22, 7, 1.5, 5, 0x1e293b);    addCrystal(0, 1.5, 22, 0x10b981, 1.1);
+
+  // Арки-порталы перед каждым из 3 паркуров
+  addArch(0, -12.5, 0, 0x10b981);            // Зелёная арка (Лёгкий)
+  addArch(12.5, 0, Math.PI / 2, 0xf59e0b);   // Жёлтая арка (Средний)
+  addArch(-12.5, 0, Math.PI / 2, 0xef4444);  // Красная арка (Сложный)
+
+  // Монеты на площади (+1 монета)
+  [[-6, 1, -9], [6, 1, -9], [-9, 1, 6], [9, 1, 6], [0, 1, 8], [-8, 1, -4], [8, 1, 4], [0, 1, 21]].forEach(p => addCoin(p[0], p[1], p[2]));
+
+  // 1. ЛЁГКИЙ ПАРКУР (вперёд -> +10 монет)
+  addBox(0, 0.4, -16, 3.5, 0.6, 3.5, 0x10b981); addCoin(0, 1.3, -16);
+  addBox(0, 1.1, -21, 3.2, 0.6, 3.2, 0x10b981);
+  addBox(0, 1.8, -26, 3.0, 0.6, 3.0, 0x10b981); addCoin(0, 2.7, -26);
+  addBox(0, 2.4, -31.5, 4.5, 0.7, 4.5, 0xfbbf24, 10, 0x78350f);
+  addCrystal(0, 4.2, -31.5, 0xfde047, 0.7);
+
+  // 2. СРЕДНИЙ ПАРКУР (направо -> +30 монет)
+  addBox(16, 0.6, 0, 2.6, 0.6, 2.6, 0xf59e0b);
+  addBox(21, 1.5, 2, 2.4, 0.6, 2.4, 0xf59e0b); addCoin(21, 2.4, 2);
+  addBox(26, 2.4, -2, 2.2, 0.6, 2.2, 0xf59e0b);
+  addBox(31, 3.4, 1, 2.0, 0.6, 2.0, 0xf59e0b); addCoin(31, 4.3, 1);
+  addBox(36.5, 4.2, 0, 4.2, 0.7, 4.2, 0xfbbf24, 30, 0x78350f);
+  addCrystal(36.5, 6.0, 0, 0xfde047, 0.8);
+
+  // 3. СЛОЖНЫЙ ПАРКУР (налево -> +50 монет)
+  addBox(-16, 0.8, 0, 1.8, 0.6, 1.8, 0xef4444);
+  addBox(-21.5, 2.0, -3, 1.6, 0.6, 1.6, 0xef4444); addCoin(-21.5, 2.9, -3);
+  addBox(-27, 3.3, 2, 1.5, 0.6, 1.5, 0xef4444);
+  addBox(-32.5, 4.7, -2.5, 1.4, 0.6, 1.4, 0xef4444); addCoin(-32.5, 5.6, -2.5);
+  addBox(-38, 6.2, 1.5, 1.3, 0.6, 1.3, 0xef4444);
+  addBox(-44, 7.5, 0, 4.0, 0.7, 4.0, 0xfbbf24, 50, 0x78350f);
+  addCrystal(-44, 9.4, 0, 0xfde047, 0.95);
   let playerMesh = buildCharacter(mySkin);
   scene.add(playerMesh);
   window.rebuildMyPlayer = () => {
@@ -260,8 +449,25 @@ function initWorld() {
     playerMesh.position.copy(pos);
     scene.add(playerMesh);
   };
-  // Физика игрока
-  const pState = { x: 0, y: 0.5, z: 4, vy: 0, onGround: false, yaw: 0, pitch: 0.35 };
+
+  function animateCharacter(mesh, speed, time) {
+    const limbs = mesh.userData;
+    if (!limbs || !limbs.leftLeg) return;
+    if (speed > 0.3) {
+      const swing = Math.sin(time * 0.012) * 0.65;
+      limbs.leftLeg.rotation.x = swing;
+      limbs.rightLeg.rotation.x = -swing;
+      limbs.leftArm.rotation.x = -swing * 0.8;
+      limbs.rightArm.rotation.x = swing * 0.8;
+    } else {
+      limbs.leftLeg.rotation.x *= 0.8;
+      limbs.rightLeg.rotation.x *= 0.8;
+      limbs.leftArm.rotation.x *= 0.8;
+      limbs.rightArm.rotation.x *= 0.8;
+    }
+  }
+
+  const pState = { x: 0, y: 0.5, z: 6, vy: 0, onGround: false, yaw: 0, pitch: 0.35 };
   const keys = {};
   let joyVec = { x: 0, z: 0 }, jumpPressed = false, lastRewardTime = 0;
 
@@ -271,7 +477,6 @@ function initWorld() {
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  // Поворот камеры мышкой (при зажатой кнопке)
   let dragging = false, prevX = 0, prevY = 0;
   renderer.domElement.addEventListener('mousedown', e => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
   window.addEventListener('mouseup', () => { dragging = false; });
@@ -282,7 +487,6 @@ function initWorld() {
     prevX = e.clientX; prevY = e.clientY;
   });
 
-  // Сенсорное управление на телефоне
   if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
     const jz = document.getElementById('joy-zone'), js = document.getElementById('joy-stick'), jb = document.getElementById('jump-btn');
     jz.style.display = 'block'; jb.style.display = 'block';
@@ -307,7 +511,6 @@ function initWorld() {
 
     jb.addEventListener('touchstart', e => { e.preventDefault(); jumpPressed = true; }, { passive: false });
 
-    // Поворот камеры свайпом по правой части экрана
     let camTouchId = null, cx = 0, cy = 0;
     renderer.domElement.addEventListener('touchstart', e => {
       const t = e.changedTouches[0];
@@ -324,13 +527,12 @@ function initWorld() {
     }, { passive: true });
   }
 
-  // Онлайн-мультиплеер через Supabase Realtime
   const supa = window.supabase.createClient(
     'https://' + 'jmqoerglbesshsqhuqsg.supabase.co',
     'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9'
   );
   const myId = 'p_' + Math.random().toString(36).slice(2, 9);
-  const others = {}; // id -> { mesh, tag, targetPos, yaw, lastSeen }
+  const others = {};
   const labelsDiv = document.getElementById('labels');
 
   const channel = supa.channel('world3d_hub', { config: { broadcast: { self: false, ack: false } } });
@@ -344,8 +546,9 @@ function initWorld() {
       tag.className = 'tag';
       tag.textContent = payload.nick || 'Игрок';
       labelsDiv.appendChild(tag);
-      o = others[payload.id] = { mesh, tag, targetPos: new THREE.Vector3(payload.x, payload.y, payload.z), yaw: payload.yaw || 0, lastSeen: Date.now() };
+      o = others[payload.id] = { mesh, tag, targetPos: new THREE.Vector3(payload.x, payload.y, payload.z), yaw: payload.yaw || 0, moving: false, lastSeen: Date.now() };
     }
+    o.moving = o.targetPos.distanceTo(new THREE.Vector3(payload.x, payload.y, payload.z)) > 0.05;
     o.targetPos.set(payload.x, payload.y, payload.z);
     o.yaw = payload.yaw || 0;
     o.lastSeen = Date.now();
@@ -362,7 +565,6 @@ function initWorld() {
         payload: { id: myId, nick: myNick, x: +pState.x.toFixed(2), y: +pState.y.toFixed(2), z: +pState.z.toFixed(2), yaw: +playerMesh.rotation.y.toFixed(2), skin: mySkin }
       });
     }
-    // Удаляем вышедших игроков и обновляем ники над головами
     let count = 1;
     for (const id in others) {
       const o = others[id];
@@ -373,8 +575,9 @@ function initWorld() {
       count++;
       o.mesh.position.lerp(o.targetPos, 0.25);
       o.mesh.rotation.y = o.yaw;
+      animateCharacter(o.mesh, o.moving ? 5 : 0, now);
 
-      const headPos = o.mesh.position.clone().add(new THREE.Vector3(0, 2.6, 0));
+      const headPos = o.mesh.position.clone().add(new THREE.Vector3(0, 2.75, 0));
       headPos.project(camera);
       if (headPos.z < 1) {
         o.tag.style.display = 'block';
@@ -387,12 +590,17 @@ function initWorld() {
     document.getElementById('online-ui').textContent = '🌐 Игроков: ' + count;
   }
 
-  // Игровой цикл
   let lastT = performance.now();
   function animate(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
 
+    for (const d of animatedDeco) {
+      d.mesh.rotation.y += 1.4 * dt;
+      d.mesh.position.y = d.baseY + Math.sin(now * 0.002 * d.speed) * 0.25;
+    }
+
+    let moveSpd = 0;
     if (document.getElementById('skin-modal').style.display === 'none') {
       let fwd = 0, str = 0;
       if (keys['KeyW'] || keys['ArrowUp']) fwd -= 1;
@@ -402,15 +610,16 @@ function initWorld() {
       if (joyVec.x || joyVec.z) { str = joyVec.x; fwd = joyVec.z; }
 
       const sin = Math.sin(pState.yaw), cos = Math.cos(pState.yaw);
-      const vx = (str * cos + fwd * sin) * 7.5;
-      const vz = (fwd * cos - str * sin) * 7.5;
+      const vx = (str * cos + fwd * sin) * 7.8;
+      const vz = (fwd * cos - str * sin) * 7.8;
+      moveSpd = Math.hypot(vx, vz);
 
       pState.x += vx * dt;
       pState.z += vz * dt;
-      if (Math.hypot(vx, vz) > 0.2) playerMesh.rotation.y = Math.atan2(vx, vz);
+      if (moveSpd > 0.2) playerMesh.rotation.y = Math.atan2(vx, vz);
 
       if (jumpPressed && pState.onGround) {
-        pState.vy = 10.5;
+        pState.vy = 10.8;
         pState.onGround = false;
       }
       jumpPressed = false;
@@ -420,7 +629,6 @@ function initWorld() {
       pState.y += pState.vy * dt;
       pState.onGround = false;
 
-      // Проверка приземления на платформы
       for (const pl of platforms) {
         const top = pl.y + pl.h / 2;
         if (Math.abs(pState.x - pl.x) <= pl.w / 2 + 0.3 && Math.abs(pState.z - pl.z) <= pl.d / 2 + 0.3) {
@@ -429,31 +637,26 @@ function initWorld() {
             pState.vy = 0;
             pState.onGround = true;
 
-            // Награда за финиш паркура
             if (pl.reward > 0 && now - lastRewardTime > 3000) {
               lastRewardTime = now;
               addCoins(pl.reward);
               showToast('🏆 Паркур пройден! +' + pl.reward + ' 🪙', 'rgba(217,119,6,0.95)');
-              pState.x = 0; pState.y = 1; pState.z = 4; // Телепорт на площадь
+              pState.x = 0; pState.y = 1; pState.z = 6;
             }
           }
         }
       }
 
-      // Падение вниз -> телепорт на спавн
       if (pState.y < -10) {
-        pState.x = 0; pState.y = 1; pState.z = 4; pState.vy = 0;
+        pState.x = 0; pState.y = 1; pState.z = 6; pState.vy = 0;
       }
     }
 
     playerMesh.position.set(pState.x, pState.y, pState.z);
+    animateCharacter(playerMesh, moveSpd, now);
 
-    // Сбор монет на карте (+1 монета, возрождаются через 15 сек)
     for (const c of coins) {
-      if (c.takenUntil > now) {
-        c.mesh.visible = false;
-        continue;
-      }
+      if (c.takenUntil > now) { c.mesh.visible = false; continue; }
       c.mesh.visible = true;
       c.mesh.rotation.y += 2.5 * dt;
       c.mesh.position.y = c.baseY + Math.sin(now * 0.004) * 0.15;
@@ -465,7 +668,6 @@ function initWorld() {
       }
     }
 
-    // Камера от третьего лица за спиной
     const camDist = 7.5;
     camera.position.x = pState.x + Math.sin(pState.yaw) * Math.cos(pState.pitch) * camDist;
     camera.position.y = pState.y + 1.8 + Math.sin(pState.pitch) * camDist;
