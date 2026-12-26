@@ -100,5 +100,64 @@ function openProfileSearch(preNick) {
   if (inp.value) showUserStats(inp.value);
 }
 </script>
+<script>
+(function() {
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr' + '.net/npm/@supabase/supabase-js@2';
+  s.onload = function() {
+    var db = window.supabase.createClient(
+      'https://' + 'jmqoerglbesshsqhuqsg.supabase.co',
+      'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9'
+    );
+    var busy = false, last = '';
+
+    async function load() {
+      var res = await db.from('saves').select('save_data').eq('player_id', 'GLOBAL_PORTAL_DB').maybeSingle();
+      if (res.data && res.data.save_data) {
+        var obj = JSON.parse(res.data.save_data);
+        busy = true;
+        for (var k in obj) localStorage.setItem(k, obj[k]);
+        last = res.data.save_data;
+        busy = false;
+        if (typeof renderMenu === 'function') renderMenu();
+      } else {
+        save();
+      }
+    }
+    async function save() {
+      if (busy) return;
+      var dump = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        dump[k] = localStorage.getItem(k);
+      }
+      var str = JSON.stringify(dump);
+      if (str === last || str === '{}') return;
+      last = str;
+      await db.from('saves').upsert({ player_id: 'GLOBAL_PORTAL_DB', save_data: str }, { onConflict: 'player_id' });
+    }
+
+    var orig = localStorage.setItem;
+    localStorage.setItem = function() {
+      orig.apply(this, arguments);
+      if (!busy) { clearTimeout(window._t); window._t = setTimeout(save, 800); }
+    };
+
+    var bar = document.querySelector('.bar');
+    if (bar && !document.getElementById('c-btn')) {
+      var b = document.createElement('button');
+      b.id = 'c-btn'; b.className = 'btn'; b.innerHTML = '☁️ Облако';
+      b.onclick = async function() {
+        b.innerHTML = '⏳...'; await save(); await load(); b.innerHTML = '✅ Готово';
+        setTimeout(function() { b.innerHTML = '☁️ Облако'; }, 1500);
+      };
+      bar.appendChild(b);
+    }
+    load();
+  };
+  document.head.appendChild(s);
+})();
+</script>
 </body>
 </html>
+
