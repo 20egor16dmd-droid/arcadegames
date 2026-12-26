@@ -17,14 +17,24 @@ function openDevAuth() {
 
 function openDevPanel() {
   const box = modal('🛠️ Консоль разработчика');
+  const all = getU();
+  const totalRep = Object.values(all).reduce((s, u) => s + ((u.reports || []).length), 0);
+
   el('div', 'font-size:12px;color:#94a3b8;margin:8px 0 12px', 'Выберите действие:', box);
   const list = el('div', 'display:flex;flex-direction:column;gap:8px', null, box);
+
   const bCoins = el('button', 'width:100%;padding:12px;background:#d97706;font-size:14px', '🪙 Выдать монеты', list);
   bCoins.className = 'btn-main'; bCoins.onclick = () => openDevGiveUser('coins');
+
   const bSpins = el('button', 'width:100%;padding:12px;background:#7c3aed;font-size:14px', '🎡 Выдать прокруты', list);
   bSpins.className = 'btn-main'; bSpins.onclick = () => openDevGiveUser('spins');
+
   const bCups = el('button', 'width:100%;padding:12px;background:#0284c7;font-size:14px', '🏆 Выдать кубки клану', list);
   bCups.className = 'btn-main'; bCups.onclick = () => openDevGiveClan();
+
+  const bRep = el('button', 'width:100%;padding:12px;background:#ea580c;font-size:14px', '🚩 Жалобы игроков (' + totalRep + ')', list);
+  bRep.className = 'btn-main'; bRep.onclick = () => openDevReports();
+
   const bBan = el('button', 'width:100%;padding:12px;background:#dc2626;font-size:14px', '🔨 Бан / Разбан игрока', list);
   bBan.className = 'btn-main'; bBan.onclick = () => openDevBan();
 }
@@ -64,6 +74,7 @@ function openDevGiveUser(type) {
     st.style.color = '#34d399'; st.textContent = '✅ Игроку ' + target + ' выдано: ' + (val > 0 ? '+' : '') + val;
   };
 }
+
 function openDevGiveClan() {
   const box = modal('🏆 Выдать кубки клану'), clanList = Object.values(getC());
   el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Название или тег клана:', box);
@@ -92,11 +103,56 @@ function openDevGiveClan() {
     setC(cs); st.style.color = '#34d399'; st.textContent = '✅ Добавлено: +' + val + ' 🏆';
   };
 }
+function openDevReports() {
+  const box = modal('🚩 Жалобы игроков');
+  const bBack = el('button', 'margin-top:8px;width:100%', '← Назад в консоль', box);
+  bBack.className = 'btn'; bBack.onclick = openDevPanel;
 
-function openDevBan() {
+  const list = el('div', null, null, box);
+  list.className = 'm-list';
+
+  const users = getU();
+  const flagged = Object.keys(users).filter(n => (users[n].reports || []).length > 0);
+
+  if (!flagged.length) {
+    el('div', 'text-align:center;color:#94a3b8;padding:24px', '✅ Активных жалоб нет', list);
+    return;
+  }
+
+  flagged.forEach(nick => {
+    const reps = users[nick].reports || [];
+    const card = el('div', 'background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px;margin-bottom:8px', null, list);
+    const top = el('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px', null, card);
+    el('div', 'font-weight:800;font-size:14px;color:#f87171', '👤 ' + nick + ' (жалоб: ' + reps.length + ')', top);
+
+    reps.forEach(r => {
+      const item = el('div', 'font-size:12px;background:#090d16;padding:6px 8px;border-radius:8px;margin-bottom:4px;border-left:3px solid #ea580c', null, card);
+      el('div', 'font-weight:700;color:#fbbf24', r.reason + ' • от ' + r.from, item);
+      if (r.note) el('div', 'color:#cbd5e1;margin-top:2px', '«' + r.note + '»', item);
+      if (r.date) el('div', 'color:#64748b;font-size:10px;margin-top:2px', r.date, item);
+    });
+
+    const acts = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px', null, card);
+    const bGoBan = el('button', 'background:#dc2626;padding:6px;font-size:12px', '🔨 Забанить', acts);
+    bGoBan.className = 'btn-main';
+    bGoBan.onclick = () => openDevBan(nick, reps[reps.length - 1].reason);
+
+    const bClear = el('button', 'padding:6px;font-size:12px', '🗑️ Очистить жалобы', acts);
+    bClear.className = 'btn';
+    bClear.onclick = () => {
+      const uAll = getU();
+      if (uAll[nick]) { delete uAll[nick].reports; setU(uAll); }
+      openDevReports();
+    };
+  });
+}
+
+function openDevBan(preNick, preReason) {
   const box = modal('🔨 Бан / Разбан игрока'), all = getU(), nicks = Object.keys(all);
   el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Никнейм игрока:', box);
   const iNick = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  if (preNick) iNick.value = preNick;
+
   if (nicks.length) {
     const chips = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px', null, box);
     nicks.forEach(n => {
@@ -115,19 +171,24 @@ function openDevBan() {
     { label: '🗓️ На 1 месяц (30 дней)', ms: 2592000000 },
     { label: '♾️ Навсегда', ms: 0 }
   ].forEach(t => { const o = document.createElement('option'); o.value = String(t.ms); o.textContent = t.label; selTime.appendChild(o); });
+
   el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Причина:', box);
   const iReason = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  if (preReason) iReason.value = preReason;
+
   const st = el('div', 'font-size:12px;min-height:20px;margin-bottom:8px;font-weight:700', '', box);
   const row = el('div', 'display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:6px', null, box);
   const bBack = el('button', null, '← Назад', row); bBack.className = 'btn'; bBack.onclick = openDevPanel;
   const bBan = el('button', 'background:#dc2626', '🔨 Забанить', row); bBan.className = 'btn-main';
   const bUnban = el('button', 'background:#10b981', '✅ Разбанить', row); bUnban.className = 'btn-main';
+
   bBan.onclick = () => {
     const target = iNick.value.trim(), users = getU();
     if (!target || !users[target]) { st.style.color = '#f87171'; st.textContent = '❌ Игрок не найден'; return; }
     const dur = Number(selTime.value);
     users[target].banned = true; users[target].banUntil = dur > 0 ? (Date.now() + dur) : 0;
     users[target].banReason = iReason.value.trim() || 'Нарушение правил портала';
+    delete users[target].reports;
     setU(users);
     if (user === target && typeof logoutUser === 'function') logoutUser();
     st.style.color = '#f87171'; st.textContent = '🚫 Игрок ' + target + ' забанен!';
