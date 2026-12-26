@@ -51,28 +51,22 @@ function fmtBanLeft(ms) {
   const mins = Math.ceil(ms / 60000);
   if (mins < 60) return mins + ' мин.';
   const hours = Math.floor(mins / 60);
-  const remMins = mins % 60;
-  if (hours < 24) return hours + ' ч. ' + remMins + ' мин.';
-  const days = Math.floor(hours / 24);
-  return days + ' дн. ' + (hours % 24) + ' ч.';
+  if (hours < 24) return hours + ' ч. ' + (mins % 60) + ' мин.';
+  return Math.floor(hours / 24) + ' дн. ' + (hours % 24) + ' ч.';
 }
 
 function isUserBanned(nick) {
-  const users = getU();
-  const u = users[nick];
+  const users = getU(), u = users[nick];
   if (!u || !u.banned) return null;
   if (u.banUntil && u.banUntil > 0 && Date.now() >= u.banUntil) {
-    delete u.banned;
-    delete u.banUntil;
-    delete u.banReason;
-    setU(users);
-    return null;
+    delete u.banned; delete u.banUntil; delete u.banReason;
+    setU(users); return null;
   }
-  const reason = u.banReason || 'Нарушение правил портала';
-  const left = (u.banUntil && u.banUntil > 0) ? fmtBanLeft(u.banUntil - Date.now()) : 'Навсегда';
-  return { reason, left };
+  return {
+    reason: u.banReason || 'Нарушение правил портала',
+    left: (u.banUntil && u.banUntil > 0) ? fmtBanLeft(u.banUntil - Date.now()) : 'Навсегда'
+  };
 }
-
 function fmtLeft(tab) {
   const now = new Date();
   let end;
@@ -148,6 +142,7 @@ function applyUser(nick) {
   }
   updDot();
 }
+
 function goGame(url) {
   if (user && getU()[user]) {
     localStorage.setItem('gc_coins', String(getU()[user].coins || 0));
