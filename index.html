@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Игровой портал — 10 в 1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -29,7 +30,7 @@
 </head>
 <body>
 <div id="menu">
-  <h1>Игровой Портал</h1>
+  <h1>Игровой Центр</h1>
   <p style="color:#94a3b8">10 игр • Ежедневные, недельные и месячные задания</p>
   <div class="bar">
     <div class="pill" id="auth-status">Гость</div>
@@ -43,7 +44,7 @@
     <button class="btn" onclick="openFriends()">👥 Друзья<span class="dot" id="f-dot"></span></button>
     <button class="btn" onclick="openClans('my')">🛡️ Кланы<span class="dot" id="c-dot"></span></button>
     <button class="btn" style="border-color:#475569;color:#94a3b8" onclick="openDevAuth()">🛠️</button>
-    <button class="btn" id="mob-btn" onclick="toggleMobile()">📱 Управление для телефона: ВЫКЛ</button>
+    <button class="btn" id="mob-btn" onclick="toggleMobile()">📱 Режим телефона: ВЫКЛ</button>
     <button class="btn" id="logout-btn" style="display:none" onclick="logoutUser()">Выйти</button>
   </div>
   <div class="grid">
