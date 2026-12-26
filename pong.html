@@ -46,7 +46,6 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const st = document.getElementById('st'), sb = document.getElementById('score-board');
 let mode = 'none', role = 0, roomCode = '', channel = null, supa = null;
 
-// Загружаем клиент Supabase для онлайн-игры
 const s = document.createElement('script');
 s.src = 'https://cdn.jsdelivr' + '.net/npm/@supabase/supabase-js@2';
 s.onload = () => {
@@ -57,15 +56,15 @@ s.onload = () => {
 };
 document.head.appendChild(s);
 
-let p1 = { y: 175, score: 0 }, p2 = { y: 175, score: 0 };
+let p1 = { y: 175, targetY: 175, score: 0 };
+let p2 = { y: 175, targetY: 175, score: 0 };
 const PAD_W = 12, PAD_H = 90;
 let ball = { x: 360, y: 220, vx: 5, vy: 3, r: 9 };
-let keys = {};
+let keys = {}, lastNetSend = 0, lastSentY = -1;
 
 window.addEventListener('keydown', e => { keys[e.key] = true; });
 window.addEventListener('keyup', e => { keys[e.key] = false; });
 
-// Управление пальцем прямо по экрану игры
 cv.addEventListener('touchmove', e => {
   e.preventDefault();
   const rect = cv.getBoundingClientRect();
@@ -104,7 +103,7 @@ function joinRoom() {
   connectChannel();
 }
 function connectChannel() {
-  channel = supa.channel('pong_' + roomCode, { config: { broadcast: { self: false } } });
+  channel = supa.channel('pong_' + roomCode, { config: { broadcast: { self: false, ack: false } } });
 
   channel.on('broadcast', { event: 'join' }, () => {
     if (role === 1 && mode === 'wait') {
@@ -124,10 +123,14 @@ function connectChannel() {
 
   channel.on('broadcast', { event: 'sync' }, ({ payload }) => {
     if (role === 1) {
-      p2.y = payload.y;
+      p2.targetY = payload.y;
     } else if (role === 2) {
-      p1.y = payload.p1y;
-      ball = payload.ball;
+      p1.targetY = payload.p1y;
+      // Мягко подправляем координаты мяча без рывков
+      ball.x += (payload.bx - ball.x) * 0.65;
+      ball.y += (payload.by - ball.y) * 0.65;
+      ball.vx = payload.vx;
+      ball.vy = payload.vy;
       p1.score = payload.s1;
       p2.score = payload.s2;
       sb.textContent = p1.score + ' : ' + p2.score;
@@ -165,36 +168,38 @@ function update() {
     if (keys['ArrowUp'] || keys['w'] || keys['ц']) p1.y -= spd;
     if (keys['ArrowDown'] || keys['s'] || keys['ы']) p1.y += spd;
     p1.y = Math.max(0, Math.min(cv.height - PAD_H, p1.y));
+    if (mode === 'online') p2.y += (p2.targetY - p2.y) * 0.45;
   } else if (role === 2) {
     if (keys['ArrowUp'] || keys['w'] || keys['ц']) p2.y -= spd;
     if (keys['ArrowDown'] || keys['s'] || keys['ы']) p2.y += spd;
     p2.y = Math.max(0, Math.min(cv.height - PAD_H, p2.y));
+    p1.y += (p1.targetY - p1.y) * 0.45;
   }
 
-  // Движение бота
   if (mode === 'bot') {
     const target = ball.y - PAD_H / 2;
     p2.y += Math.sign(target - p2.y) * Math.min(4.8, Math.abs(target - p2.y));
     p2.y = Math.max(0, Math.min(cv.height - PAD_H, p2.y));
   }
 
-  // Физику мяча считает бот или Игрок 1 (хост)
+  // Двигаем мяч локально на обоих устройствах для плавности
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+  if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy *= -1; }
+  if (ball.y + ball.r > cv.height) { ball.y = cv.height - ball.r; ball.vy *= -1; }
+
+  // Отскоки от ракеток
+  if (ball.x - ball.r < 20 + PAD_W && ball.y > p1.y && ball.y < p1.y + PAD_H && ball.vx < 0) {
+    ball.vx = Math.min(13, Math.abs(ball.vx) * 1.05);
+    ball.vy += ((ball.y - (p1.y + PAD_H / 2)) / (PAD_H / 2)) * 3;
+  }
+  if (ball.x + ball.r > cv.width - 20 - PAD_W && ball.y > p2.y && ball.y < p2.y + PAD_H && ball.vx > 0) {
+    ball.vx = -Math.min(13, Math.abs(ball.vx) * 1.05);
+    ball.vy += ((ball.y - (p2.y + PAD_H / 2)) / (PAD_H / 2)) * 3;
+  }
+
+  // Голы считает только бот или Игрок 1
   if (mode === 'bot' || role === 1) {
-    ball.x += ball.vx; ball.y += ball.vy;
-    if (ball.y - ball.r < 0 || ball.y + ball.r > cv.height) ball.vy *= -1;
-
-    // Отскок от левой ракетки
-    if (ball.x - ball.r < 20 + PAD_W && ball.y > p1.y && ball.y < p1.y + PAD_H && ball.vx < 0) {
-      ball.vx = Math.min(13, Math.abs(ball.vx) * 1.06);
-      ball.vy += ((ball.y - (p1.y + PAD_H / 2)) / (PAD_H / 2)) * 3;
-    }
-    // Отскок от правой ракетки
-    if (ball.x + ball.r > cv.width - 20 - PAD_W && ball.y > p2.y && ball.y < p2.y + PAD_H && ball.vx > 0) {
-      ball.vx = -Math.min(13, Math.abs(ball.vx) * 1.06);
-      ball.vy += ((ball.y - (p2.y + PAD_H / 2)) / (PAD_H / 2)) * 3;
-    }
-
-    // Голы
     if (ball.x < 0) {
       p2.score++; resetBall(1);
     } else if (ball.x > cv.width) {
@@ -205,12 +210,27 @@ function update() {
     sb.textContent = p1.score + ' : ' + p2.score;
   }
 
-  // Отправка координат по сети (30 раз в секунду)
-  if (mode === 'online' && channel) {
+  // Отправка по сети строго 20 раз в секунду (без перегрузки очереди)
+  const now = performance.now();
+  if (mode === 'online' && channel && now - lastNetSend >= 50) {
+    lastNetSend = now;
     if (role === 1) {
-      channel.send({ type: 'broadcast', event: 'sync', payload: { p1y: p1.y, ball: ball, s1: p1.score, s2: p2.score } });
-    } else if (role === 2) {
-      channel.send({ type: 'broadcast', event: 'sync', payload: { y: p2.y } });
+      channel.send({
+        type: 'broadcast',
+        event: 'sync',
+        payload: {
+          p1y: Math.round(p1.y),
+          bx: Math.round(ball.x),
+          by: Math.round(ball.y),
+          vx: +ball.vx.toFixed(2),
+          vy: +ball.vy.toFixed(2),
+          s1: p1.score,
+          s2: p2.score
+        }
+      });
+    } else if (role === 2 && Math.abs(p2.y - lastSentY) >= 1) {
+      lastSentY = p2.y;
+      channel.send({ type: 'broadcast', event: 'sync', payload: { y: Math.round(p2.y) } });
     }
   }
 }
