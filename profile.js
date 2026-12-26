@@ -36,12 +36,12 @@ function openReportModal(targetNick) {
 
   const sel = el('select', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:14px', null, box);
   [
-    '🤬 Оскорбления / Токсичность',
-    '💻 Читы / Взлом игры',
-    '🐞 Использование багов (багоюз)',
+    '🤬 Оскорбления / Грубость',
+    '🎮 Нечестная игра / Накрутка очков',
+    '🐞 Использование ошибок игры',
     '📢 Спам / Реклама',
-    '🚫 Неприличный ник или название клана',
-    '⚠️ Другое нарушение'
+    '🚫 Неподходящий ник или название клана',
+    '⚠️ Другое нарушение правил'
   ].forEach(r => {
     const o = document.createElement('option');
     o.value = r; o.textContent = r;
