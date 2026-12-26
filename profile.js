@@ -78,6 +78,7 @@ function openReportModal(targetNick) {
     setTimeout(() => openProfileSearch(targetNick), 1200);
   };
 }
+
 function openProfileSearch(preNick) {
   const box = modal('🔍 Просмотр аккаунта');
   const all = getU();
