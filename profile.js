@@ -1,0 +1,62 @@
+function openProfileSearch(preNick) {
+  const box = modal('🔍 Просмотр аккаунта');
+  const all = getU();
+  const nicks = Object.keys(all);
+
+  el('div', 'font-size:12px;color:#94a3b8;margin:8px 0 4px', 'Введите никнейм игрока:', box);
+
+  const row = el('div', 'display:flex;gap:8px;margin-bottom:8px', null, box);
+  const inp = el('input', 'flex:1;padding:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, row);
+  inp.placeholder = nicks.length ? 'Например: ' + nicks[0] : 'Никнейм';
+  if (preNick) inp.value = preNick;
+  else if (user) inp.value = user;
+
+  const btn = el('button', null, 'Найти', row);
+  btn.className = 'btn-main';
+
+  if (nicks.length) {
+    const chips = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px', null, box);
+    nicks.forEach(n => {
+      const ch = el('button', 'font-size:11px;padding:4px 9px', '👤 ' + n, chips);
+      ch.className = 'btn';
+      ch.onclick = () => { inp.value = n; showUserStats(n); };
+    });
+  }
+
+  const out = el('div', 'overflow-y:auto;padding-right:4px', null, box);
+
+  function showUserStats(target) {
+    out.replaceChildren();
+    const nick = target.trim();
+    const users = getU();
+    const u = users[nick];
+
+    if (!nick || !u) {
+      el('div', 'color:#f87171;font-size:13px;padding:12px;text-align:center', '❌ Аккаунт «' + nick + '» не найден', out);
+      return;
+    }
+
+    const skinObj = SKINS.find(s => s.id === (u.eq || 'default')) || SKINS[0];
+    const head = el('div', 'background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px;margin-bottom:10px', null, out);
+    el('div', 'font-size:16px;font-weight:900;color:#38bdf8;margin-bottom:8px', '👤 ' + nick + (nick === user ? ' (Вы)' : ''), head);
+
+    const stats = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;font-weight:700', null, head);
+    el('div', 'color:#fde047', '🪙 Монеты: ' + (Number(u.coins) || 0), stats);
+    el('div', 'color:#c084fc', '🎡 Прокруты: ' + (Number(u.wSpins) || 0), stats);
+    el('div', 'color:#34d399', '💡 Подсказки: ' + (Number(u.hints) || 0), stats);
+    el('div', 'color:#e2e8f0', '🎨 Скин: ' + skinObj.n, stats);
+
+    el('div', 'font-size:12px;color:#94a3b8;font-weight:700;margin:8px 0 6px', '🏆 Рекорды в играх:', out);
+    const recs = u.records || {};
+    GAMES.forEach(g => {
+      const r = el('div', null, null, out);
+      r.className = 'row';
+      el('div', 'font-weight:700;font-size:13px', g.i + ' ' + g.t, r);
+      el('div', 'font-weight:800;color:#fbbf24', String(Number(recs[g.id]) || 0), r);
+    });
+  }
+
+  btn.onclick = () => showUserStats(inp.value);
+  inp.onkeydown = e => { if (e.key === 'Enter') showUserStats(inp.value); };
+  if (inp.value) showUserStats(inp.value);
+}

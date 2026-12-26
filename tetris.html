@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тетрис</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #060913; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .top { width: 520px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #131b2e; padding: 10px 14px; border-radius: 14px; border: 1px solid #263354; font-size: 14px; }
+  .btn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  canvas { background: #0b1120; border: 3px solid #334155; border-radius: 16px; display: block; }
+  .hint { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+  #rest { margin-top: 10px; padding: 10px 24px; font-size: 15px; font-weight: 800; background: #6366f1; color: #fff; border: none; border-radius: 10px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← Меню</button>
+  <div style="font-weight:bold;color:#38bdf8">Счёт: <span id="sc">0</span> | <span style="color:#fbbf24">🏆 <span id="best">0</span></span></div>
+  <button class="btn" id="pbtn" onclick="paused=!paused;this.textContent=paused?'▶ Играть':'⏸ Пауза'">⏸ Пауза</button>
+</div>
+<canvas id="c" width="520" height="520"></canvas>
+<div class="hint">← → — сдвиг • ↑ — поворот • ↓ — ускорить</div>
+<button id="rest" onclick="init()">🔄 Играть снова</button>
+
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const scEl = document.getElementById('sc'), bestEl = document.getElementById('best'), rest = document.getElementById('rest');
+let recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+let coins = Number(localStorage.getItem('gc_coins') || 0);
+let score = 0, paused = false, dead = false, bd = [], p = null, ld = 0;
+
+const SH = ['1111', '11/11', '010/111', '100/111', '001/111', '011/110', '110/011'];
+const CL = ['#38bdf8', '#fde047', '#a855f7', '#fb923c', '#3b82f6', '#10b981', '#f43f5e'];
+
+function addScore(pts) {
+  score += pts; scEl.textContent = score;
+  coins += Math.floor(pts / 20); localStorage.setItem('gc_coins', coins);
+  if (score > (recs.tetris || 0)) { recs.tetris = score; localStorage.setItem('gc_records', JSON.stringify(recs)); bestEl.textContent = score; }
+}
+function newPiece() {
+  const i = Math.floor(Math.random() * SH.length);
+  return { m: SH[i].split('/').map(r => r.split('').map(Number)), c: CL[i], x: 3, y: 0 };
+}
+function collide(m, px, py) {
+  return m.some((r, ri) => r.some((v, ci) => v && (px + ci < 0 || px + ci >= 10 || py + ri >= 20 || (py + ri >= 0 && bd[py + ri][px + ci]))));
+}
+function drop() {
+  if (!collide(p.m, p.x, p.y + 1)) { p.y++; return; }
+  p.m.forEach((r, ri) => r.forEach((v, ci) => { if (v && p.y + ri >= 0) bd[p.y + ri][p.x + ci] = p.c; }));
+  let lines = 0;
+  for (let r = 19; r >= 0; r--) if (bd[r].every(Boolean)) { bd.splice(r, 1); bd.unshift(Array(10).fill(null)); lines++; r++; }
+  if (lines) addScore(lines * 100);
+  p = newPiece();
+  if (collide(p.m, p.x, p.y)) {
+    dead = true; rest.style.display = 'block';
+    ctx.fillStyle = 'rgba(6,9,19,0.85)'; ctx.fillRect(0, 0, 520, 520);
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Стакан заполнен!', 260, 260);
+  }
+}
+function init() {
+  score = 0; paused = false; dead = false; scEl.textContent = '0'; bestEl.textContent = recs.tetris || 0; rest.style.display = 'none';
+  bd = Array.from({ length: 20 }, () => Array(10).fill(null));
+  p = newPiece();
+}
+function loop(ts) {
+  if (!paused && !dead) {
+    if (ts - ld > 420) { ld = ts; drop(); }
+    if (!dead) {
+      ctx.clearRect(0, 0, 520, 520);
+      ctx.strokeStyle = '#334155'; ctx.strokeRect(138, 18, 244, 484);
+      bd.forEach((r, ri) => r.forEach((v, ci) => { if (v) { ctx.fillStyle = v; ctx.fillRect(140 + ci * 24 + 1, 20 + ri * 24 + 1, 22, 22); } }));
+      ctx.fillStyle = p.c; p.m.forEach((r, ri) => r.forEach((v, ci) => { if (v) ctx.fillRect(140 + (p.x + ci) * 24 + 1, 20 + (p.y + ri) * 24 + 1, 22, 22); }));
+    }
+  }
+  requestAnimationFrame(loop);
+}
+document.addEventListener('keydown', e => {
+  if (paused || dead) return;
+  const k = e.key.toLowerCase();
+  if ((k === 'arrowleft' || k === 'a') && !collide(p.m, p.x - 1, p.y)) p.x--;
+  if ((k === 'arrowright' || k === 'd') && !collide(p.m, p.x + 1, p.y)) p.x++;
+  if (k === 'arrowdown' || k === 's') drop();
+  if (k === 'arrowup' || k === 'w' || k === ' ') {
+    const rt = p.m[0].map((_, i) => p.m.map(r => r[i]).reverse());
+    if (!collide(rt, p.x, p.y)) p.m = rt;
+  }
+});
+init(); requestAnimationFrame(loop);
+</script>
+<script src="mobile.js"></script>
+</body>
+</html>

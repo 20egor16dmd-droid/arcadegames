@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>2048</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #060913; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .top { width: 520px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #131b2e; padding: 10px 14px; border-radius: 14px; border: 1px solid #263354; font-size: 14px; }
+  .btn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  canvas { background: #0b1120; border: 3px solid #334155; border-radius: 16px; display: block; }
+  .hint { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+  #rest { margin-top: 10px; padding: 10px 24px; font-size: 15px; font-weight: 800; background: #6366f1; color: #fff; border: none; border-radius: 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← Меню</button>
+  <div style="font-weight:bold;color:#38bdf8">Счёт: <span id="sc">0</span> | <span style="color:#fbbf24">🏆 <span id="best">0</span></span></div>
+  <button class="btn" onclick="init()">🔄 Сброс</button>
+</div>
+<canvas id="c" width="520" height="520"></canvas>
+<div class="hint">Стрелки или WASD — складывай одинаковые плитки</div>
+
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const scEl = document.getElementById('sc'), bestEl = document.getElementById('best');
+let recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+let coins = Number(localStorage.getItem('gc_coins') || 0);
+let score = 0, grid = [];
+
+const COLORS = {
+  0: '#1e293b', 2: '#334155', 4: '#475569', 8: '#ea580c', 16: '#dc2626',
+  32: '#db2777', 64: '#9333ea', 128: '#4f46e5', 256: '#2563eb', 512: '#0891b2',
+  1024: '#059669', 2048: '#eab308'
+};
+
+function addScore(pts) {
+  score += pts; scEl.textContent = score;
+  coins += Math.max(1, Math.floor(pts / 50)); localStorage.setItem('gc_coins', coins);
+  if (score > (recs.g2048 || 0)) { recs.g2048 = score; localStorage.setItem('gc_records', JSON.stringify(recs)); bestEl.textContent = score; }
+}
+function spawn() {
+  const empty = [];
+  for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) if (!grid[r][col]) empty.push([r, col]);
+  if (!empty.length) return;
+  const [r, col] = empty[Math.floor(Math.random() * empty.length)];
+  grid[r][col] = Math.random() < 0.9 ? 2 : 4;
+}
+function draw() {
+  ctx.clearRect(0, 0, 520, 520);
+  for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+    const v = grid[r][col], x = 20 + col * 122, y = 20 + r * 122;
+    ctx.fillStyle = COLORS[v] || '#f59e0b';
+    ctx.fillRect(x, y, 110, 110);
+    if (v) {
+      ctx.fillStyle = '#fff'; ctx.font = v >= 1024 ? 'bold 28px sans-serif' : 'bold 36px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(v, x + 55, y + 55);
+    }
+  }
+  ctx.textBaseline = 'alphabetic';
+}
+function move(dir) {
+  let moved = false;
+  const next = Array.from({ length: 4 }, () => Array(4).fill(0));
+  for (let i = 0; i < 4; i++) {
+    let line = [];
+    for (let j = 0; j < 4; j++) {
+      const r = (dir === 'L' || dir === 'R') ? i : j;
+      const col = (dir === 'L' || dir === 'R') ? j : i;
+      if (grid[r][col]) line.push(grid[r][col]);
+    }
+    if (dir === 'R' || dir === 'D') line.reverse();
+    const merged = [];
+    for (let k = 0; k < line.length; k++) {
+      if (line[k] === line[k + 1]) { merged.push(line[k] * 2); addScore(line[k] * 2); k++; }
+      else merged.push(line[k]);
+    }
+    while (merged.length < 4) merged.push(0);
+    if (dir === 'R' || dir === 'D') merged.reverse();
+    for (let j = 0; j < 4; j++) {
+      const r = (dir === 'L' || dir === 'R') ? i : j;
+      const col = (dir === 'L' || dir === 'R') ? j : i;
+      if (next[r][col] !== merged[j]) moved = true;
+      next[r][col] = merged[j];
+    }
+  }
+  if (moved) { grid = next; spawn(); draw(); }
+}
+function init() {
+  score = 0; scEl.textContent = '0'; bestEl.textContent = recs.g2048 || 0;
+  grid = Array.from({ length: 4 }, () => Array(4).fill(0));
+  spawn(); spawn(); draw();
+}
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') move('L');
+  if (k === 'arrowright' || k === 'd') move('R');
+  if (k === 'arrowup' || k === 'w') move('U');
+  if (k === 'arrowdown' || k === 's') move('D');
+});
+init();
+</script>
+<script src="mobile.js"></script>
+</body>
+</html>

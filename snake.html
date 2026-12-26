@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Змейка</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #060913; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .top { width: 520px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #131b2e; padding: 10px 14px; border-radius: 14px; border: 1px solid #263354; font-size: 14px; }
+  .btn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  canvas { background: #0b1120; border: 3px solid #334155; border-radius: 16px; display: block; max-width: 95vw; }
+  .hint { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+  #rest { margin-top: 10px; padding: 10px 24px; font-size: 15px; font-weight: 800; background: #6366f1; color: #fff; border: none; border-radius: 10px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← Меню</button>
+  <div style="font-weight:bold;color:#38bdf8">Счёт: <span id="sc">0</span> | <span style="color:#fbbf24">🏆 <span id="best">0</span></span></div>
+  <button class="btn" onclick="paused=!paused;this.textContent=paused?'▶ Играть':'⏸ Пауза'">⏸ Пауза</button>
+</div>
+<canvas id="c" width="520" height="520"></canvas>
+<div class="hint">Стрелки, WASD или свайпы • Змейка проходит сквозь стены</div>
+<button id="rest" onclick="init()">🔄 Играть снова</button>
+
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const scEl = document.getElementById('sc'), bestEl = document.getElementById('best'), rest = document.getElementById('rest');
+let recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+let coins = Number(localStorage.getItem('gc_coins') || 0);
+const skin = localStorage.getItem('gc_skin') || '#10b981';
+let score = 0, paused = false, dead = false, s = [], f = {}, dir = {}, nextDir = {}, last = 0;
+
+function addScore(pts) {
+  score += pts; scEl.textContent = score;
+  coins += 1; localStorage.setItem('gc_coins', String(coins));
+  if (score > (recs.snake || 0)) { recs.snake = score; localStorage.setItem('gc_records', JSON.stringify(recs)); bestEl.textContent = score; }
+}
+function init() {
+  score = 0; paused = false; dead = false; scEl.textContent = '0'; bestEl.textContent = recs.snake || 0; rest.style.display = 'none';
+  s = [{ x: 220, y: 240 }, { x: 200, y: 240 }, { x: 180, y: 240 }];
+  f = { x: 340, y: 240 }; dir = nextDir = { x: 20, y: 0 };
+}
+function loop(ts) {
+  if (!paused && !dead && ts - last > 115) {
+    last = ts; dir = nextDir;
+    const nx = (s[0].x + dir.x + 520) % 520, ny = (s[0].y + dir.y + 520) % 520;
+    if (s.some(p => p.x === nx && p.y === ny)) {
+      dead = true; rest.style.display = 'block';
+      ctx.fillStyle = 'rgba(6,9,19,0.85)'; ctx.fillRect(0, 0, 520, 520);
+      ctx.fillStyle = '#f87171'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Игра окончена!', 260, 260);
+    } else {
+      s.unshift({ x: nx, y: ny });
+      if (nx === f.x && ny === f.y) {
+        addScore(10);
+        f = { x: Math.floor(Math.random() * 26) * 20, y: Math.floor(Math.random() * 26) * 20 };
+      } else s.pop();
+      ctx.clearRect(0, 0, 520, 520);
+      ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(f.x + 10, f.y + 10, 8, 0, 7); ctx.fill();
+      s.forEach((p, i) => { ctx.fillStyle = i ? skin : '#fff'; ctx.fillRect(p.x + 1, p.y + 1, 18, 18); });
+    }
+  }
+  requestAnimationFrame(loop);
+}
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ((k === 'arrowleft' || k === 'a') && dir.x === 0) nextDir = { x: -20, y: 0 };
+  if ((k === 'arrowup' || k === 'w') && dir.y === 0) nextDir = { x: 0, y: -20 };
+  if ((k === 'arrowright' || k === 'd') && dir.x === 0) nextDir = { x: 20, y: 0 };
+  if ((k === 'arrowdown' || k === 's') && dir.y === 0) nextDir = { x: 0, y: 20 };
+});
+init(); requestAnimationFrame(loop);
+</script>
+<script src="mobile.js"></script>
+</body>
+</html>

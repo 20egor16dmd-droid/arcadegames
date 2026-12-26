@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сапёр</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #060913; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .top { width: 520px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #131b2e; padding: 10px 14px; border-radius: 14px; border: 1px solid #263354; font-size: 13px; gap: 6px; flex-wrap: wrap; }
+  .btn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  #board { display: grid; grid-template-columns: repeat(10, 46px); gap: 4px; background: #131b2e; padding: 12px; border-radius: 16px; border: 2px solid #334155; max-width: 95vw; }
+  .cell { width: 46px; height: 46px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 800; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .cell.open { background: #0b1120; border-color: #1e293b; cursor: default; }
+  .cell.safe { background: #065f46; border-color: #10b981; }
+  .cell.danger { background: #7f1d1d; border-color: #ef4444; }
+  .hint { margin-top: 10px; font-size: 13px; color: #94a3b8; }
+  #status { margin-top: 8px; font-size: 16px; font-weight: 800; color: #fbbf24; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← Меню</button>
+  <div style="font-weight:bold;color:#38bdf8">Мин: 12 | <span style="color:#fbbf24">🏆 <span id="best">0</span></span></div>
+  <div style="display:flex;gap:6px">
+    <button class="btn" id="hbtn" style="border-color:#10b981;color:#34d399" onclick="useHint()">💡 Подсказка (0)</button>
+    <button class="btn" onclick="init()">🔄 Новая</button>
+  </div>
+</div>
+<div id="board"></div>
+<div id="status"></div>
+<div class="hint">ЛКМ — открыть • ПКМ — флажок 🚩 (Победа: +15 🪙)</div>
+
+<script>
+const SIZE = 10, MINES = 12;
+const boardEl = document.getElementById('board'), statusEl = document.getElementById('status'), bestEl = document.getElementById('best'), hBtn = document.getElementById('hbtn');
+let recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+let coins = Number(localStorage.getItem('gc_coins') || 0);
+let hints = Number(localStorage.getItem('gc_hints') || 0);
+let grid = [], over = false;
+
+function updHintBtn() { hBtn.textContent = '💡 Подсказка (' + hints + ')'; }
+function useHint() {
+  if (over) return;
+  if (hints <= 0) { alert('Нет подсказок! Купи в магазине в главном меню за 50 🪙.'); return; }
+  const safe = [], mines = [];
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+    const cell = grid[r][c];
+    if (!cell.open && !cell.glow) (cell.mine ? mines : safe).push(cell);
+  }
+  if (!safe.length && !mines.length) return;
+  hints--; localStorage.setItem('gc_hints', String(hints)); updHintBtn();
+  safe.sort(() => Math.random() - 0.5).slice(0, 3).forEach(x => x.glow = 'safe');
+  mines.sort(() => Math.random() - 0.5).slice(0, 2).forEach(x => x.glow = 'danger');
+  render();
+}
+function init() {
+  over = false; statusEl.textContent = ''; bestEl.textContent = recs.mines || 0; updHintBtn();
+  grid = Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => ({ mine: false, open: false, flag: false, count: 0, glow: '' })));
+  let placed = 0;
+  while (placed < MINES) {
+    const r = Math.floor(Math.random() * SIZE), c = Math.floor(Math.random() * SIZE);
+    if (!grid[r][c].mine) { grid[r][c].mine = true; placed++; }
+  }
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+    if (grid[r][c].mine) continue;
+    let n = 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc].mine) n++;
+    }
+    grid[r][c].count = n;
+  }
+  render();
+}
+function reveal(r, c) {
+  if (over || r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+  const cell = grid[r][c];
+  if (cell.open || cell.flag) return;
+  cell.open = true; cell.glow = '';
+  if (cell.mine) {
+    over = true; statusEl.textContent = '💥 Бабах! Поражение';
+    grid.forEach(row => row.forEach(x => { if (x.mine) x.open = true; }));
+    render(); return;
+  }
+  if (cell.count === 0) {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
+  }
+  checkWin(); render();
+}
+function checkWin() {
+  const safeOpen = grid.flat().filter(x => !x.mine && x.open).length;
+  if (safeOpen === SIZE * SIZE - MINES && !over) {
+    over = true; statusEl.textContent = '🎉 Победа! +15 🪙';
+    coins += 15; localStorage.setItem('gc_coins', String(coins));
+    recs.mines = (recs.mines || 0) + 1; localStorage.setItem('gc_records', JSON.stringify(recs));
+    bestEl.textContent = recs.mines;
+  }
+}
+function render() {
+  boardEl.innerHTML = '';
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+    const cell = grid[r][c], btn = document.createElement('button');
+    btn.className = 'cell' + (cell.open ? ' open' : cell.glow ? ' ' + cell.glow : '');
+    if (cell.open) btn.textContent = cell.mine ? '💣' : (cell.count || '');
+    else if (cell.flag) btn.textContent = '🚩';
+    btn.onclick = () => reveal(r, c);
+    btn.oncontextmenu = e => { e.preventDefault(); if (!over && !cell.open) { cell.flag = !cell.flag; render(); } };
+    boardEl.appendChild(btn);
+  }
+}
+init();
+</script>
+<script src="mobile.js"></script>
+</body>
+</html>

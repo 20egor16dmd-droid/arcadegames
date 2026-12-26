@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Арканоид</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #060913; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .top { width: 520px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #131b2e; padding: 10px 14px; border-radius: 14px; border: 1px solid #263354; font-size: 14px; }
+  .btn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  canvas { background: #0b1120; border: 3px solid #334155; border-radius: 16px; display: block; cursor: pointer; }
+  .hint { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+  #rest { margin-top: 10px; padding: 10px 24px; font-size: 15px; font-weight: 800; background: #6366f1; color: #fff; border: none; border-radius: 10px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← Меню</button>
+  <div style="font-weight:bold;color:#38bdf8">Счёт: <span id="sc">0</span> | <span style="color:#fbbf24">🏆 <span id="best">0</span></span></div>
+  <button class="btn" onclick="paused=!paused;this.textContent=paused?'▶ Играть':'⏸ Пауза'">⏸ Пауза</button>
+</div>
+<canvas id="c" width="520" height="520"></canvas>
+<div class="hint">Мышь или ← → — управление платформой</div>
+<button id="rest" onclick="init()">🔄 Играть снова</button>
+
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const scEl = document.getElementById('sc'), bestEl = document.getElementById('best'), rest = document.getElementById('rest');
+let recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+let coins = Number(localStorage.getItem('gc_coins') || 0);
+const skin = localStorage.getItem('gc_skin') || '#38bdf8';
+let score = 0, paused = false, dead = false, padX = 205, b = {}, br = new Array(), keys = {};
+
+function addScore(pts) {
+  score += pts; scEl.textContent = score;
+  coins += 1; localStorage.setItem('gc_coins', String(coins));
+  if (score > (recs.arkanoid || 0)) {
+    recs.arkanoid = score;
+    localStorage.setItem('gc_records', JSON.stringify(recs));
+    bestEl.textContent = score;
+  }
+}
+
+function endMatch(txt, win) {
+  dead = true; rest.style.display = 'block';
+  ctx.fillStyle = 'rgba(6,9,19,0.85)'; ctx.fillRect(0, 0, 520, 520);
+  ctx.fillStyle = win ? '#34d399' : '#f87171'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, 260, 260);
+}
+
+function init() {
+  score = 0; paused = false; dead = false; padX = 205;
+  scEl.textContent = '0'; bestEl.textContent = recs.arkanoid || 0; rest.style.display = 'none';
+  b = { x: 260, y: 400, dx: 2.6, dy: -2.6, r: 8 };
+  br = new Array();
+  const cols = ['#f43f5e', '#fb923c', '#fbbf24', '#34d399', '#38bdf8'];
+  for (let r = 0; r < 5; r++) {
+    for (let col = 0; col < 7; col++) {
+      br.push({ x: 16 + col * 71, y: 35 + r * 28, w: 63, h: 18, ok: 1, c: cols.at(r) });
+    }
+  }
+}
+
+function loop() {
+  if (!paused && !dead) {
+    if (keys['arrowleft'] || keys['a']) padX = Math.max(0, padX - 7);
+    if (keys['arrowright'] || keys['d']) padX = Math.min(410, padX + 7);
+    ctx.clearRect(0, 0, 520, 520);
+
+    for (let i = 0; i < br.length; i++) {
+      const x = br.at(i);
+      if (!x.ok) continue;
+      ctx.fillStyle = x.c; ctx.fillRect(x.x, x.y, x.w, x.h);
+      if (b.x > x.x && b.x < x.x + x.w && b.y > x.y && b.y < x.y + x.h) {
+        b.dy = -b.dy; x.ok = 0; addScore(10);
+      }
+    }
+
+    ctx.fillStyle = skin; ctx.fillRect(padX, 485, 110, 12);
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
+
+    b.x += b.dx; b.y += b.dy;
+    if (b.x < 8 || b.x > 512) b.dx = -b.dx;
+    if (b.y < 8) b.dy = -b.dy;
+    if (b.y > 477 && b.x > padX && b.x < padX + 110) b.dy = -Math.abs(b.dy);
+
+    if (br.every(x => !x.ok)) endMatch('Победа!', true);
+    else if (b.y > 520) endMatch('Мяч упущен!', false);
+  }
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+c.addEventListener('mousemove', e => {
+  if (!paused) {
+    const r = c.getBoundingClientRect();
+    padX = Math.max(0, Math.min(410, (e.clientX - r.left) * (520 / r.width) - 55));
+  }
+});
+
+init();
+requestAnimationFrame(loop);
+</script>
+<script src="mobile.js"></script>
+</body>
+</html>

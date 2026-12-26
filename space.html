@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Космос</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+  body { background: #060913; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+  .top { width: 520px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #131b2e; padding: 10px 14px; border-radius: 14px; border: 1px solid #263354; font-size: 14px; }
+  .btn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  canvas { background: #0b1120; border: 3px solid #334155; border-radius: 16px; display: block; cursor: pointer; }
+  .hint { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+  #rest { margin-top: 10px; padding: 10px 24px; font-size: 15px; font-weight: 800; background: #6366f1; color: #fff; border: none; border-radius: 10px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="btn" onclick="location.href='index.html'">← Меню</button>
+  <div style="font-weight:bold;color:#38bdf8">Счёт: <span id="sc">0</span> | <span style="color:#fbbf24">🏆 <span id="best">0</span></span></div>
+  <button class="btn" onclick="paused=!paused;this.textContent=paused?'▶ Играть':'⏸ Пауза'">⏸ Пауза</button>
+</div>
+<canvas id="c" width="520" height="520"></canvas>
+<div class="hint">← → / A D — полёт • Пробел или зажатый клик — огонь</div>
+<button id="rest" onclick="init()">🔄 Играть снова</button>
+
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const scEl = document.getElementById('sc'), bestEl = document.getElementById('best'), rest = document.getElementById('rest');
+let recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+let coins = Number(localStorage.getItem('gc_coins') || 0);
+const skin = localStorage.getItem('gc_skin') || '#38bdf8';
+let score = 0, paused = false, dead = false, shipX = 260, bullets = [], enemies = [], ls = 0, le = 0, keys = {};
+
+function addScore(pts) {
+  score += pts; scEl.textContent = score;
+  coins += 1; localStorage.setItem('gc_coins', coins);
+  if (score > (recs.space || 0)) { recs.space = score; localStorage.setItem('gc_records', JSON.stringify(recs)); bestEl.textContent = score; }
+}
+function init() {
+  score = 0; paused = false; dead = false; shipX = 260; bullets = []; enemies = []; ls = 0; le = 0;
+  scEl.textContent = '0'; bestEl.textContent = recs.space || 0; rest.style.display = 'none';
+}
+function loop(ts) {
+  if (!paused && !dead) {
+    if (keys['arrowleft'] || keys['a']) shipX = Math.max(28, shipX - 5.5);
+    if (keys['arrowright'] || keys['d']) shipX = Math.min(492, shipX + 5.5);
+    if ((keys[' '] || keys['mouse']) && ts - ls > 210) { ls = ts; bullets.push({ x: shipX, y: 452 }); }
+    if (ts - le > 820) { le = ts; enemies.push({ x: 30 + Math.random() * 460, y: -20, r: 16, sp: 1.9 + Math.min(2.2, score * 0.002) }); }
+
+    ctx.clearRect(0, 0, 520, 520);
+    ctx.fillStyle = '#38bdf8';
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      bullets[i].y -= 8.5; ctx.fillRect(bullets[i].x - 3, bullets[i].y, 6, 16);
+      if (bullets[i].y < -20) bullets.splice(i, 1);
+    }
+    ctx.fillStyle = '#f43f5e';
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i]; e.y += e.sp;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill();
+      if (Math.hypot(e.x - shipX, e.y - 472) < e.r + 14) {
+        dead = true; rest.style.display = 'block';
+        ctx.fillStyle = 'rgba(6,9,19,0.85)'; ctx.fillRect(0, 0, 520, 520);
+        ctx.fillStyle = '#f87171'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Корабль подбит!', 260, 260);
+        break;
+      }
+      for (let j = bullets.length - 1; j >= 0; j--) {
+        if (Math.hypot(e.x - bullets[j].x, e.y - bullets[j].y) < e.r + 6) {
+          addScore(15); enemies.splice(i, 1); bullets.splice(j, 1); break;
+        }
+      }
+    }
+    if (!dead) {
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.moveTo(shipX, 452); ctx.lineTo(shipX - 18, 488); ctx.lineTo(shipX + 18, 488); ctx.closePath(); ctx.fill();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+document.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+c.addEventListener('mousedown', () => { keys['mouse'] = true; });
+window.addEventListener('mouseup', () => { keys['mouse'] = false; });
+init(); requestAnimationFrame(loop);
+</script>
+<script src="mobile.js"></script>
+</body>
+</html>
