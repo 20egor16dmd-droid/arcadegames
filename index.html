@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Игровой портал — 10 в 1</title>
+<title>Игровой портал — 11 в 1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
   body { background: radial-gradient(circle at 15% 15%, rgba(99,102,241,0.16), transparent 40%), linear-gradient(180deg, #060913 0%, #0b1121 100%); color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
@@ -31,7 +31,7 @@
 <body>
 <div id="menu">
   <h1>Игровой Центр</h1>
-  <p style="color:#94a3b8">10 игр • Ежедневные, недельные и месячные задания</p>
+  <p style="color:#94a3b8">11 игр • Ежедневные, недельные и месячные задания</p>
   <div class="bar">
     <div class="pill" id="auth-status">Гость</div>
     <div class="coins" id="coin-status">🪙 Монеты: 0</div>
@@ -55,9 +55,10 @@
     <div class="card" onclick="goGame('space.html')"><div class="ico">👾</div><h3>Космос</h3><p>Стреляй по врагам</p><div class="rec">🏆 <span id="r-space">0</span></div></div>
     <div class="card" onclick="goGame('mines.html')"><div class="ico">💣</div><h3>Сапёр</h3><p>Логика и подсказки</p><div class="rec">🏆 <span id="r-mines">0</span></div></div>
     <div class="card" onclick="goGame('tetris.html')"><div class="ico">🧩</div><h3>Тетрис</h3><p>Собирай линии</p><div class="rec">🏆 <span id="r-tetris">0</span></div></div>
-    <div class="card" onclick="goGame('pong.html')"><div class="ico">🏓</div><h3>Пинг-Понг</h3><p>Обыграй бота</p><div class="rec">🏆 <span id="r-pong">0</span></div></div>
+    <div class="card" onclick="goGame('pong.html')"><div class="ico">🏓</div><h3>Пинг-Понг</h3><p>Бот и Онлайн 1 на 1</p><div class="rec">🏆 <span id="r-pong">0</span></div></div>
     <div class="card" onclick="goGame('catcher.html')"><div class="ico">🍎</div><h3>Ловец</h3><p>Лови звёзды</p><div class="rec">🏆 <span id="r-catcher">0</span></div></div>
     <div class="card" onclick="goGame('cookie.html')"><div class="ico">🍪</div><h3>Печенька</h3><p>Кликай и пеки АФК</p><div class="rec">🏆 <span id="r-cookie">0</span></div></div>
+    <div class="card" onclick="goGame('world3d.html')"><div class="ico">🌐</div><h3>3D Мир</h3><p>Паркур и монеты онлайн</p><div class="rec">🏆 <span id="r-world3d">0</span></div></div>
   </div>
 </div>
 <div class="m-bg" id="m-bg" onclick="if(event.target===this)closeM()"><div class="m-box" id="m-box"></div></div>
