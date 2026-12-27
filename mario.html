@@ -84,6 +84,7 @@
       <label style="font-size:12px;color:#94a3b8">Сколько штук (макс. 9999):</label>
       <input class="chat-in" id="dev-cnt" type="number" min="1" max="9999" value="1">
       <button class="btn" style="background:#10b981;color:#052e16;border-color:#6ee7b7;font-size:14px;padding:10px;margin-top:4px" onclick="devGiveItem()">🎁 ВЫДАТЬ ПРЕДМЕТ</button>
+      <button class="btn" style="background:#ef4444;color:#fff;border-color:#fca5a5;font-size:13px;padding:9px" onclick="devResetWorld()">🔄 РЕСЕТ МИРА (ВОССТАНОВИТЬ БЛОКИ)</button>
     </div>
   </div>
 </div>
@@ -234,6 +235,19 @@ function openDevConsole() {
   document.getElementById('dev-modal').style.display = 'flex';
 }
 function closeDevConsole() { document.getElementById('dev-modal').style.display = 'none'; }
+ async function devResetWorld() {
+  if (!confirm('Точно восстановить всю карту мира у всех игроков?')) return;
+  Object.keys(worldEdits).forEach(k => delete worldEdits[k]);
+  worldEdits._resetAt = Date.now();
+  buildBaseMap();
+  lastWorldSig = JSON.stringify(worldEdits);
+  await upsertSave('mario_world_blocks', worldEdits);
+  playSfx('lucky');
+  addFloat(player.x, player.y - 26, '🔄 МИР СБРОШЕН!', '#38bdf8');
+  pushChatLine('', '🔄 ' + myNick + ' сбросил карту мира!', '#38bdf8');
+  closeDevConsole();
+}
+
 
 async function devGiveItem() {
   const target = (document.getElementById('dev-nick').value || '').trim();
@@ -506,18 +520,25 @@ async function syncLive() {
     if (hRes.ok) {
       const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
       if (hFirst && hFirst.save_data) {
-        const hit = JSON.parse(hFirst.save_data);
-        if (hit && hit.id && hit.id !== lastHitId) {
-          lastHitId = hit.id;
-          await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
-          player.vy = -380; player.vx = (hit.dir || 1) * 320;
-          player.hp = Math.max(1, player.hp - (hit.dmg || 1));
-          document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp);
-          addFloat(player.x, player.y - 24, '-' + hit.dmg + ' ❤️ от ' + hit.from, '#f87171');
-          playSfx('sword');
+        if (wFirst && wFirst.save_data && wFirst.save_data !== lastWorldSig) {
+        lastWorldSig = wFirst.save_data;
+        const parsed = JSON.parse(wFirst.save_data);
+        if (parsed._resetAt && parsed._resetAt !== worldEdits._resetAt) {
+          Object.keys(worldEdits).forEach(k => delete worldEdits[k]);
+          worldEdits._resetAt = parsed._resetAt;
+          buildBaseMap();
+          pushChatLine('', '🔄 Карта мира была сброшена!', '#38bdf8');
         }
+        Object.keys(parsed).forEach(k => {
+          if (k === '_resetAt') return;
+          const ed = parsed[k];
+          if (ed && (!worldEdits[k] || ed.t > worldEdits[k].t)) {
+            worldEdits[k] = ed;
+            if (ed.r >= 0 && ed.r < ROWS && ed.c >= 0 && ed.c < COLS) map[ed.r][ed.c] = ed.blk;
+          }
+        });
       }
-    }
+
 
     const gRes = await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick) + '&select=save_data', { headers });
     if (gRes.ok) {
@@ -542,14 +563,27 @@ async function syncLive() {
 
 const TILE = 48, COLS = 90, ROWS = 24;
 const map = new Array();
-for (let r = 0; r < ROWS; r++) {
-  const row = new Array();
-  for (let c = 0; c < COLS; c++) {
-    const hill = Math.round(Math.sin(c * 0.16) * 2), groundR = 17 + hill;
-    if (r === groundR) row.push('grass');
-    else if (r > groundR) row.push('stone');
-    else row.push(null);
+function buildBaseMap() {
+  map.length = 0;
+  for (let r = 0; r < ROWS; r++) {
+    const row = new Array();
+    for (let c = 0; c < COLS; c++) {
+      const hill = Math.round(Math.sin(c * 0.16) * 2), groundR = 17 + hill;
+      if (r === groundR) row.push('grass');
+      else if (r > groundR) row.push('stone');
+      else row.push(null);
+    }
+    map.push(row);
   }
+  for (let c = 14; c < COLS - 12; c += 18) {
+    for (let h = 0; h < 4; h++) { map[13 - h][c] = 'brick'; map[13 - h][c + 4] = 'brick'; }
+    for (let w = 0; w <= 4; w++) map[9][c + w] = 'brick';
+    map[11][c + 2] = 'lucky';
+  }
+  for (let c = 6; c < COLS - 6; c += 6) { map[12][c] = 'lucky'; map[12][c + 1] = 'brick'; map[12][c + 2] = 'lucky'; }
+}
+buildBaseMap();
+
   map.push(row);
 }
 for (let c = 14; c < COLS - 12; c += 18) {
