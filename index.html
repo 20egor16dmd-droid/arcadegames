@@ -31,7 +31,7 @@
     gap: 12px;
   }
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .brand-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .brand {
     font-size: 22px;
     font-weight: 900;
@@ -53,6 +53,31 @@
     gap: 5px;
   }
   .pulse { width: 7px; height: 7px; background: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981; }
+  .acc-tag {
+    background: rgba(168, 85, 247, 0.16);
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #d8b4fe;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .live-tag {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .live-dot { width: 7px; height: 7px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #38bdf8; }
 
   .nav-btns { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .pill, .coins {
@@ -186,6 +211,8 @@
       <div class="brand-wrap">
         <div class="brand">🎮 ИГРОВОЙ ЦЕНТР</div>
         <div class="online-tag"><span class="pulse"></span>12 ИГР</div>
+        <div class="acc-tag" id="ui-acc-count">👥 Аккаунтов: 0</div>
+        <div class="live-tag" id="ui-live-count"><span class="live-dot"></span>Онлайн: 1</div>
       </div>
       <div class="nav-btns">
         <div class="pill" id="auth-status">Гость</div>
@@ -336,6 +363,51 @@ async function loadFromCloud() {
     } else alert('Сохранение не найдено');
   } catch (e) { alert('❌ Ошибка сети'); }
 }
+
+async function updatePortalBadges() {
+  try {
+    const all = (typeof getU === 'function') ? getU() : {};
+    const nicks = Object.keys(all).filter(n => !all[n].banned);
+    const accEl = document.getElementById('ui-acc-count');
+    if (accEl) accEl.textContent = '👥 Аккаунтов: ' + nicks.length;
+
+    const now = Date.now();
+    const onlineSet = new Set();
+    const me = (typeof getActNick === 'function') ? getActNick() : null;
+    if (me) onlineSet.add(me);
+
+    nicks.forEach(n => {
+      if (all[n].online && all[n].lastSeen && (now - all[n].lastSeen) < 15000) {
+        onlineSet.add(n);
+      }
+    });
+
+    try {
+      const res = await fetch(SB_URL + '?player_id=like.u3d_*&select=save_data', {
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        rows.forEach(r => {
+          try {
+            const p = JSON.parse(r.save_data);
+            if (p && p.nick && (now - p.t) < 10000) onlineSet.add(p.nick);
+          } catch (e) {}
+        });
+      }
+    } catch (e) {}
+
+    const liveEl = document.getElementById('ui-live-count');
+    if (liveEl) {
+      liveEl.innerHTML = '<span class="live-dot"></span>Онлайн: ' + Math.max(1, onlineSet.size);
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  updatePortalBadges();
+  setInterval(updatePortalBadges, 4000);
+});
 </script>
 <script src="menu.js"></script>
 <script src="wheel.js"></script>
