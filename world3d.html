@@ -213,7 +213,19 @@ function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
     const z0 = cz - d / 2 + sd / 2;
     for (let ix = 0; ix < nx; ix++) {
       for (let iz = 0; iz < nz; iz++) {
-        pushBoxFaces(list, x0 + ix * sw, cy, z0 + iz * sd, sw, h, sd, color, 0);
+        const hw = sw / 2 + 0.02, hh = h / 2, hd = sd / 2 + 0.02;
+        const px = x0 + ix * sw, pz = z0 + iz * sd;
+        list.push({
+          pts: [
+            { x: px - hw, y: cy + hh, z: pz - hd },
+            { x: px + hw, y: cy + hh, z: pz - hd },
+            { x: px + hw, y: cy + hh, z: pz + hd },
+            { x: px - hw, y: cy + hh, z: pz + hd }
+          ],
+          color: color,
+          noStroke: true,
+          bias: 0.4
+        });
       }
     }
     return;
@@ -236,6 +248,7 @@ function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
     list.push({
       pts: [world[f.a], world[f.b], world[f.c], world[f.d]],
       color: shadeHex(color, f.shade),
+      noStroke: (h < 0.2),
       bias: (h < 0.2) ? -0.35 : 0
     });
   }
@@ -322,7 +335,7 @@ function renderList(ctx, cam, list) {
     if (cross >= 0) continue;
 
     const avgZ = (cs[0].z + cs[1].z + cs[2].z + cs[3].z) * 0.25 + (item.bias || 0);
-    projected.push({ p2d: p2d, color: item.color, sortZ: avgZ });
+    projected.push({ p2d: p2d, color: item.color, noStroke: item.noStroke, sortZ: avgZ });
   }
   projected.sort((a, b) => b.sortZ - a.sortZ);
 
@@ -346,9 +359,11 @@ function renderList(ctx, cam, list) {
     ctx.closePath();
     ctx.fillStyle = f.color;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
+    if (!f.noStroke) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
   }
 }
 </script>
