@@ -29,7 +29,6 @@
 </style>
 </head>
 <body>
-
 <div class="hud">
   <button class="btn" onclick="location.href='index.html'">← В меню</button>
   <div class="pill" style="color:#fde047" id="coins-ui">🪙 Монеты: 0</div>
@@ -57,6 +56,7 @@
   <button class="btn" onclick="undoBuildItem()">↩️ Отмена</button>
   <button class="btn" style="background:#0284c7;border:none" onclick="saveMapCloud()">☁️ Сохранить карту</button>
 </div>
+
 <div class="toast" id="toast"></div>
 <div id="joy-zone"><div id="joy-stick"></div></div>
 <button id="jump-btn">ПРЫЖОК</button>
@@ -84,7 +84,6 @@
     <button class="btn-main" onclick="saveSkin()">🚀 Телепорт в 3D мир</button>
   </div>
 </div>
-
 <script>
 const SKIN_KEY = 'gc_3d_skin_v3';
 const isBuilder = localStorage.getItem('gc_dev_builder_v1') === '1';
@@ -168,20 +167,28 @@ function shadeHex(hex, factor) {
 }
 
 function createCam(w, h, fov) {
-  return { x: 0, y: 5, z: 10, yaw: 0, pitch: 0.35, w: w, h: h, fov: fov || 520 };
+  return { x: 0, y: 5, z: 10, tx: 0, ty: 1.5, tz: 0, w: w, h: h, fov: fov || 520 };
 }
 
 function projectPt(pt, cam) {
+  let fx = cam.tx - cam.x, fy = cam.ty - cam.y, fz = cam.tz - cam.z;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+
+  let rx = -fz, rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl; rz /= rl;
+
+  const ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;
+
   const dx = pt.x - cam.x, dy = pt.y - cam.y, dz = pt.z - cam.z;
-  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
-  const x1 = dx * cy - dz * sy;
-  const z1 = -(dx * sy + dz * cy);
-  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-  const y2 = dy * cp - z1 * sp;
-  const z2 = dy * sp + z1 * cp;
-  if (z2 <= 0.25) return null;
-  const sc = cam.fov / z2;
-  return { sx: cam.w * 0.5 + x1 * sc, sy: cam.h * 0.5 - y2 * sc, z: z2 };
+  const x1 = dx * rx + dz * rz;
+  const y1 = dx * ux + dy * uy + dz * uz;
+  const z1 = dx * fx + dy * fy + dz * fz;
+
+  if (z1 <= 0.3) return null;
+  const sc = cam.fov / z1;
+  return { sx: cam.w * 0.5 + x1 * sc, sy: cam.h * 0.5 - y1 * sc, z: z1 };
 }
 
 const BOX_FACES = [
@@ -535,7 +542,7 @@ function loop(now) {
 
   if (document.getElementById('skin-modal').style.display !== 'none') {
     pCtx.clearRect(0, 0, pCv.width, pCv.height);
-    const pCam = { x: 0, y: 1.5, z: 3.6, yaw: 0, pitch: 0.1, w: pCv.width, h: pCv.height, fov: 280 };
+    const pCam = { x: 0, y: 1.5, z: 3.6, tx: 0, ty: 1.3, tz: 0, w: pCv.width, h: pCv.height, fov: 280 };
     const pList = [];
     pushCharacter(pList, 0, 0, 0, now * 0.002, readFormSkin(), 0, null);
     renderList(pCtx, pCam, pList);
@@ -607,11 +614,12 @@ function loop(now) {
 
   const camDist = 8.0;
   const cam = createCam(cv.width, cv.height, Math.min(cv.width, cv.height) * 0.85);
-  cam.x = pState.x + Math.sin(pState.yaw) * Math.cos(pState.pitch) * camDist;
-  cam.y = pState.y + 1.8 + Math.sin(pState.pitch) * camDist;
-  cam.z = pState.z + Math.cos(pState.yaw) * Math.cos(pState.pitch) * camDist;
-  cam.yaw = pState.yaw;
-  cam.pitch = pState.pitch;
+  cam.tx = pState.x;
+  cam.ty = pState.y + 1.4;
+  cam.tz = pState.z;
+  cam.x = cam.tx + Math.sin(pState.yaw) * Math.cos(pState.pitch) * camDist;
+  cam.y = cam.ty + Math.sin(pState.pitch) * camDist;
+  cam.z = cam.tz + Math.cos(pState.yaw) * Math.cos(pState.pitch) * camDist;
 
   const drawList = [];
   for (let i = 0; i < allPlatforms.length; i++) {
