@@ -2,10 +2,33 @@ const CKEY = 'gc_clans_v1';
 const getC = () => { try { return JSON.parse(localStorage.getItem(CKEY)) || {}; } catch { return {}; } };
 const setC = c => { try { localStorage.setItem(CKEY, JSON.stringify(c)); } catch {} };
 
+// Очищаем старые кубки из Печеньки у всех игроков при загрузке
+(function purgeCookieCups() {
+  try {
+    if (typeof getU === 'function' && typeof setU === 'function') {
+      const all = getU();
+      let changed = false;
+      for (const nick in all) {
+        if (all[nick] && all[nick].records && all[nick].records.cookie) {
+          delete all[nick].records.cookie;
+          changed = true;
+        }
+      }
+      if (changed) setU(all);
+    }
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    if (recs.cookie) {
+      delete recs.cookie;
+      localStorage.setItem('gc_records', JSON.stringify(recs));
+    }
+  } catch (e) {}
+})();
+
 function getPlayerCups(u) {
   if (!u || !u.records) return 0;
   let sum = 0;
   for (const k in u.records) {
+    if (k === 'cookie' || k === 'chess_elo') continue;
     const val = Number(u.records[k]) || 0;
     sum += (k === 'mines' ? val * 50 : val);
   }
@@ -76,7 +99,6 @@ function openClans(tab = 'my') {
     });
     return;
   }
-
   (u.clanInvites || []).forEach(cid => {
     const invClan = clans[cid];
     if (!invClan) return;
