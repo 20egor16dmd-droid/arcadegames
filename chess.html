@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Шахматы Elo — Игровой Портал</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: #090d16; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 14px; }
+  .top-bar { width: 100%; max-width: 500px; display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .btn:hover { border-color: #38bdf8; }
+  .pill { background: #131b2e; border: 1px solid #263354; padding: 8px 11px; border-radius: 12px; font-weight: 800; font-size: 13px; }
+  .modes { width: 100%; max-width: 500px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .mode-btn { background: #131b2e; color: #94a3b8; border: 1px solid #263354; padding: 8px 4px; border-radius: 11px; font-weight: 800; font-size: 12px; cursor: pointer; text-align: center; }
+  .mode-btn.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border-color: transparent; }
+  .actions { width: 100%; max-width: 500px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .status { width: 100%; max-width: 500px; background: #131b2e; border: 1px solid #263354; border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: 800; font-size: 15px; margin-bottom: 10px; color: #38bdf8; }
+  .board { width: 100%; max-width: 500px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 4px solid #334155; border-radius: 12px; overflow: hidden; box-shadow: 0 12px 35px rgba(0,0,0,0.6); }
+  .sq { display: flex; align-items: center; justify-content: center; font-size: clamp(28px, 7.5vw, 44px); cursor: pointer; position: relative; transition: background 0.12s; }
+  .sq.light { background: #cbd5e1; }
+  .sq.dark { background: #475569; }
+  .sq.sel { background: #eab308 !important; }
+  .sq.last { box-shadow: inset 0 0 0 3px rgba(56, 189, 248, 0.7); }
+  .sq.check { background: #ef4444 !important; }
+  .sq.hint::after { content: ''; width: 28%; height: 28%; background: rgba(16, 185, 129, 0.85); border-radius: 50%; position: absolute; pointer-events: none; }
+  .sq.cap::after { content: ''; inset: 4px; border: 4px solid rgba(239, 68, 68, 0.85); border-radius: 50%; position: absolute; pointer-events: none; }
+  .piece-w { color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.85); }
+  .piece-b { color: #090d16; text-shadow: 0 1px 2px rgba(255,255,255,0.45); }
+  .captured { width: 100%; max-width: 500px; display: flex; justify-content: space-between; margin-top: 8px; font-size: 18px; min-height: 24px; padding: 0 4px; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <button class="btn" onclick="location.href='index.html'">← В меню</button>
+  <div class="pill" style="color:#fde047" id="coins-ui">🪙 0</div>
+  <div class="pill" style="color:#c084fc" id="elo-ui">📊 Elo: 1000</div>
+  <div class="pill" style="color:#34d399" id="wins-ui">🏆 0</div>
+</div>
+
+<div class="modes">
+  <button class="mode-btn" id="m-easy" onclick="setMode('easy')">🟢 Бот 800</button>
+  <button class="mode-btn active" id="m-med" onclick="setMode('med')">🟡 Бот 1200</button>
+  <button class="mode-btn" id="m-hard" onclick="setMode('hard')">🔴 Бот 1600</button>
+  <button class="mode-btn" id="m-pvp" onclick="setMode('pvp')">👥 2 игрока</button>
+</div>
+
+<div class="actions">
+  <button class="btn" style="background:#1e293b" onclick="resetGame()">🔄 Новая партия</button>
+  <button class="btn" style="background:#7f1d1d;border-color:#ef4444" onclick="resignGame()">🏳️ Сдаться</button>
+</div>
+
+<div class="status" id="status-box">Ход белых</div>
+<div class="board" id="board"></div>
+<div class="captured"><div id="cap-w"></div><div id="cap-b"></div></div>
+<script>
+const GLYPHS = {
+  P: '♙', R: '♖', N: '♘', B: '♗', Q: '♕', K: '♔',
+  p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚'
+};
+const VALS = { p: 10, n: 30, b: 32, r: 50, q: 90, k: 900 };
+const BOT_CFG = {
+  easy: { elo: 800, coins: 15, label: 'Новичок (800)' },
+  med:  { elo: 1200, coins: 35, label: 'Любитель (1200)' },
+  hard: { elo: 1600, coins: 60, label: 'Мастер (1600)' }
+};
+
+let mode = 'med';
+let board = [];
+let turn = 'w';
+let selected = null;
+let legalMoves = [];
+let lastMove = null;
+let gameOver = false;
+let movedMade = false;
+let capW = [], capB = [];
+
+function getPlayerElo() {
+  const uNick = localStorage.getItem('gc_active_user_v1');
+  if (uNick) {
+    try {
+      const all = JSON.parse(localStorage.getItem('gc_users_v1') || '{}');
+      if (all[uNick] && all[uNick].records && typeof all[uNick].records.chess_elo === 'number') {
+        return all[uNick].records.chess_elo;
+      }
+    } catch (e) {}
+  }
+  try {
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    if (typeof recs.chess_elo === 'number') return recs.chess_elo;
+  } catch (e) {}
+  return 1000;
+}
+
+function updStatsUI() {
+  document.getElementById('coins-ui').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
+  document.getElementById('elo-ui').textContent = '📊 Elo: ' + getPlayerElo();
+  let wins = 0;
+  try { wins = Number(JSON.parse(localStorage.getItem('gc_records') || '{}').chess) || 0; } catch (e) {}
+  document.getElementById('wins-ui').textContent = '🏆 ' + wins;
+}
+updStatsUI();
+
+function finishMatch(result) {
+  // result: 1 = победа, 0 = поражение, 0.5 = ничья
+  if (mode === 'pvp') return { delta: 0, coins: 0 };
+  const cfg = BOT_CFG[mode];
+  const curElo = getPlayerElo();
+  const expected = 1 / (1 + Math.pow(10, (cfg.elo - curElo) / 400));
+  const delta = Math.round(32 * (result - expected));
+  const newElo = Math.max(100, curElo + delta);
+  const coinsEarned = (result === 1) ? cfg.coins : 0;
+
+  if (coinsEarned > 0) {
+    const curCoins = Number(localStorage.getItem('gc_coins') || 0) + coinsEarned;
+    localStorage.setItem('gc_coins', String(curCoins));
+  }
+
+  try {
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    recs.chess_elo = newElo;
+    if (result === 1) recs.chess = (Number(recs.chess) || 0) + 1;
+    localStorage.setItem('gc_records', JSON.stringify(recs));
+  } catch (e) {}
+
+  const uNick = localStorage.getItem('gc_active_user_v1');
+  if (uNick) {
+    try {
+      const all = JSON.parse(localStorage.getItem('gc_users_v1') || '{}');
+      if (all[uNick]) {
+        if (coinsEarned > 0) all[uNick].coins = (Number(all[uNick].coins) || 0) + coinsEarned;
+        all[uNick].records = all[uNick].records || {};
+        all[uNick].records.chess_elo = newElo;
+        if (result === 1) all[uNick].records.chess = (Number(all[uNick].records.chess) || 0) + 1;
+        localStorage.setItem('gc_users_v1', JSON.stringify(all));
+      }
+    } catch (e) {}
+  }
+
+  updStatsUI();
+  return { delta, coins: coinsEarned };
+}
+
+function isWhite(p) { return p && p === p.toUpperCase(); }
+function sideOf(p) { return !p ? null : (isWhite(p) ? 'w' : 'b'); }
+function cloneBoard(b) { return b.map(row => row.slice()); }
+
+function pseudoMoves(b, r, c) {
+  const p = b[r][c];
+  if (!p) return [];
+  const side = sideOf(p);
+  const type = p.toLowerCase();
+  const res = [];
+  const add = (nr, nc) => {
+    if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+    const t = b[nr][nc];
+    if (!t) { res.push({ fr: r, fc: c, tr: nr, tc: nc }); return true; }
+    if (sideOf(t) !== side) res.push({ fr: r, fc: c, tr: nr, tc: nc });
+    return false;
+  };
+
+  if (type === 'p') {
+    const dir = (side === 'w') ? -1 : 1;
+    const startRow = (side === 'w') ? 6 : 1;
+    if (r + dir >= 0 && r + dir <= 7 && !b[r + dir][c]) {
+      res.push({ fr: r, fc: c, tr: r + dir, tc: c });
+      if (r === startRow && !b[r + dir * 2][c]) res.push({ fr: r, fc: c, tr: r + dir * 2, tc: c });
+    }
+    [-1, 1].forEach(dc => {
+      const nr = r + dir, nc = c + dc;
+      if (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7 && b[nr][nc] && sideOf(b[nr][nc]) !== side) {
+        res.push({ fr: r, fc: c, tr: nr, tc: nc });
+      }
+    });
+  } else if (type === 'n') {
+    [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(d => add(r + d[0], c + d[1]));
+  } else if (type === 'k') {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
+  } else {
+    const dirs = [];
+    if (type === 'r' || type === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+    if (type === 'b' || type === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    dirs.forEach(d => {
+      let nr = r + d[0], nc = c + d[1];
+      while (add(nr, nc)) { nr += d[0]; nc += d[1]; }
+    });
+  }
+  return res;
+}
+
+function applyMoveRaw(b, m) {
+  const nb = cloneBoard(b);
+  let p = nb[m.fr][m.fc];
+  if (p === 'P' && m.tr === 0) p = 'Q';
+  if (p === 'p' && m.tr === 7) p = 'q';
+  nb[m.tr][m.tc] = p;
+  nb[m.fr][m.fc] = '';
+  return nb;
+}
+
+function isInCheck(b, side) {
+  const king = (side === 'w') ? 'K' : 'k';
+  let kr = -1, kc = -1;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === king) { kr = r; kc = c; }
+  const enemy = (side === 'w') ? 'b' : 'w';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (sideOf(b[r][c]) === enemy) {
+        if (pseudoMoves(b, r, c).some(m => m.tr === kr && m.tc === kc)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getAllLegalMoves(b, side) {
+  const out = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (sideOf(b[r][c]) === side) {
+        for (const m of pseudoMoves(b, r, c)) {
+          if (!isInCheck(applyMoveRaw(b, m), side)) out.push(m);
+        }
+      }
+    }
+  }
+  return out;
+}
+</script>
+<script>
+function setMode(m) {
+  mode = m;
+  ['easy', 'med', 'hard', 'pvp'].forEach(id => {
+    document.getElementById('m-' + id).classList.toggle('active', id === m);
+  });
+  resetGame();
+}
+
+function resetGame() {
+  board = [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R']
+  ];
+  turn = 'w';
+  selected = null;
+  legalMoves = [];
+  lastMove = null;
+  gameOver = false;
+  movedMade = false;
+  capW = []; capB = [];
+  render();
+}
+
+function resignGame() {
+  if (gameOver) return;
+  gameOver = true;
+  const statusEl = document.getElementById('status-box');
+  if (mode === 'pvp') {
+    statusEl.style.color = '#fbbf24';
+    statusEl.textContent = '🏳️ ' + (turn === 'w' ? 'Белые' : 'Чёрные') + ' сдались!';
+    return;
+  }
+  if (!movedMade) {
+    statusEl.style.color = '#94a3b8';
+    statusEl.textContent = '🏳️ Партия отменена (ходов не было)';
+    return;
+  }
+  const res = finishMatch(0);
+  statusEl.style.color = '#f87171';
+  statusEl.textContent = '🏳️ Вы сдались! ' + (res.delta >= 0 ? '+' : '') + res.delta + ' Elo';
+}
+
+function evalBoard(b, hardMode) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = b[r][c];
+      if (!p) continue;
+      const t = p.toLowerCase();
+      const v = VALS[t] || 0;
+      const center = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+      let posBonus = center * (hardMode ? 0.7 : 0.35);
+      if (hardMode && t === 'p') posBonus += isWhite(p) ? (6 - r) * 0.6 : (r - 1) * 0.6;
+      score += isWhite(p) ? -(v + posBonus) : (v + posBonus);
+    }
+  }
+  return score;
+}
+
+function botTurn() {
+  if (gameOver || turn !== 'b') return;
+  const moves = getAllLegalMoves(board, 'b');
+  if (!moves.length) return;
+
+  if (mode === 'easy') {
+    const captures = moves.filter(m => board[m.tr][m.tc]);
+    const pool = (captures.length && Math.random() < 0.55) ? captures : moves;
+    makeMove(pool[Math.floor(Math.random() * pool.length)]);
+    return;
+  }
+
+  const isHard = (mode === 'hard');
+  let bestScore = -999999;
+  let bestMoves = [];
+
+  for (const m of moves) {
+    const b1 = applyMoveRaw(board, m);
+    const wMoves = getAllLegalMoves(b1, 'w');
+    let worstReply = 999999;
+    if (!wMoves.length) {
+      worstReply = isInCheck(b1, 'w') ? 50000 : 0;
+    } else {
+      for (const wm of wMoves) {
+        const sc = evalBoard(applyMoveRaw(b1, wm), isHard);
+        if (sc < worstReply) worstReply = sc;
+      }
+    }
+    if (worstReply > bestScore) { bestScore = worstReply; bestMoves = [m]; }
+    else if (Math.abs(worstReply - bestScore) < 0.01) bestMoves.push(m);
+  }
+
+  makeMove(bestMoves[Math.floor(Math.random() * bestMoves.length)]);
+}
+
+function makeMove(m) {
+  const target = board[m.tr][m.tc];
+  if (target) {
+    if (isWhite(target)) capB.push(GLYPHS[target]);
+    else capW.push(GLYPHS[target]);
+  }
+  board = applyMoveRaw(board, m);
+  lastMove = m;
+  movedMade = true;
+  selected = null;
+  legalMoves = [];
+  turn = (turn === 'w') ? 'b' : 'w';
+  render();
+
+  if (!gameOver && mode !== 'pvp' && turn === 'b') {
+    setTimeout(botTurn, 250);
+  }
+}
+
+function onSquareClick(r, c) {
+  if (gameOver) return;
+  if (mode !== 'pvp' && turn === 'b') return;
+
+  const found = legalMoves.find(m => m.tr === r && m.tc === c);
+  if (found) { makeMove(found); return; }
+
+  if (sideOf(board[r][c]) === turn) {
+    selected = { r, c };
+    legalMoves = getAllLegalMoves(board, turn).filter(m => m.fr === r && m.fc === c);
+  } else {
+    selected = null;
+    legalMoves = [];
+  }
+  render();
+}
+
+function render() {
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  const inCheck = isInCheck(board, turn);
+  const allNext = getAllLegalMoves(board, turn);
+  const statusEl = document.getElementById('status-box');
+
+  if (!allNext.length) {
+    gameOver = true;
+    if (inCheck) {
+      if (mode === 'pvp') {
+        statusEl.style.color = '#fbbf24';
+        statusEl.textContent = '👑 Мат! Победили ' + (turn === 'w' ? 'Чёрные' : 'Белые');
+      } else if (turn === 'b') {
+        const res = finishMatch(1);
+        statusEl.style.color = '#34d399';
+        statusEl.textContent = '🏆 Победа! +' + res.delta + ' Elo и +' + res.coins + ' 🪙';
+      } else {
+        const res = finishMatch(0);
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = '💀 Поражение! ' + (res.delta >= 0 ? '+' : '') + res.delta + ' Elo';
+      }
+    } else {
+      const res = finishMatch(0.5);
+      statusEl.style.color = '#94a3b8';
+      statusEl.textContent = '🤝 Пат! Ничья (' + (res.delta >= 0 ? '+' : '') + res.delta + ' Elo)';
+    }
+  } else {
+    statusEl.style.color = inCheck ? '#f87171' : '#38bdf8';
+    const who = (turn === 'w') ? 'Ход белых' : (mode !== 'pvp' ? 'Думает бот...' : 'Ход чёрных');
+    statusEl.textContent = inCheck ? ('⚠️ Шах! ' + who) : who;
+  }
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      const p = board[r][c];
+
+      if (selected && selected.r === r && selected.c === c) sq.classList.add('sel');
+      if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) sq.classList.add('last');
+      if (inCheck && ((turn === 'w' && p === 'K') || (turn === 'b' && p === 'k'))) sq.classList.add('check');
+
+      const mv = legalMoves.find(m => m.tr === r && m.tc === c);
+      if (mv) sq.classList.add(p ? 'cap' : 'hint');
+
+      if (p) {
+        const sp = document.createElement('span');
+        sp.className = isWhite(p) ? 'piece-w' : 'piece-b';
+        sp.textContent = GLYPHS[p];
+        sq.appendChild(sp);
+      }
+      sq.onclick = () => onSquareClick(r, c);
+      el.appendChild(sq);
+    }
+  }
+
+  document.getElementById('cap-w').textContent = capW.join('');
+  document.getElementById('cap-b').textContent = capB.join('');
+}
+
+resetGame();
+</script>
+</body>
+</html>
