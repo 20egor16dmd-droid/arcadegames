@@ -103,28 +103,28 @@
 <script>
 const RUBY_KEY = 'gc_brawl_rubies_v1', UNLOCK_KEY = 'gc_brawl_unlocked_v1', SEL_KEY = 'gc_brawl_sel_v1', ROAD_KEY = 'gc_brawl_road_v1';
 
-const BRAWLERS = [
+const BRAWLERS = new Array(
   { id: 'sheriff', ico: '🤠', name: 'Шериф', price: 0, hp: 3600, spd: 235, dmg: 820, range: 520, reload: 0.55, color: '#38bdf8', hat: '#92400e', desc: 'Дальний стрелок. Ульта: веер из 7 разрывных пуль' },
   { id: 'bear', ico: '🐻', name: 'Медведь', price: 500, hp: 5900, spd: 215, dmg: 1200, range: 250, reload: 0.65, color: '#f59e0b', hat: '#78350f', desc: 'Танк ближнего боя. Ульта: ударная волна и +1600 HP' },
   { id: 'ninja', ico: '🥷', name: 'Ниндзя', price: 1100, hp: 3400, spd: 285, dmg: 460, range: 440, reload: 0.48, color: '#a855f7', hat: '#1e1b4b', desc: 'Быстрый убийца, 3 сюрикена. Ульта: рывок с клинками' },
   { id: 'mage', ico: '🧙', name: 'Маг', price: 1900, hp: 3300, spd: 225, dmg: 960, range: 540, reload: 0.72, color: '#ef4444', hat: '#4f46e5', desc: 'Взрывные огненные шары. Ульта: метеоритный удар' },
   { id: 'bot', ico: '🤖', name: 'Меха-Бот', price: 3000, hp: 4600, spd: 220, dmg: 310, range: 490, reload: 0.62, color: '#10b981', hat: '#334155', desc: 'Очередь из 5 плазменных зарядов. Ульта: лазерный залп' },
   { id: 'eagle', ico: '🦅', name: 'Снайпер', price: 4500, hp: 3000, spd: 245, dmg: 1550, range: 680, reload: 0.85, color: '#ec4899', hat: '#fde047', desc: 'Сверхдальний выстрел. Ульта: пробивной супер-снаряд' }
-];
+);
 
-const MODES = [
+const MODES = new Array(
   { id: 'showdown', title: '💀 СТОЛКНОВЕНИЕ', desc: 'Соло • 8 бойцов • Нажми для смены' },
   { id: 'gemgrab', title: '💎 ЗАХВАТ КРИСТАЛЛОВ', desc: '3 на 3 • Удержи 10 кристаллов 15 сек.' },
   { id: 'brawlball', title: '⚽ БРОУЛБОЛ', desc: '3 на 3 • Забей 2 гола в ворота врага' }
-];
+);
 let curModeIdx = 0;
 function cycleMode() {
   curModeIdx = (curModeIdx + 1) % MODES.length;
-  document.getElementById('mode-title').textContent = MODES[curModeIdx].title;
-  document.getElementById('mode-desc').textContent = MODES[curModeIdx].desc;
+  document.getElementById('mode-title').textContent = MODES.at(curModeIdx).title;
+  document.getElementById('mode-desc').textContent = MODES.at(curModeIdx).desc;
 }
 
-const LEAGUES = [
+const LEAGUES = new Array(
   { min: 0,    name: '🥉 Бронзовая лига', color: '#d97706' },
   { min: 200,  name: '🥈 Серебряная лига', color: '#cbd5e1' },
   { min: 400,  name: '🥇 Золотая лига', color: '#facc15' },
@@ -132,9 +132,9 @@ const LEAGUES = [
   { min: 1000, name: '🔮 Мифическая лига', color: '#c084fc' },
   { min: 1500, name: '🔥 Легендарная лига', color: '#f87171' },
   { min: 2000, name: '👑 Лига Мастеров', color: '#fde047' }
-];
+);
 
-const TROPHY_ROAD = [
+const TROPHY_ROAD = new Array(
   { cups: 50,   type: 'rubies', val: 50,  label: '💎 +50 Рубинов' },
   { cups: 100,  type: 'star',   val: 1,   label: '⭐ Приз Старр' },
   { cups: 150,  type: 'coins',  val: 150, label: '🪙 +150 Монет' },
@@ -147,12 +147,12 @@ const TROPHY_ROAD = [
   { cups: 1250, type: 'star',   val: 1,   label: '⭐ Приз Старр (Мифик!)' },
   { cups: 1500, type: 'coins',  val: 600, label: '🪙 +600 Монет' },
   { cups: 2000, type: 'star',   val: 1,   label: '⭐ Легендарный Приз Старр' }
-];
+);
 
 let rubies = Number(localStorage.getItem(RUBY_KEY) || 0);
-let unlocked = ['sheriff'];
+let unlocked = new Array('sheriff');
 try { const su = JSON.parse(localStorage.getItem(UNLOCK_KEY)); if (Array.isArray(su) && su.length) unlocked = su; } catch (e) {}
-let claimedRoad = [];
+let claimedRoad = new Array();
 try { const sr = JSON.parse(localStorage.getItem(ROAD_KEY)); if (Array.isArray(sr)) claimedRoad = sr; } catch (e) {}
 let selectedId = localStorage.getItem(SEL_KEY) || 'sheriff';
 if (!unlocked.includes(selectedId)) selectedId = 'sheriff';
@@ -165,8 +165,8 @@ function getBrawlCups() {
   try { return Number(JSON.parse(localStorage.getItem('gc_records') || '{}').brawl) || 0; } catch (e) { return 0; }
 }
 function getLeague(cups) {
-  let cur = LEAGUES[0];
-  for (let i = 0; i < LEAGUES.length; i++) if (cups >= LEAGUES[i].min) cur = LEAGUES[i];
+  let cur = LEAGUES.at(0);
+  for (let i = 0; i < LEAGUES.length; i++) if (cups >= LEAGUES.at(i).min) cur = LEAGUES.at(i);
   return cur;
 }
 
@@ -209,9 +209,12 @@ function updTopUI() {
 updTopUI();
 
 function giveMatchReward(place, kills) {
-  const coins = [0, 45, 30, 20, 12, 6, 0, 0, 0][place] || 0;
-  const totalRubies = ([0, 25, 16, 10, 6, 3, 1, 0, 0][place] || 0) + kills * 3;
-  const dCups = [0, 10, 7, 5, 3, 1, 0, -2, -4][place] || 0;
+  const coinTable = new Array(0, 45, 30, 20, 12, 6, 0, 0, 0);
+  const rubyTable = new Array(0, 25, 16, 10, 6, 3, 1, 0, 0);
+  const cupTable = new Array(0, 10, 7, 5, 3, 1, 0, -2, -4);
+  const coins = coinTable.at(place) || 0;
+  const totalRubies = (rubyTable.at(place) || 0) + kills * 3;
+  const dCups = cupTable.at(place) || 0;
   rubies += totalRubies; saveProgress();
   localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + coins));
   let recs = {}; try { recs = JSON.parse(localStorage.getItem('gc_records') || '{}'); } catch (e) {}
@@ -281,13 +284,13 @@ function claimRoadReward(cupsReq) {
   updTopUI();
 }
 
-const STAR_TIERS = [
+const STAR_TIERS = new Array(
   { name: '⭐ РЕДКИЙ ПРИЗ СТАРР', color: '#4ade80' },
   { name: '🌟 СВЕРХРЕДКИЙ ПРИЗ СТАРР', color: '#38bdf8' },
   { name: '💫 ЭПИЧЕСКИЙ ПРИЗ СТАРР', color: '#c084fc' },
   { name: '🔥 МИФИЧЕСКИЙ ПРИЗ СТАРР', color: '#f87171' },
   { name: '👑 ЛЕГЕНДАРНЫЙ ПРИЗ СТАРР', color: '#fde047' }
-];
+);
 let starTaps = 0, starTier = 0, starOpened = false;
 function openStarDrop() {
   starTaps = 0; starTier = 0; starOpened = false;
@@ -296,7 +299,7 @@ function openStarDrop() {
   updStarVisual(); document.getElementById('star-modal').style.display = 'flex';
 }
 function updStarVisual() {
-  const t = STAR_TIERS[starTier], rEl = document.getElementById('star-rarity'), sEl = document.getElementById('star-btn');
+  const t = STAR_TIERS.at(starTier), rEl = document.getElementById('star-rarity'), sEl = document.getElementById('star-btn');
   rEl.textContent = t.name; rEl.style.color = t.color;
   sEl.style.filter = 'drop-shadow(0 0 28px ' + t.color + ')';
   sEl.style.transform = 'scale(' + (1 + starTier * 0.08) + ')';
@@ -311,17 +314,20 @@ function tapStar() {
   }
   starOpened = true; updStarVisual();
   const lockedList = BRAWLERS.filter(b => !unlocked.includes(b.id));
-  const brawlerChance = [0, 0, 0.02, 0.06, 0.15][starTier] || 0;
+  const chanceArr = new Array(0, 0, 0.02, 0.06, 0.15);
+  const brawlerChance = chanceArr.at(starTier) || 0;
   let rewardText = '';
   if (lockedList.length > 0 && Math.random() < brawlerChance) {
-    const won = lockedList[Math.floor(Math.random() * lockedList.length)];
+    const won = lockedList.at(Math.floor(Math.random() * lockedList.length));
     unlocked.push(won.id); selectedId = won.id; saveProgress();
     rewardText = '🎉 НОВЫЙ БОЕЦ: ' + won.ico + ' ' + won.name + '!';
   } else if (Math.random() < 0.5) {
-    const rWin = [25, 50, 100, 180, 350][starTier];
+    const rArr = new Array(25, 50, 100, 180, 350);
+    const rWin = rArr.at(starTier);
     rubies += rWin; saveProgress(); rewardText = '💎 +' + rWin + ' Рубинов!';
   } else {
-    const cWin = [60, 120, 220, 380, 600][starTier];
+    const cArr = new Array(60, 120, 220, 380, 600);
+    const cWin = cArr.at(starTier);
     localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + cWin));
     rewardText = '🪙 +' + cWin + ' Монет!';
   }
@@ -363,7 +369,7 @@ function draw3DBrawler(ctx, x, y, facing, cfg, walkPhase, scale, alpha, ringColo
   ctx.fillStyle = cfg.hat; ctx.beginPath(); ctx.ellipse(0, -45, 17, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-10, -53, 20, 9);
   ctx.restore();
 }
-let entities = [], bullets = [], boxes = [], gems = [], walls = [], bushes = [], effects = [];
+let entities = new Array(), bullets = new Array(), boxes = new Array(), gems = new Array(), walls = new Array(), bushes = new Array(), effects = new Array();
 let zoneR = MAP_R, running = false, myPlayer = null, myKills = 0;
 let gameMode = 'showdown', blueGems = 0, redGems = 0, holdTimer = 0, gemSpawnT = 0;
 let blueGoals = 0, redGoals = 0, ball = null;
@@ -387,7 +393,7 @@ if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1
   const jl = document.getElementById('joy-l'), sl = document.getElementById('stick-l');
   jl.addEventListener('touchmove', e => {
     e.preventDefault();
-    const r = jl.getBoundingClientRect(), t = e.touches[0];
+    const r = jl.getBoundingClientRect(), t = e.touches.item(0);
     const dx = t.clientX - (r.left + 55), dy = t.clientY - (r.top + 55);
     const dist = Math.min(35, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
     sl.style.left = (36 + Math.cos(a) * dist) + 'px'; sl.style.top = (36 + Math.sin(a) * dist) + 'px';
@@ -478,15 +484,15 @@ function endMatch(place) {
 }
 
 function startMatch() {
-  gameMode = MODES[curModeIdx].id;
+  gameMode = MODES.at(curModeIdx).id;
   document.getElementById('bs-lobby').style.display = 'none';
   document.getElementById('ui-alive').style.display = 'inline-block';
   if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') document.getElementById('mob-controls').style.display = 'block';
 
-  entities = []; bullets = []; boxes = []; gems = []; walls = []; bushes = []; effects = [];
+  entities = new Array(); bullets = new Array(); boxes = new Array(); gems = new Array(); walls = new Array(); bushes = new Array(); effects = new Array();
   zoneR = MAP_R; myKills = 0; blueGems = 0; redGems = 0; holdTimer = 0; gemSpawnT = 2; blueGoals = 0; redGoals = 0; ball = null;
 
-  const botNames = ['Леон', 'Кольт', 'Эль Примо', 'Спайк', 'Ворон', 'Шелли', 'Барли'];
+  const botNames = new Array('Леон', 'Кольт', 'Эль Примо', 'Спайк', 'Ворон', 'Шелли', 'Барли');
   const myNick = localStorage.getItem('gc_active_user_v1') || 'Вы';
 
   if (gameMode === 'showdown') {
@@ -494,18 +500,25 @@ function startMatch() {
     for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 820; bushes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: 56 }); }
     for (let i = 0; i < 20; i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 860; boxes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, hp: 2400, maxHp: 2400 }); }
     for (let i = 0; i < 8; i++) {
-      const ang = (Math.PI * 2 * i) / 8, cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS[i % BRAWLERS.length];
-      const p = { nick: (i === 0) ? myNick : botNames[i - 1], isBot: i !== 0, team: i, cfg, x: Math.cos(ang) * 860, y: Math.sin(ang) * 860, spawnX: 0, spawnY: 0, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: ang + Math.PI, walk: 0, aiTimer: 0, aiDir: Math.random() * Math.PI * 2, inBush: false };
+      const ang = (Math.PI * 2 * i) / 8, cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS.at(i % BRAWLERS.length);
+      const p = { nick: (i === 0) ? myNick : botNames.at(i - 1), isBot: i !== 0, team: i, cfg, x: Math.cos(ang) * 860, y: Math.sin(ang) * 860, spawnX: 0, spawnY: 0, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: ang + Math.PI, walk: 0, aiTimer: 0, aiDir: Math.random() * Math.PI * 2, inBush: false };
       entities.push(p); if (i === 0) myPlayer = p;
     }
     document.getElementById('ui-alive').textContent = '👥 Бойцов: 8';
   } else {
-    [-260, 260].forEach(wx => { walls.push({ x: wx, y: -180, w: 110, h: 70 }); walls.push({ x: wx, y: 180, w: 110, h: 70 }); });
-    [-340, 340].forEach(bx => { bushes.push({ x: bx, y: 0, r: 75 }); bushes.push({ x: 0, y: bx, r: 65 }); });
+    const wxArr = new Array(-260, 260);
+    wxArr.forEach(wx => { walls.push({ x: wx, y: -180, w: 110, h: 70 }); walls.push({ x: wx, y: 180, w: 110, h: 70 }); });
+    const bxArr = new Array(-340, 340);
+    bxArr.forEach(bx => { bushes.push({ x: bx, y: 0, r: 75 }); bushes.push({ x: 0, y: bx, r: 65 }); });
     if (gameMode === 'brawlball') ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null };
     for (let i = 0; i < 6; i++) {
       const isBlue = i < 3, sx = ((i % 3) - 1) * 160, sy = isBlue ? 680 : -680;
-      const cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS[i % BRAWLERS.length];
+     ;
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+cv.addEventListener('mousedown', e => {
+  if (!running || !myPlayer || myPlayer.hp <= 0) return;
   const ang = getAimAngle(myPlayer);
   if (e.button === 2) fireSuper(myPlayer, ang); else fireAttack(myPlayer, ang);
 });
@@ -515,7 +528,7 @@ if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1
   const jl = document.getElementById('joy-l'), sl = document.getElementById('stick-l');
   jl.addEventListener('touchmove', e => {
     e.preventDefault();
-    const r = jl.getBoundingClientRect(), t = e.touches[0];
+    const r = jl.getBoundingClientRect(), t = e.touches.item(0);
     const dx = t.clientX - (r.left + 55), dy = t.clientY - (r.top + 55);
     const dist = Math.min(35, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
     sl.style.left = (36 + Math.cos(a) * dist) + 'px'; sl.style.top = (36 + Math.sin(a) * dist) + 'px';
@@ -571,7 +584,6 @@ function fireSuper(p, ang) {
   } else if (p.cfg.id === 'bot') { for (let i = -2; i <= 2; i++) spawnBullet(p, p.x, p.y, ang + i * 0.06, 820, Math.round(dmg * 1.4), 660, 11, 0, true); }
   else if (p.cfg.id === 'eagle') spawnBullet(p, p.x, p.y, ang, 1050, Math.round(dmg * 1.85), 820, 14, 90, true);
 }
-
 function damageEntity(target, dmg, attacker) {
   if (target.hp <= 0) return;
   target.hp -= dmg;
@@ -606,15 +618,15 @@ function endMatch(place) {
 }
 
 function startMatch() {
-  gameMode = MODES[curModeIdx].id;
+  gameMode = MODES.at(curModeIdx).id;
   document.getElementById('bs-lobby').style.display = 'none';
   document.getElementById('ui-alive').style.display = 'inline-block';
   if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') document.getElementById('mob-controls').style.display = 'block';
 
-  entities = []; bullets = []; boxes = []; gems = []; walls = []; bushes = []; effects = [];
+  entities = new Array(); bullets = new Array(); boxes = new Array(); gems = new Array(); walls = new Array(); bushes = new Array(); effects = new Array();
   zoneR = MAP_R; myKills = 0; blueGems = 0; redGems = 0; holdTimer = 0; gemSpawnT = 2; blueGoals = 0; redGoals = 0; ball = null;
 
-  const botNames = ['Леон', 'Кольт', 'Эль Примо', 'Спайк', 'Ворон', 'Шелли', 'Барли'];
+  const botNames = new Array('Леон', 'Кольт', 'Эль Примо', 'Спайк', 'Ворон', 'Шелли', 'Барли');
   const myNick = localStorage.getItem('gc_active_user_v1') || 'Вы';
 
   if (gameMode === 'showdown') {
@@ -622,19 +634,21 @@ function startMatch() {
     for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 820; bushes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: 56 }); }
     for (let i = 0; i < 20; i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 860; boxes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, hp: 2400, maxHp: 2400 }); }
     for (let i = 0; i < 8; i++) {
-      const ang = (Math.PI * 2 * i) / 8, cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS[i % BRAWLERS.length];
-      const p = { nick: (i === 0) ? myNick : botNames[i - 1], isBot: i !== 0, team: i, cfg, x: Math.cos(ang) * 860, y: Math.sin(ang) * 860, spawnX: 0, spawnY: 0, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: ang + Math.PI, walk: 0, aiTimer: 0, aiDir: Math.random() * Math.PI * 2, inBush: false };
+      const ang = (Math.PI * 2 * i) / 8, cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS.at(i % BRAWLERS.length);
+      const p = { nick: (i === 0) ? myNick : botNames.at(i - 1), isBot: i !== 0, team: i, cfg, x: Math.cos(ang) * 860, y: Math.sin(ang) * 860, spawnX: 0, spawnY: 0, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: ang + Math.PI, walk: 0, aiTimer: 0, aiDir: Math.random() * Math.PI * 2, inBush: false };
       entities.push(p); if (i === 0) myPlayer = p;
     }
     document.getElementById('ui-alive').textContent = '👥 Бойцов: 8';
   } else {
-    [-260, 260].forEach(wx => { walls.push({ x: wx, y: -180, w: 110, h: 70 }); walls.push({ x: wx, y: 180, w: 110, h: 70 }); });
-    [-340, 340].forEach(bx => { bushes.push({ x: bx, y: 0, r: 75 }); bushes.push({ x: 0, y: bx, r: 65 }); });
+    const wxArr = new Array(-260, 260);
+    wxArr.forEach(wx => { walls.push({ x: wx, y: -180, w: 110, h: 70 }); walls.push({ x: wx, y: 180, w: 110, h: 70 }); });
+    const bxArr = new Array(-340, 340);
+    bxArr.forEach(bx => { bushes.push({ x: bx, y: 0, r: 75 }); bushes.push({ x: 0, y: bx, r: 65 }); });
     if (gameMode === 'brawlball') ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null };
     for (let i = 0; i < 6; i++) {
       const isBlue = i < 3, sx = ((i % 3) - 1) * 160, sy = isBlue ? 680 : -680;
-      const cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS[i % BRAWLERS.length];
-      const p = { nick: (i === 0) ? myNick : botNames[i], isBot: i !== 0, team: isBlue ? 'blue' : 'red', cfg, x: sx, y: sy, spawnX: sx, spawnY: sy, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: isBlue ? -Math.PI / 2 : Math.PI / 2, walk: 0, aiTimer: 0, aiDir: 0, inBush: false };
+      const cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS.at(i % BRAWLERS.length);
+      const p = { nick: (i === 0) ? myNick : botNames.at(i), isBot: i !== 0, team: isBlue ? 'blue' : 'red', cfg, x: sx, y: sy, spawnX: sx, spawnY: sy, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: isBlue ? -Math.PI / 2 : Math.PI / 2, walk: 0, aiTimer: 0, aiDir: 0, inBush: false };
       entities.push(p); if (i === 0) myPlayer = p;
     }
     document.getElementById('ui-alive').textContent = (gameMode === 'gemgrab') ? '💎 0 : 0' : '⚽ 0 : 0';
@@ -659,7 +673,7 @@ function loop(now) {
     ctx.fillStyle = grd; ctx.fillRect(0, 0, cv.width, cv.height);
     const cx = cv.width / 2, cy = cv.height * 0.56;
     draw3DBox(ctx, cx, cy + 28, 150, 70, 22, '#334155'); draw3DBox(ctx, cx, cy + 20, 120, 52, 14, '#0284c7');
-    const curCfg = BRAWLERS.find(b => b.id === selectedId) || BRAWLERS[0];
+    const curCfg = BRAWLERS.find(b => b.id === selectedId) || BRAWLERS.at(0);
     draw3DBrawler(ctx, cx, cy, Math.sin(now * 0.0015) * 0.7 + Math.PI / 2, curCfg, 0, 2.2, 1, null);
     ctx.fillStyle = '#f8fafc'; ctx.font = '900 22px Segoe UI, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(curCfg.ico + ' ' + curCfg.name, cx, cy - 135);
@@ -718,7 +732,7 @@ function loop(now) {
         p.aiDir = bestD > p.cfg.range * 0.7 ? ang : ang + Math.PI / 2; p.facing = ang;
         if (p.aiTimer <= 0) { p.aiTimer = 0.45 + Math.random() * 0.4; if (p.ult >= 100) fireSuper(p, ang); else fireAttack(p, ang); }
       } else {
-        const goalObj = (gameMode === 'brawlball' && ball && !ball.carrier) ? ball : (gems[0] || { x: 0, y: 0 });
+        const goalObj = (gameMode === 'brawlball' && ball && !ball.carrier) ? ball : (gems.at(0) || { x: 0, y: 0 });
         p.aiDir = Math.atan2(goalObj.y - p.y, goalObj.x - p.x); p.facing = p.aiDir;
       }
       vx = Math.cos(p.aiDir); vy = Math.sin(p.aiDir);
@@ -728,7 +742,7 @@ function loop(now) {
     if (gameMode !== 'showdown') { p.x = Math.max(-560, Math.min(560, p.x)); p.y = Math.max(-860, Math.min(860, p.y)); }
     resolveWalls(p, 24);
     for (let i = gems.length - 1; i >= 0; i--) {
-      const g = gems[i];
+      const g = gems.at(i);
       if (Math.hypot(p.x - g.x, p.y - g.y) < 34) {
         gems.splice(i, 1);
         if (g.type === 'gem') p.heldGems = (p.heldGems || 0) + 1;
@@ -738,11 +752,11 @@ function loop(now) {
   });
 
   for (let i = bullets.length - 1; i >= 0; i--) {
-    const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    const b = bullets.at(i); b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     let hit = b.life <= 0 || walls.some(w => Math.abs(b.x - w.x) < w.w / 2 && Math.abs(b.y - w.y) < w.h / 2);
     if (!hit) {
       for (let j = 0; j < entities.length; j++) {
-        const e = entities[j];
+        const e = entities.at(j);
         if (isEnemy(b.owner, e) && e.hp > 0 && Math.hypot(b.x - e.x, b.y - e.y) < 24 + b.r) {
           hit = true;
           if (b.splash) { effects.push({ x: b.x, y: b.y, r: b.splash, color: b.color, t: 0.25 }); entities.forEach(o => { if (isEnemy(b.owner, o) && o.hp > 0 && Math.hypot(o.x - b.x, o.y - b.y) < b.splash) damageEntity(o, b.dmg, b.owner); }); }
@@ -753,13 +767,13 @@ function loop(now) {
     }
     if (!hit) {
       for (let j = boxes.length - 1; j >= 0; j--) {
-        const bx = boxes[j];
+        const bx = boxes.at(j);
         if (Math.abs(b.x - bx.x) < 28 && Math.abs(b.y - bx.y) < 28) { hit = true; bx.hp -= b.dmg; if (bx.hp <= 0) { boxes.splice(j, 1); gems.push({ x: bx.x, y: bx.y, type: 'cube' }); } break; }
       }
     }
     if (hit) bullets.splice(i, 1);
   }
-  for (let i = effects.length - 1; i >= 0; i--) { effects[i].t -= dt; if (effects[i].t <= 0) effects.splice(i, 1); }
+  for (let i = effects.length - 1; i >= 0; i--) { effects.at(i).t -= dt; if (effects.at(i).t <= 0) effects.splice(i, 1); }
 
   ctx.fillStyle = '#070b19'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.save(); ctx.translate(cv.width / 2 - myPlayer.x, cv.height / 2 - myPlayer.y);
@@ -779,7 +793,7 @@ function loop(now) {
     ctx.fillStyle = 'rgba(22, 163, 74, 0.75)'; ctx.beginPath(); ctx.arc(b.x, b.y - 4, b.r * 0.94, 0, Math.PI * 2); ctx.fill();
   });
 
-  const renderables = [];
+  const renderables = new Array();
   walls.forEach(w => renderables.push({ type: 'wall', y: w.y, obj: w }));
   boxes.forEach(bx => renderables.push({ type: 'box', y: bx.y, obj: bx }));
   gems.forEach(g => renderables.push({ type: 'gem', y: g.y, obj: g }));
@@ -806,17 +820,27 @@ function loop(now) {
 
   if (ball) draw3DBox(ctx, ball.x, ball.y, 24, 24, 16, '#f8fafc');
   bullets.forEach(b => { ctx.fillStyle = b.isSuper ? '#fde047' : b.color; ctx.beginPath(); ctx.arc(b.x, b.y - 12, b.r, 0, Math.PI * 2); ctx.fill(); });
-  effects.forEach(ef => { ctx.strokeStyle = ef.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2); ctx.stroke(); });
+  effects.forEach(ef => {
+    ctx.strokeStyle = ef.color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
   ctx.restore();
 
   const bw = 220, bx = cv.width / 2 - bw / 2, by = cv.height - 46;
-  ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(bx - 8, by - 8, bw + 16, 40);
+  ctx.fillStyle = 'rgba(15,23,42,0.88)';
+  ctx.fillRect(bx - 8, by - 8, bw + 16, 40);
   for (let i = 0; i < 3; i++) {
     const fill = Math.max(0, Math.min(1, myPlayer.ammo - i));
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(bx + i * 74, by, 70, 10);
-    ctx.fillStyle = '#f97316'; ctx.fillRect(bx + i * 74, by, 70 * fill, 10);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(bx + i * 74, by, 70, 10);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(bx + i * 74, by, 70 * fill, 10);
   }
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by + 16, bw, 10);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(bx, by + 16, bw, 10);
   ctx.fillStyle = myPlayer.ult >= 100 ? '#fde047' : '#eab308';
   ctx.fillRect(bx, by + 16, bw * (myPlayer.ult / 100), 10);
 
