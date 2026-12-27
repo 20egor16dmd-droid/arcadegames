@@ -197,18 +197,17 @@ function projectPt(pt, cam) {
 }
 
 const BOX_FACES = [
-  { a: 3, b: 6, c: 7, d: 2, shade: 1.0 },
-  { a: 4, b: 7, c: 6, d: 5, shade: 0.85 },
-  { a: 0, b: 1, c: 2, d: 3, shade: 0.72 },
-  { a: 0, b: 3, c: 7, d: 4, shade: 0.78 },
-  { a: 1, b: 5, c: 6, d: 2, shade: 0.9 }
+  { a: 3, b: 2, c: 6, d: 7, shade: 1.0 },
+  { a: 4, b: 5, c: 6, d: 7, shade: 0.85 },
+  { a: 1, b: 0, c: 3, d: 2, shade: 0.72 },
+  { a: 0, b: 4, c: 7, d: 3, shade: 0.78 },
+  { a: 5, b: 1, c: 2, d: 6, shade: 0.9 }
 ];
 
 function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
-  // Нарезаем большие платформы на плитки 4x4, чтобы не было пропаданий у краёв экрана
-  if (!rotY && (w > 5 || d > 5)) {
-    const nx = Math.max(1, Math.ceil(w / 4));
-    const nz = Math.max(1, Math.ceil(d / 4));
+  if (!rotY && (w > 8 || d > 8)) {
+    const nx = Math.max(1, Math.ceil(w / 7));
+    const nz = Math.max(1, Math.ceil(d / 7));
     const sw = w / nx, sd = d / nz;
     const x0 = cx - w / 2 + sw / 2;
     const z0 = cz - d / 2 + sd / 2;
@@ -236,7 +235,8 @@ function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
     const f = BOX_FACES[i];
     list.push({
       pts: [world[f.a], world[f.b], world[f.c], world[f.d]],
-      color: shadeHex(color, f.shade)
+      color: shadeHex(color, f.shade),
+      bias: (h < 0.2) ? -0.35 : 0
     });
   }
 }
@@ -306,28 +306,22 @@ function renderList(ctx, cam, list) {
     const item = list[i];
     if (item.label) {
       const p = projectPt(item.pt, cam);
-      if (p) projected.push({ label: item.label, sx: p.sx, sy: p.sy, sortZ: p.z });
+      if (p) projected.push({ label: item.label, sx: p.sx, sy: p.sy, sortZ: p.z - 0.5 });
       continue;
     }
 
     const cs = item.pts.map(pt => toCamSpace(pt, cam));
-    if (cs.every(c => c.z <= 0.25)) continue;
-
-    // Отбраковка задних граней (Backface Culling) в пространстве камеры
-    const ux = cs[1].x - cs[0].x, uy = cs[1].y - cs[0].y, uz = cs[1].z - cs[0].z;
-    const vx = cs[2].x - cs[0].x, vy = cs[2].y - cs[0].y, vz = cs[2].z - cs[0].z;
-    const nx = uy * vz - uz * vy;
-    const ny = uz * vx - ux * vz;
-    const nz = ux * vy - uy * vx;
-    if (nx * cs[0].x + ny * cs[0].y + nz * cs[0].z >= 0) continue;
+    if (cs.some(c => c.z <= 0.35)) continue;
 
     const p2d = cs.map(c => {
-      const z = Math.max(0.25, c.z);
-      const sc = cam.fov / z;
-      return { sx: cam.w * 0.5 + c.x * sc, sy: cam.h * 0.5 - c.y * sc, z: c.z };
+      const sc = cam.fov / c.z;
+      return { sx: cam.w * 0.5 + c.x * sc, sy: cam.h * 0.5 - c.y * sc };
     });
 
-    const avgZ = (cs[0].z + cs[1].z + cs[2].z + cs[3].z) * 0.25;
+    const cross = (p2d[1].sx - p2d[0].sx) * (p2d[2].sy - p2d[0].sy) - (p2d[1].sy - p2d[0].sy) * (p2d[2].sx - p2d[0].sx);
+    if (cross >= 0) continue;
+
+    const avgZ = (cs[0].z + cs[1].z + cs[2].z + cs[3].z) * 0.25 + (item.bias || 0);
     projected.push({ p2d: p2d, color: item.color, sortZ: avgZ });
   }
   projected.sort((a, b) => b.sortZ - a.sortZ);
@@ -352,7 +346,7 @@ function renderList(ctx, cam, list) {
     ctx.closePath();
     ctx.fillStyle = f.color;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.14)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.16)';
     ctx.lineWidth = 0.8;
     ctx.stroke();
   }
@@ -367,12 +361,12 @@ resize();
 
 const basePlatforms = [
   { x: 0, y: -0.5, z: 0, w: 28, h: 1, d: 28, color: '#1e293b', reward: 0, kind: 'block' },
-  { x: -9, y: 0.03, z: -9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0, kind: 'block' },
-  { x: 9, y: 0.03, z: -9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0, kind: 'block' },
-  { x: -9, y: 0.03, z: 9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0, kind: 'block' },
-  { x: 9, y: 0.03, z: 9, w: 7, h: 0.06, d: 7, color: '#065f46', reward: 0, kind: 'block' },
+  { x: -9, y: 0.08, z: -9, w: 7, h: 0.08, d: 7, color: '#065f46', reward: 0, kind: 'block' },
+  { x: 9, y: 0.08, z: -9, w: 7, h: 0.08, d: 7, color: '#065f46', reward: 0, kind: 'block' },
+  { x: -9, y: 0.08, z: 9, w: 7, h: 0.08, d: 7, color: '#065f46', reward: 0, kind: 'block' },
+  { x: 9, y: 0.08, z: 9, w: 7, h: 0.08, d: 7, color: '#065f46', reward: 0, kind: 'block' },
   { x: 0, y: 0.25, z: 0, w: 4.8, h: 0.5, d: 4.8, color: '#334155', reward: 0, kind: 'block' },
-  { x: 0, y: 0.3, z: 0, w: 3.8, h: 0.52, d: 3.8, color: '#0284c7', reward: 0, kind: 'block' },
+  { x: 0, y: 0.34, z: 0, w: 3.8, h: 0.52, d: 3.8, color: '#0284c7', reward: 0, kind: 'block' },
 
   { x: 0, y: 0.4, z: -16, w: 3.5, h: 0.6, d: 3.5, color: '#10b981', reward: 0, kind: 'block' },
   { x: 0, y: 1.1, z: -21, w: 3.2, h: 0.6, d: 3.2, color: '#10b981', reward: 0, kind: 'block' },
