@@ -223,30 +223,44 @@ function getBrawlerStats(cfg) {
   return Object.assign({}, cfg, { lvl, hp: Math.round(cfg.hp * mult), dmg: Math.round(cfg.dmg * mult), color: col });
 }
 
+let sbKeyCol = 'nick', sbJsonCol = null;
 async function syncSupabase(manual) {
   const nick = localStorage.getItem('gc_active_user_v1') || 'guest', st = document.getElementById('cloud-status');
-  if (SB_KEY === 'ВАШ_ANON_KEY') { if (manual) alert('Укажите ваш Project URL и anon key от Supabase в SB_URL и SB_KEY!'); return; }
   if (st) st.textContent = '☁️ Синхр...';
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' };
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
   try {
-    const res = await fetch(SB_URL + '/rest/v1/brawl_saves?nick=eq.' + encodeURIComponent(nick) + '&select=*', { headers });
-    const rows = await res.json(), remote = Array.isArray(rows) && rows.length ? rows.at(0) : null;
-    if (remote) {
-      rubies = Math.max(rubies, Number(remote.rubies) || 0);
-      if (Array.isArray(remote.unlocked)) unlocked = Array.from(new Set(unlocked.concat(remote.unlocked)));
-      if (Array.isArray(remote.claimed_road)) claimedRoad = Array.from(new Set(claimedRoad.concat(remote.claimed_road)));
-      if (remote.selected_id && unlocked.includes(remote.selected_id)) selectedId = remote.selected_id;
-      let recs = {}; try { recs = JSON.parse(localStorage.getItem('gc_records') || '{}'); } catch (e) {}
-      recs.brawl = Math.max(Number(recs.brawl) || 0, Number(remote.cups) || 0);
-      localStorage.setItem('gc_records', JSON.stringify(recs));
-      localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(remote.coins) || 0)));
+    const allRes = await fetch(SB_URL + '?select=*&limit=20', { headers });
+    if (!allRes.ok) throw new Error('HTTP ' + allRes.status);
+    const rows = await allRes.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      const sample = rows.at(0);
+      sbKeyCol = ['nick', 'username', 'user', 'login', 'name', 'id'].find(k => k in sample) || 'nick';
+      sbJsonCol = ['data', 'payload', 'save', 'state', 'json'].find(k => k in sample && typeof sample[k] === 'object') || null;
     }
-    const payload = { nick, rubies, unlocked, claimed_road: claimedRoad, selected_id: selectedId, cups: getBrawlCups(), coins: Number(localStorage.getItem('gc_coins') || 0), updated_at: new Date().toISOString() };
-    const upRes = await fetch(SB_URL + '/rest/v1/brawl_saves?on_conflict=nick', { method: 'POST', headers, body: JSON.stringify(payload) });
+    const mine = Array.isArray(rows) ? rows.find(r => String(r[sbKeyCol]) === String(nick)) : null;
+    const bSave = mine ? (sbJsonCol && mine[sbJsonCol] ? (mine[sbJsonCol].brawl || mine[sbJsonCol]) : mine) : null;
+    if (bSave && typeof bSave === 'object') {
+      rubies = Math.max(rubies, Number(bSave.rubies) || 0);
+      if (Array.isArray(bSave.unlocked)) unlocked = Array.from(new Set(unlocked.concat(bSave.unlocked)));
+      if (Array.isArray(bSave.claimed_road)) claimedRoad = Array.from(new Set(claimedRoad.concat(bSave.claimed_road)));
+      if (bSave.selected_id && unlocked.includes(bSave.selected_id)) selectedId = bSave.selected_id;
+      if (bSave.levels && typeof bSave.levels === 'object') bLevels = Object.assign({}, bSave.levels, bLevels);
+      let recs = {}; try { recs = JSON.parse(localStorage.getItem('gc_records') || '{}'); } catch (e) {}
+      recs.brawl = Math.max(Number(recs.brawl) || 0, Number(bSave.cups) || 0);
+      localStorage.setItem('gc_records', JSON.stringify(recs));
+      localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(bSave.coins || (mine && mine.coins)) || 0)));
+    }
+    const brawlObj = { rubies, unlocked, claimed_road: claimedRoad, selected_id: selectedId, levels: bLevels, cups: getBrawlCups(), coins: Number(localStorage.getItem('gc_coins') || 0) };
+    const patchBody = mine ? Object.assign({}, mine) : { [sbKeyCol]: nick };
+    if ('coins' in patchBody) patchBody.coins = brawlObj.coins;
+    if ('updated_at' in patchBody) patchBody.updated_at = new Date().toISOString();
+    if (sbJsonCol) patchBody[sbJsonCol] = Object.assign({}, mine && mine[sbJsonCol] ? mine[sbJsonCol] : {}, { brawl: brawlObj });
+    else Object.assign(patchBody, brawlObj);
+    const upRes = await fetch(SB_URL + '?on_conflict=' + sbKeyCol, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'resolution=merge-duplicates' }), body: JSON.stringify(patchBody) });
     if (!upRes.ok) throw new Error('HTTP ' + upRes.status);
     if (st) { st.textContent = '☁️ В облаке'; st.style.color = '#4ade80'; }
     updTopUI();
-  } catch (e) { if (st) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; } }
+  } catch (e) { if (st) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; } if (manual) console.warn('Supabase sync error:', e); }
 }
 
 function saveProgress() {
@@ -372,14 +386,18 @@ async function openLeadersModal() {
   const list = document.getElementById('leaders-list');
   list.innerHTML = '<div style="color:#94a3b8;font-size:13px">Загрузка рейтинга...</div>';
   document.getElementById('leaders-modal').style.display = 'flex';
-  if (SB_KEY === 'ВАШ_ANON_KEY') { list.innerHTML = '<div style="color:#fde047;font-size:13px">Подключите ключ Supabase в SB_KEY, чтобы видеть глобальный рейтинг друзей!</div>'; return; }
   try {
-    const res = await fetch(SB_URL + '/rest/v1/brawl_saves?select=nick,cups,selected_id&order=cups.desc&limit=10', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
-    const rows = await res.json(); list.innerHTML = '';
-    rows.forEach((r, idx) => {
-      const lg = getLeague(Number(r.cups) || 0), row = document.createElement('div');
+    const res = await fetch(SB_URL + '?select=*&limit=30', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+    const rows = await res.json();
+    const sorted = (Array.isArray(rows) ? rows : new Array()).map(r => {
+      const bSave = (sbJsonCol && r[sbJsonCol]) ? (r[sbJsonCol].brawl || r[sbJsonCol]) : r;
+      return { nick: r[sbKeyCol] || 'Игрок', cups: Number(bSave && bSave.cups) || 0 };
+    }).sort((a, b) => b.cups - a.cups).slice(0, 10);
+    list.innerHTML = '';
+    sorted.forEach((r, idx) => {
+      const lg = getLeague(r.cups), row = document.createElement('div');
       row.style.cssText = 'display:flex;justify-content:space-between;background:#060913;border:1px solid #1e293b;padding:9px 12px;border-radius:11px;font-weight:800;font-size:13px';
-      row.textContent = '#' + (idx + 1) + ' ' + (r.nick || 'Игрок') + ' • ' + lg.name + ' • 🏆 ' + (r.cups || 0);
+      row.textContent = '#' + (idx + 1) + ' ' + r.nick + ' • ' + lg.name + ' • 🏆 ' + r.cups;
       list.appendChild(row);
     });
   } catch (e) { list.innerHTML = '<div style="color:#f87171">Не удалось загрузить таблицу лидеров.</div>'; }
@@ -727,7 +745,6 @@ function startMatch() {
   }
   running = true;
 }
-
 function endMatch(place) {
   running = false; document.getElementById('mob-controls').style.display = 'none'; document.getElementById('ui-alive').style.display = 'none'; document.getElementById('bs-lobby').style.display = 'flex';
   const mvp = entities.slice().sort((a, b) => b.dmgDealt - a.dmgDealt).at(0);
@@ -766,7 +783,7 @@ function loop(now) {
   }
   if (vsTimer > 0) {
     vsTimer = Math.max(0, vsTimer - dt); ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = '#fde047'; ctx.font = '900 26px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔️ СОСТАВ МАТЧА • Событие: ' + (matchMod === 'drink' ? '⚡ ЭНЕРГЕТИКИ' : (matchMod === 'meteor' ? '☄️ МЕТЕОРИТЫ' : 'СТАНДАРТ')), cv.width / 2, 54);
+    ctx.fillStyle = '#fde047'; ctx.font = '900 24px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔️ СОСТАВ МАТЧА • Событие: ' + (matchMod === 'drink' ? '⚡ ЭНЕРГЕТИКИ' : (matchMod === 'meteor' ? '☄️ МЕТЕОРИТЫ' : 'СТАНДАРТ')), cv.width / 2, 54);
     const cols = Math.min(4, entities.length), rows = Math.ceil(entities.length / cols), cellW = Math.min(220, (cv.width - 40) / cols), cellH = Math.min(180, (cv.height - 130) / rows), startX = cv.width / 2 - ((cols - 1) * cellW) / 2, startY = 140;
     entities.forEach((p, idx) => { const c = idx % cols, r = Math.floor(idx / cols), px = startX + c * cellW, py = startY + r * cellH; ctx.fillStyle = '#0f172a'; ctx.strokeStyle = !p.isBot ? '#fde047' : (p.team === 'red' ? '#ef4444' : '#38bdf8'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(px - cellW * 0.44, py - 58, cellW * 0.88, cellH * 0.84, 14); ctx.fill(); ctx.stroke(); draw3DBrawler(ctx, px, py + 12, 0.35, p.cfg, now * 0.006 + idx, 0.95, 1, null, false, false); ctx.fillStyle = !p.isBot ? '#fde047' : '#f8fafc'; ctx.font = '900 12px Segoe UI, sans-serif'; ctx.fillText(p.nick + ' (Ур.' + (p.cfg.lvl || 1) + ')', px, py + 44); });
     requestAnimationFrame(loop); return;
@@ -815,7 +832,6 @@ function loop(now) {
     if (tps.length >= 2 && p.tpCd <= 0) { for (let ti = 0; ti < tps.length; ti++) { if (Math.hypot(p.x - tps.at(ti).x, p.y - tps.at(ti).y) < 30) { const dest = tps.at((ti + 1) % tps.length); p.x = dest.x; p.y = dest.y; p.tpCd = 3.0; addParticles(dest.x, dest.y, '#38bdf8', 16, 220); if (p === myPlayer) playSfx('pad'); break; } } }
     for (let i = gems.length - 1; i >= 0; i--) { const g = gems.at(i); if (Math.hypot(p.x - g.x, p.y - g.y) < 34) { gems.splice(i, 1); if (p === myPlayer) playSfx('gem'); if (g.type === 'gem') { p.heldGems = (p.heldGems || 0) + 1; addFloatText(p.x, p.y, '+1 💎', '#e879f9'); } else if (g.type === 'drink') { p.drinkT = 8.0; addFloatText(p.x, p.y, '⚡ ЭНЕРГЕТИК!', '#facc15'); } else { p.cubes += 1; p.maxHp += 400; p.hp = Math.min(p.maxHp, p.hp + 500); addFloatText(p.x, p.y, '+1 ⚡', '#4ade80'); } } }
   });
-
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets.at(i); b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     let hit = b.life <= 0 || walls.some(w => Math.abs(b.x - w.x) < w.w / 2 && Math.abs(b.y - w.y) < w.h / 2);
@@ -830,7 +846,7 @@ function loop(now) {
   ctx.fillStyle = '#03050c'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.save();
   let sx = 0, sy = 0; if (shakeT > 0) { shakeT = Math.max(0, shakeT - dt); sx = (Math.random() - 0.5) * 16; sy = (Math.random() - 0.5) * 16; }
   ctx.translate(cv.width / 2 - myPlayer.x + sx, cv.height / 2 - myPlayer.y + sy);
-  if (gameMode === 'showdown') { const pulse = 0.14 + Math.sin(now * 0.006) * 0.05; ctx.fillStyle = 'rgba(16, 185, 129, ' + pulse + ')'; ctx.beginPath(); ctx.arc(0, 0, MAP_R + 420, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, zoneR, 0, Math.PI * 2); ctx.fill(); ctx.save(); ctx.shadowColor = '#10b981'; ctx.shadowBlur = 24; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 7; ctx.stroke(); ctx.restore(); }
+  if (gameMode === 'showdown' || gameMode === 'knockout') { const pulse = 0.14 + Math.sin(now * 0.006) * 0.05; ctx.fillStyle = 'rgba(16, 185, 129, ' + pulse + ')'; ctx.beginPath(); ctx.arc(0, 0, MAP_R + 420, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, zoneR, 0, Math.PI * 2); ctx.fill(); ctx.save(); ctx.shadowColor = '#10b981'; ctx.shadowBlur = 24; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 7; ctx.stroke(); ctx.restore(); }
   else { ctx.fillStyle = (gameMode === 'brawlball') ? '#064e3b' : '#1e1b4b'; ctx.fillRect(-580, -880, 1160, 1760); ctx.save(); ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 20; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.strokeRect(-580, -880, 1160, 1760); ctx.restore(); if (gameMode === 'brawlball') { ctx.fillStyle = '#ef4444'; ctx.fillRect(-160, -895, 320, 22); ctx.fillStyle = '#3b82f6'; ctx.fillRect(-160, 873, 320, 22); } }
   pads.forEach(pd => { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pd.x, pd.y, 26, 0, Math.PI * 2); ctx.fill(); });
   tps.forEach(tp => { ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(tp.x, tp.y, 26, 0, Math.PI * 2); ctx.stroke(); });
@@ -845,6 +861,7 @@ function loop(now) {
   particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y - 10, pt.r, 0, Math.PI * 2); ctx.fill(); });
   floatTexts.forEach(ft => { ctx.fillStyle = ft.color; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.txt, ft.x, ft.y); });
   ctx.restore();
+
   const bw = 220, bx = cv.width / 2 - bw / 2, by = cv.height - 56; ctx.fillStyle = 'rgba(10,16,32,0.9)'; ctx.fillRect(bx - 8, by - 8, bw + 16, 52);
   for (let i = 0; i < 3; i++) { const fill = Math.max(0, Math.min(1, myPlayer.ammo - i)); ctx.fillStyle = '#1e293b'; ctx.fillRect(bx + i * 74, by, 70, 9); ctx.fillStyle = '#f97316'; ctx.fillRect(bx + i * 74, by, 70 * fill, 9); }
   ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by + 13, bw, 9); ctx.fillStyle = myPlayer.ult >= 100 ? '#fde047' : '#eab308'; ctx.fillRect(bx, by + 13, bw * (myPlayer.ult / 100), 9);
