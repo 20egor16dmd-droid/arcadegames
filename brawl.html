@@ -43,9 +43,11 @@
   <button class="btn" onclick="location.href='index.html'">← В меню</button>
   <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
   <div class="pill" style="color:#f472b6" id="ui-rubies">💎 0</div>
-  <div class="pill" style="color:#38bdf8" id="ui-cups">🏆 0</div>
+  <div class="pill" style="color:#38bdf8" id="ui-cups">🥉 Бронзовая лига • 🏆 0</div>
+  <button class="btn" style="border-color:#fbbf24;color:#fde047" onclick="openRoadModal()">🏆 Награды<span id="road-dot" style="display:none;margin-left:5px;background:#ef4444;color:#fff;padding:1px 6px;border-radius:999px;font-size:11px">!</span></button>
   <div class="pill" style="color:#f87171;display:none" id="ui-alive">👥 Бойцов: 8</div>
 </div>
+
 <div id="bs-lobby">
   <div class="bs-banner">
     <h2 id="res-title">⚔️ BRAWL ARENA 3D</h2>
@@ -60,6 +62,7 @@
     <button class="btn-play-bs" onclick="startMatch()">ИГРАТЬ</button>
   </div>
 </div>
+
 <div class="modal" id="brawlers-modal" onclick="if(event.target===this)closeBrawlers()">
   <div class="box">
     <div class="box-head">
@@ -69,6 +72,28 @@
     <div class="b-grid" id="brawler-list"></div>
   </div>
 </div>
+
+<div class="modal" id="road-modal" onclick="if(event.target===this)closeRoad()">
+  <div class="box">
+    <div class="box-head">
+      <h2 style="color:#fde047;font-size:20px">🏆 Дорога Славы и Лиги</h2>
+      <button class="btn" onclick="closeRoad()">✕</button>
+    </div>
+    <div id="league-info" style="background:#090d16;border:1px solid #334155;padding:10px;border-radius:12px;margin-bottom:10px;font-weight:800;font-size:13px"></div>
+    <div id="road-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<div class="modal" id="star-modal">
+  <div class="box" style="max-width:380px;text-align:center">
+    <h2 id="star-rarity" style="font-size:22px;font-weight:900;color:#4ade80">⭐ РЕДКИЙ ПРИЗ СТАРР</h2>
+    <p id="star-hint" style="font-size:13px;color:#cbd5e1;margin:6px 0 16px">Кликай по звезде! Осталось кликов: 4</p>
+    <div id="star-btn" onclick="tapStar()" style="font-size:96px;cursor:pointer;transition:transform 0.12s;display:inline-block;filter:drop-shadow(0 0 24px #4ade80)">⭐</div>
+    <div id="star-reward-txt" style="font-size:16px;font-weight:900;color:#fde047;min-height:28px;margin-top:14px"></div>
+    <button class="btn-play-bs" id="star-close-btn" style="display:none;width:100%;margin-top:12px;font-size:16px;padding:12px" onclick="closeStar()">ЗАБРАТЬ!</button>
+  </div>
+</div>
+
 <div id="mob-controls">
   <div id="joy-l"><div id="stick-l"></div></div>
   <button id="btn-ult">⚡ УЛЬТА</button>
@@ -76,15 +101,17 @@
 </div>
 <canvas id="cv"></canvas>
 <script>
-const RUBY_KEY = 'gc_brawl_rubies_v1', UNLOCK_KEY = 'gc_brawl_unlocked_v1', SEL_KEY = 'gc_brawl_sel_v1';
+const RUBY_KEY = 'gc_brawl_rubies_v1', UNLOCK_KEY = 'gc_brawl_unlocked_v1', SEL_KEY = 'gc_brawl_sel_v1', ROAD_KEY = 'gc_brawl_road_v1';
+
 const BRAWLERS = [
   { id: 'sheriff', ico: '🤠', name: 'Шериф', price: 0, hp: 3600, spd: 235, dmg: 820, range: 520, reload: 0.55, color: '#38bdf8', hat: '#92400e', desc: 'Дальний стрелок. Ульта: веер из 7 разрывных пуль' },
-  { id: 'bear', ico: '🐻', name: 'Медведь', price: 25, hp: 5900, spd: 215, dmg: 1200, range: 250, reload: 0.65, color: '#f59e0b', hat: '#78350f', desc: 'Танк ближнего боя. Ульта: ударная волна и +1600 HP' },
-  { id: 'ninja', ico: '🥷', name: 'Ниндзя', price: 50, hp: 3400, spd: 285, dmg: 460, range: 440, reload: 0.48, color: '#a855f7', hat: '#1e1b4b', desc: 'Быстрый убийца, 3 сюрикена. Ульта: рывок с клинками' },
-  { id: 'mage', ico: '🧙', name: 'Маг', price: 80, hp: 3300, spd: 225, dmg: 960, range: 540, reload: 0.72, color: '#ef4444', hat: '#4f46e5', desc: 'Взрывные огненные шары. Ульта: метеоритный удар' },
-  { id: 'bot', ico: '🤖', name: 'Меха-Бот', price: 120, hp: 4600, spd: 220, dmg: 310, range: 490, reload: 0.62, color: '#10b981', hat: '#334155', desc: 'Очередь из 5 плазменных зарядов. Ульта: лазерный залп' },
-  { id: 'eagle', ico: '🦅', name: 'Снайпер', price: 160, hp: 3000, spd: 245, dmg: 1550, range: 680, reload: 0.85, color: '#ec4899', hat: '#fde047', desc: 'Сверхдальний выстрел. Ульта: пробивной супер-снаряд' }
+  { id: 'bear', ico: '🐻', name: 'Медведь', price: 500, hp: 5900, spd: 215, dmg: 1200, range: 250, reload: 0.65, color: '#f59e0b', hat: '#78350f', desc: 'Танк ближнего боя. Ульта: ударная волна и +1600 HP' },
+  { id: 'ninja', ico: '🥷', name: 'Ниндзя', price: 1100, hp: 3400, spd: 285, dmg: 460, range: 440, reload: 0.48, color: '#a855f7', hat: '#1e1b4b', desc: 'Быстрый убийца, 3 сюрикена. Ульта: рывок с клинками' },
+  { id: 'mage', ico: '🧙', name: 'Маг', price: 1900, hp: 3300, spd: 225, dmg: 960, range: 540, reload: 0.72, color: '#ef4444', hat: '#4f46e5', desc: 'Взрывные огненные шары. Ульта: метеоритный удар' },
+  { id: 'bot', ico: '🤖', name: 'Меха-Бот', price: 3000, hp: 4600, spd: 220, dmg: 310, range: 490, reload: 0.62, color: '#10b981', hat: '#334155', desc: 'Очередь из 5 плазменных зарядов. Ульта: лазерный залп' },
+  { id: 'eagle', ico: '🦅', name: 'Снайпер', price: 4500, hp: 3000, spd: 245, dmg: 1550, range: 680, reload: 0.85, color: '#ec4899', hat: '#fde047', desc: 'Сверхдальний выстрел. Ульта: пробивной супер-снаряд' }
 ];
+
 const MODES = [
   { id: 'showdown', title: '💀 СТОЛКНОВЕНИЕ', desc: 'Соло • 8 бойцов • Нажми для смены' },
   { id: 'gemgrab', title: '💎 ЗАХВАТ КРИСТАЛЛОВ', desc: '3 на 3 • Удержи 10 кристаллов 15 сек.' },
@@ -97,9 +124,36 @@ function cycleMode() {
   document.getElementById('mode-desc').textContent = MODES[curModeIdx].desc;
 }
 
+const LEAGUES = [
+  { min: 0,    name: '🥉 Бронзовая лига', color: '#d97706' },
+  { min: 200,  name: '🥈 Серебряная лига', color: '#cbd5e1' },
+  { min: 400,  name: '🥇 Золотая лига', color: '#facc15' },
+  { min: 700,  name: '💠 Алмазная лига', color: '#38bdf8' },
+  { min: 1000, name: '🔮 Мифическая лига', color: '#c084fc' },
+  { min: 1500, name: '🔥 Легендарная лига', color: '#f87171' },
+  { min: 2000, name: '👑 Лига Мастеров', color: '#fde047' }
+];
+
+const TROPHY_ROAD = [
+  { cups: 50,   type: 'rubies', val: 50,  label: '💎 +50 Рубинов' },
+  { cups: 100,  type: 'star',   val: 1,   label: '⭐ Приз Старр' },
+  { cups: 150,  type: 'coins',  val: 150, label: '🪙 +150 Монет' },
+  { cups: 200,  type: 'star',   val: 1,   label: '⭐ Приз Старр (Серебро!)' },
+  { cups: 300,  type: 'rubies', val: 120, label: '💎 +120 Рубинов' },
+  { cups: 400,  type: 'star',   val: 1,   label: '⭐ Приз Старр (Золото!)' },
+  { cups: 500,  type: 'coins',  val: 350, label: '🪙 +350 Монет' },
+  { cups: 750,  type: 'star',   val: 1,   label: '⭐ Приз Старр (Алмаз!)' },
+  { cups: 1000, type: 'rubies', val: 250, label: '💎 +250 Рубинов' },
+  { cups: 1250, type: 'star',   val: 1,   label: '⭐ Приз Старр (Мифик!)' },
+  { cups: 1500, type: 'coins',  val: 600, label: '🪙 +600 Монет' },
+  { cups: 2000, type: 'star',   val: 1,   label: '⭐ Легендарный Приз Старр' }
+];
+
 let rubies = Number(localStorage.getItem(RUBY_KEY) || 0);
 let unlocked = ['sheriff'];
 try { const su = JSON.parse(localStorage.getItem(UNLOCK_KEY)); if (Array.isArray(su) && su.length) unlocked = su; } catch (e) {}
+let claimedRoad = [];
+try { const sr = JSON.parse(localStorage.getItem(ROAD_KEY)); if (Array.isArray(sr)) claimedRoad = sr; } catch (e) {}
 let selectedId = localStorage.getItem(SEL_KEY) || 'sheriff';
 if (!unlocked.includes(selectedId)) selectedId = 'sheriff';
 
@@ -107,10 +161,20 @@ const MAP_R = 1100, cv = document.getElementById('cv'), ctx = cv.getContext('2d'
 function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
 window.addEventListener('resize', resize); resize();
 
+function getBrawlCups() {
+  try { return Number(JSON.parse(localStorage.getItem('gc_records') || '{}').brawl) || 0; } catch (e) { return 0; }
+}
+function getLeague(cups) {
+  let cur = LEAGUES[0];
+  for (let i = 0; i < LEAGUES.length; i++) if (cups >= LEAGUES[i].min) cur = LEAGUES[i];
+  return cur;
+}
+
 function saveProgress() {
   localStorage.setItem(RUBY_KEY, String(rubies));
   localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked));
   localStorage.setItem(SEL_KEY, selectedId);
+  localStorage.setItem(ROAD_KEY, JSON.stringify(claimedRoad));
   const uNick = localStorage.getItem('gc_active_user_v1');
   if (uNick) {
     try {
@@ -136,8 +200,11 @@ function updTopUI() {
   document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
   document.getElementById('ui-rubies').textContent = '💎 ' + rubies;
   document.getElementById('unlocked-cnt').textContent = unlocked.length;
-  let cups = 0; try { cups = Number(JSON.parse(localStorage.getItem('gc_records') || '{}').brawl) || 0; } catch (e) {}
-  document.getElementById('ui-cups').textContent = '🏆 ' + cups;
+  const cups = getBrawlCups(), lg = getLeague(cups);
+  const el = document.getElementById('ui-cups');
+  el.style.color = lg.color; el.textContent = lg.name + ' • 🏆 ' + cups;
+  const hasReady = TROPHY_ROAD.some(r => cups >= r.cups && !claimedRoad.includes(r.cups));
+  document.getElementById('road-dot').style.display = hasReady ? 'inline-block' : 'none';
 }
 updTopUI();
 
@@ -163,7 +230,6 @@ function giveMatchReward(place, kills) {
   }
   updTopUI(); return { coins, totalRubies, dCups };
 }
-
 function openBrawlersModal() {
   const list = document.getElementById('brawler-list'); list.innerHTML = '';
   BRAWLERS.forEach(b => {
@@ -186,6 +252,84 @@ function buyBrawler(id) {
   if (rubies < b.price) { alert('Недостаточно рубинов! Нужно ' + b.price + ' 💎'); return; }
   rubies -= b.price; unlocked.push(id); selectedId = id; saveProgress(); updTopUI(); openBrawlersModal();
 }
+
+function openRoadModal() {
+  const cups = getBrawlCups(), lg = getLeague(cups);
+  document.getElementById('league-info').innerHTML = 'Текущая лига: <span style="color:' + lg.color + '">' + lg.name + '</span> • Кубков: <span style="color:#fde047">🏆 ' + cups + '</span>';
+  const list = document.getElementById('road-list'); list.innerHTML = '';
+  TROPHY_ROAD.forEach(item => {
+    const done = cups >= item.cups, got = claimedRoad.includes(item.cups);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#090d16;border:1px solid ' + (done && !got ? '#fbbf24' : '#1e293b') + ';padding:10px 12px;border-radius:12px';
+    let actHtml = '<span style="font-size:12px;color:#64748b;font-weight:800">🔒 Нужно ' + item.cups + ' 🏆</span>';
+    if (got) actHtml = '<span style="font-size:12px;color:#34d399;font-weight:800">✓ Получено</span>';
+    else if (done) actHtml = '<button class="btn" style="background:#10b981;border:none;color:#fff" onclick="claimRoadReward(' + item.cups + ')">ЗАБРАТЬ</button>';
+    row.innerHTML = '<div><div style="font-weight:900;font-size:14px">' + item.label + '</div><div style="font-size:11px;color:#94a3b8">Отметка: ' + item.cups + ' 🏆</div></div>' + actHtml;
+    list.appendChild(row);
+  });
+  document.getElementById('road-modal').style.display = 'flex';
+}
+function closeRoad() { document.getElementById('road-modal').style.display = 'none'; }
+
+function claimRoadReward(cupsReq) {
+  const item = TROPHY_ROAD.find(x => x.cups === cupsReq);
+  if (!item || claimedRoad.includes(cupsReq) || getBrawlCups() < cupsReq) return;
+  claimedRoad.push(cupsReq); saveProgress();
+  if (item.type === 'rubies') { rubies += item.val; saveProgress(); updTopUI(); openRoadModal(); }
+  else if (item.type === 'coins') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + item.val)); updTopUI(); openRoadModal(); }
+  else if (item.type === 'star') { closeRoad(); openStarDrop(); }
+  updTopUI();
+}
+
+const STAR_TIERS = [
+  { name: '⭐ РЕДКИЙ ПРИЗ СТАРР', color: '#4ade80' },
+  { name: '🌟 СВЕРХРЕДКИЙ ПРИЗ СТАРР', color: '#38bdf8' },
+  { name: '💫 ЭПИЧЕСКИЙ ПРИЗ СТАРР', color: '#c084fc' },
+  { name: '🔥 МИФИЧЕСКИЙ ПРИЗ СТАРР', color: '#f87171' },
+  { name: '👑 ЛЕГЕНДАРНЫЙ ПРИЗ СТАРР', color: '#fde047' }
+];
+let starTaps = 0, starTier = 0, starOpened = false;
+function openStarDrop() {
+  starTaps = 0; starTier = 0; starOpened = false;
+  document.getElementById('star-reward-txt').textContent = '';
+  document.getElementById('star-close-btn').style.display = 'none';
+  updStarVisual(); document.getElementById('star-modal').style.display = 'flex';
+}
+function updStarVisual() {
+  const t = STAR_TIERS[starTier], rEl = document.getElementById('star-rarity'), sEl = document.getElementById('star-btn');
+  rEl.textContent = t.name; rEl.style.color = t.color;
+  sEl.style.filter = 'drop-shadow(0 0 28px ' + t.color + ')';
+  sEl.style.transform = 'scale(' + (1 + starTier * 0.08) + ')';
+  document.getElementById('star-hint').textContent = starOpened ? 'Награда получена!' : ('Кликай по звезде! Осталось кликов: ' + (4 - starTaps));
+}
+function tapStar() {
+  if (starOpened) return;
+  if (starTaps < 4) {
+    starTaps += 1;
+    if (starTier < STAR_TIERS.length - 1 && Math.random() < 0.42) starTier += 1;
+    updStarVisual(); return;
+  }
+  starOpened = true; updStarVisual();
+  const lockedList = BRAWLERS.filter(b => !unlocked.includes(b.id));
+  const brawlerChance = [0, 0, 0.02, 0.06, 0.15][starTier] || 0;
+  let rewardText = '';
+  if (lockedList.length > 0 && Math.random() < brawlerChance) {
+    const won = lockedList[Math.floor(Math.random() * lockedList.length)];
+    unlocked.push(won.id); selectedId = won.id; saveProgress();
+    rewardText = '🎉 НОВЫЙ БОЕЦ: ' + won.ico + ' ' + won.name + '!';
+  } else if (Math.random() < 0.5) {
+    const rWin = [25, 50, 100, 180, 350][starTier];
+    rubies += rWin; saveProgress(); rewardText = '💎 +' + rWin + ' Рубинов!';
+  } else {
+    const cWin = [60, 120, 220, 380, 600][starTier];
+    localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + cWin));
+    rewardText = '🪙 +' + cWin + ' Монет!';
+  }
+  updTopUI();
+  document.getElementById('star-reward-txt').textContent = rewardText;
+  document.getElementById('star-close-btn').style.display = 'block';
+}
+function closeStar() { document.getElementById('star-modal').style.display = 'none'; }
 
 function shadeHex(hex, factor) {
   const c = parseInt(hex.replace('#', ''), 16);
@@ -332,6 +476,135 @@ function endMatch(place) {
   document.getElementById('res-sub').textContent = 'Фрагов: ' + myKills + ' • +' + rew.totalRubies + ' 💎, +' + rew.coins + ' 🪙 и ' + (rew.dCups >= 0 ? '+' : '') + rew.dCups + ' 🏆';
   document.getElementById('bs-lobby').style.display = 'flex';
 }
+
+function startMatch() {
+  gameMode = MODES[curModeIdx].id;
+  document.getElementById('bs-lobby').style.display = 'none';
+  document.getElementById('ui-alive').style.display = 'inline-block';
+  if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') document.getElementById('mob-controls').style.display = 'block';
+
+  entities = []; bullets = []; boxes = []; gems = []; walls = []; bushes = []; effects = [];
+  zoneR = MAP_R; myKills = 0; blueGems = 0; redGems = 0; holdTimer = 0; gemSpawnT = 2; blueGoals = 0; redGoals = 0; ball = null;
+
+  const botNames = ['Леон', 'Кольт', 'Эль Примо', 'Спайк', 'Ворон', 'Шелли', 'Барли'];
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Вы';
+
+  if (gameMode === 'showdown') {
+    for (let i = 0; i < 18; i++) { const a = (Math.PI * 2 * i) / 18 + 0.2, d = 270 + (i % 3) * 260; walls.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, w: 92, h: 92 }); }
+    for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 820; bushes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: 56 }); }
+    for (let i = 0; i < 20; i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 860; boxes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, hp: 2400, maxHp: 2400 }); }
+    for (let i = 0; i < 8; i++) {
+      const ang = (Math.PI * 2 * i) / 8, cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS[i % BRAWLERS.length];
+      const p = { nick: (i === 0) ? myNick : botNames[i - 1], isBot: i !== 0, team: i, cfg, x: Math.cos(ang) * 860, y: Math.sin(ang) * 860, spawnX: 0, spawnY: 0, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, cubes: 0, heldGems: 0, respawnT: 0, facing: ang + Math.PI, walk: 0, aiTimer: 0, aiDir: Math.random() * Math.PI * 2, inBush: false };
+      entities.push(p); if (i === 0) myPlayer = p;
+    }
+    document.getElementById('ui-alive').textContent = '👥 Бойцов: 8';
+  } else {
+    [-260, 260].forEach(wx => { walls.push({ x: wx, y: -180, w: 110, h: 70 }); walls.push({ x: wx, y: 180, w: 110, h: 70 }); });
+    [-340, 340].forEach(bx => { bushes.push({ x: bx, y: 0, r: 75 }); bushes.push({ x: 0, y: bx, r: 65 }); });
+    if (gameMode === 'brawlball') ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null };
+    for (let i = 0; i < 6; i++) {
+      const isBlue = i < 3, sx = ((i % 3) - 1) * 160, sy = isBlue ? 680 : -680;
+      const cfg = (i === 0) ? BRAWLERS.find(b => b.id === selectedId) : BRAWLERS[i % BRAWLERS.length];
+  const ang = getAimAngle(myPlayer);
+  if (e.button === 2) fireSuper(myPlayer, ang); else fireAttack(myPlayer, ang);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+  const jl = document.getElementById('joy-l'), sl = document.getElementById('stick-l');
+  jl.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const r = jl.getBoundingClientRect(), t = e.touches[0];
+    const dx = t.clientX - (r.left + 55), dy = t.clientY - (r.top + 55);
+    const dist = Math.min(35, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+    sl.style.left = (36 + Math.cos(a) * dist) + 'px'; sl.style.top = (36 + Math.sin(a) * dist) + 'px';
+    joyMove.x = (Math.cos(a) * dist) / 35; joyMove.y = (Math.sin(a) * dist) / 35;
+  }, { passive: false });
+  jl.addEventListener('touchend', () => { sl.style.left = '34px'; sl.style.top = '34px'; joyMove.x = 0; joyMove.y = 0; });
+  document.getElementById('btn-atk').addEventListener('touchstart', e => { e.preventDefault(); if (running && myPlayer && myPlayer.hp > 0) fireAttack(myPlayer, autoAim(myPlayer)); }, { passive: false });
+  document.getElementById('btn-ult').addEventListener('touchstart', e => { e.preventDefault(); if (running && myPlayer && myPlayer.hp > 0) fireSuper(myPlayer, autoAim(myPlayer)); }, { passive: false });
+}
+
+function getAimAngle(p) { return Math.atan2(mouse.y - cv.height / 2, mouse.x - cv.width / 2); }
+function isEnemy(a, b) { return a !== b && (gameMode === 'showdown' || a.team !== b.team); }
+
+function autoAim(p) {
+  let best = null, bestD = 99999;
+  entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bestD) { bestD = d; best = o; } } });
+  boxes.forEach(bx => { const d = Math.hypot(bx.x - p.x, bx.y - p.y); if (d < bestD) { bestD = d; best = bx; } });
+  return best ? Math.atan2(best.y - p.y, best.x - p.x) : p.facing;
+}
+
+function spawnBullet(owner, x, y, ang, spd, dmg, range, r, splash, isSuper) {
+  bullets.push({ owner, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, dmg, life: range / spd, r: r || 8, splash: splash || 0, isSuper: !!isSuper, color: owner.cfg.color });
+}
+
+function fireAttack(p, ang) {
+  if (ball && ball.carrier === p) { ball.vx = Math.cos(ang) * 720; ball.vy = Math.sin(ang) * 720; ball.carrier = null; p.facing = ang; return; }
+  if (p.ammo < 1) return;
+  p.ammo -= 1; p.facing = ang;
+  const dmg = Math.round(p.cfg.dmg * (1 + p.cubes * 0.15));
+  if (p.cfg.id === 'sheriff') spawnBullet(p, p.x, p.y, ang, 660, dmg, p.cfg.range, 8, 0, false);
+  else if (p.cfg.id === 'bear') { for (let i = -1; i <= 1; i++) spawnBullet(p, p.x, p.y, ang + i * 0.17, 540, Math.round(dmg * 0.55), p.cfg.range, 11, 0, false); }
+  else if (p.cfg.id === 'ninja') { for (let i = -1; i <= 1; i++) spawnBullet(p, p.x, p.y, ang + i * 0.09, 740, dmg, p.cfg.range, 7, 0, false); }
+  else if (p.cfg.id === 'mage') spawnBullet(p, p.x, p.y, ang, 550, dmg, p.cfg.range, 12, 80, false);
+  else if (p.cfg.id === 'bot') { for (let i = 0; i < 5; i++) setTimeout(() => { if (p.hp > 0) spawnBullet(p, p.x, p.y, ang + (Math.random() - 0.5) * 0.12, 680, dmg, p.cfg.range, 7, 0, false); }, i * 65); }
+  else if (p.cfg.id === 'eagle') spawnBullet(p, p.x, p.y, ang, 860, dmg, p.cfg.range, 9, 0, false);
+}
+
+function fireSuper(p, ang) {
+  if (p.ult < 100) return;
+  p.ult = 0; p.facing = ang;
+  const dmg = Math.round(p.cfg.dmg * (1 + p.cubes * 0.15));
+  if (p.cfg.id === 'sheriff') { for (let i = -3; i <= 3; i++) spawnBullet(p, p.x, p.y, ang + i * 0.11, 720, Math.round(dmg * 0.85), 640, 10, 0, true); }
+  else if (p.cfg.id === 'bear') {
+    p.hp = Math.min(p.maxHp, p.hp + 1600); effects.push({ x: p.x, y: p.y, r: 200, color: '#fbbf24', t: 0.35 });
+    entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && Math.hypot(o.x - p.x, o.y - p.y) < 200) damageEntity(o, Math.round(dmg * 1.4), p); });
+  } else if (p.cfg.id === 'ninja') {
+    p.x += Math.cos(ang) * 190; p.y += Math.sin(ang) * 190;
+    for (let i = 0; i < 8; i++) spawnBullet(p, p.x, p.y, (Math.PI * 2 * i) / 8, 620, Math.round(dmg * 1.15), 270, 8, 0, true);
+  } else if (p.cfg.id === 'mage') {
+    const tx = p.x + Math.cos(ang) * 340, ty = p.y + Math.sin(ang) * 340;
+    effects.push({ x: tx, y: ty, r: 175, color: '#ef4444', t: 0.45 });
+    entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && Math.hypot(o.x - tx, o.y - ty) < 175) damageEntity(o, Math.round(dmg * 1.9), p); });
+  } else if (p.cfg.id === 'bot') { for (let i = -2; i <= 2; i++) spawnBullet(p, p.x, p.y, ang + i * 0.06, 820, Math.round(dmg * 1.4), 660, 11, 0, true); }
+  else if (p.cfg.id === 'eagle') spawnBullet(p, p.x, p.y, ang, 1050, Math.round(dmg * 1.85), 820, 14, 90, true);
+}
+
+function damageEntity(target, dmg, attacker) {
+  if (target.hp <= 0) return;
+  target.hp -= dmg;
+  if (attacker) attacker.ult = Math.min(100, attacker.ult + 22);
+  if (target.hp <= 0) {
+    target.hp = 0;
+    if (attacker === myPlayer) { myKills += 1; rubies += 3; saveProgress(); updTopUI(); }
+    if (gameMode === 'showdown') {
+      const drop = 1 + Math.floor(target.cubes / 2);
+      for (let i = 0; i < drop; i++) gems.push({ x: target.x + (Math.random() - 0.5) * 40, y: target.y + (Math.random() - 0.5) * 40, type: 'cube' });
+      const alive = entities.filter(e => e.hp > 0).length;
+      document.getElementById('ui-alive').textContent = '👥 Бойцов: ' + alive;
+      if (target === myPlayer) endMatch(alive + 1);
+      else if (alive === 1 && myPlayer && myPlayer.hp > 0) endMatch(1);
+    } else {
+      for (let i = 0; i < (target.heldGems || 0); i++) gems.push({ x: target.x + (Math.random() - 0.5) * 45, y: target.y + (Math.random() - 0.5) * 45, type: 'gem' });
+      target.heldGems = 0;
+      if (ball && ball.carrier === target) { ball.carrier = null; ball.vx = 0; ball.vy = 0; }
+      target.respawnT = 3.0;
+    }
+  }
+}
+
+function endMatch(place) {
+  running = false;
+  document.getElementById('ui-alive').style.display = 'none';
+  document.getElementById('mob-controls').style.display = 'none';
+  const rew = giveMatchReward(place, myKills);
+  document.getElementById('res-title').textContent = (place === 1) ? '🏆 ПОБЕДА!' : ('💀 ПОРАЖЕНИЕ (#' + place + ')');
+  document.getElementById('res-sub').textContent = 'Фрагов: ' + myKills + ' • +' + rew.totalRubies + ' 💎, +' + rew.coins + ' 🪙 и ' + (rew.dCups >= 0 ? '+' : '') + rew.dCups + ' 🏆';
+  document.getElementById('bs-lobby').style.display = 'flex';
+}
+
 function startMatch() {
   gameMode = MODES[curModeIdx].id;
   document.getElementById('bs-lobby').style.display = 'none';
@@ -376,7 +649,6 @@ function resolveWalls(ent, r) {
     if (dist < r && dist > 0.001) { ent.x += (dx / dist) * (r - dist); ent.y += (dy / dist) * (r - dist); }
   });
 }
-
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -464,6 +736,7 @@ function loop(now) {
       }
     }
   });
+
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     let hit = b.life <= 0 || walls.some(w => Math.abs(b.x - w.x) < w.w / 2 && Math.abs(b.y - w.y) < w.h / 2);
@@ -517,7 +790,8 @@ function loop(now) {
     if (item.type === 'wall') draw3DBox(ctx, item.obj.x, item.obj.y, item.obj.w, item.obj.h, 36, '#64748b');
     else if (item.type === 'box') {
       draw3DBox(ctx, item.obj.x, item.obj.y, 46, 46, 26, '#10b981');
-      ctx.fillStyle = '#fff'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(item.obj.hp, item.obj.x, item.obj.y - 42);
+      ctx.fillStyle = '#fff'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(item.obj.hp, item.obj.x, item.obj.y - 42);
     } else if (item.type === 'gem') draw3DBox(ctx, item.obj.x, item.obj.y + Math.sin(now * 0.006) * 4, 18, 18, 12, (item.obj.type === 'gem') ? '#d946ef' : '#4ade80');
     else if (item.type === 'brawler') {
       const p = item.obj;
@@ -543,10 +817,13 @@ function loop(now) {
     ctx.fillStyle = '#f97316'; ctx.fillRect(bx + i * 74, by, 70 * fill, 10);
   }
   ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by + 16, bw, 10);
-  ctx.fillStyle = myPlayer.ult >= 100 ? '#fde047' : '#eab308'; ctx.fillRect(bx, by + 16, bw * (myPlayer.ult / 100), 10);
+  ctx.fillStyle = myPlayer.ult >= 100 ? '#fde047' : '#eab308';
+  ctx.fillRect(bx, by + 16, bw * (myPlayer.ult / 100), 10);
+
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
