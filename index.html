@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Игровой Центр — 12 в 1</title>
+<title>Игровой Центр — 13 в 1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body {
@@ -210,7 +210,7 @@
     <div class="bar">
       <div class="brand-wrap">
         <div class="brand">🎮 ИГРОВОЙ ЦЕНТР</div>
-        <div class="online-tag"><span class="pulse"></span>12 ИГР</div>
+        <div class="online-tag"><span class="pulse"></span>13 ИГР</div>
         <div class="acc-tag" id="ui-acc-count">👥 Аккаунтов: 0</div>
         <div class="live-tag" id="ui-live-count"><span class="live-dot"></span>Онлайн: 1</div>
       </div>
@@ -241,10 +241,20 @@
     </div>
   </div>
   <div class="sec-head">
-    <div class="sec-title">🔥 Онлайн и Рейтинговые режимы</div>
+    <div class="sec-title">🔥 Экшен, Онлайн и Рейтинговые режимы</div>
     <div class="sec-line"></div>
   </div>
   <div class="grid">
+    <div class="card" style="--accent:#f59e0b;--glow:rgba(245,158,11,0.25)" onclick="goGame('brawl.html')">
+      <span class="badge">SHOWDOWN</span>
+      <div>
+        <div class="ico">⚔️</div>
+        <h3>Brawl Arena</h3>
+        <p>4 бойца, суператаки, ящики силы и королевская битва</p>
+      </div>
+      <div class="rec">🏆 <span id="r-brawl">0</span></div>
+    </div>
+
     <div class="card" style="--accent:#c084fc;--glow:rgba(192,132,252,0.22)" onclick="goGame('chess.html')">
       <span class="badge">ELO РЕЙТИНГ</span>
       <div>
