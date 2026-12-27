@@ -25,7 +25,7 @@
   .chat-in:focus { border-color: #fde047; }
   .modal { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.85); z-index: 40; display: none; align-items: center; justify-content: center; padding: 14px; }
   .box { background: #0f172a; border: 2px solid #fde047; border-radius: 20px; padding: 18px; width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; }
-  .inv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+  .inv-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 12px; }
   .inv-item { background: #060913; border: 2px solid #334155; border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .inv-item.sel { border-color: #fde047; background: #1e293b; }
 </style>
@@ -53,13 +53,13 @@
 <div class="modal" id="inv-modal" onclick="if(event.target===this)toggleInv()">
   <div class="box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <h2 style="color:#fde047;font-size:18px">🎒 Большой инвентарь (24 слота)</h2>
+      <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь (верхний ряд 1–8 = главные слоты)</h2>
       <div style="display:flex;gap:6px">
-        <button class="btn" style="border-color:#f87171;color:#fca5a5" onclick="dropSelectedItem()">🗑️ Выбросить выбранное (Q)</button>
+        <button class="btn" style="border-color:#f87171;color:#fca5a5" onclick="dropSelectedItem()">🗑️ Выбросить (Q)</button>
         <button class="btn" onclick="toggleInv()">✕</button>
       </div>
     </div>
-    <p style="font-size:12px;color:#94a3b8;margin-top:4px">Кликни по предмету, чтобы взять в руку • Q — выбросить предмет на землю • 1–8 — слоты хотбара</p>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px">Перетащи мышкой в слот 1–8, наведи и нажми цифру 1–8 или просто кликни по предмету</p>
     <div class="inv-grid" id="inv-grid"></div>
   </div>
 </div>
@@ -125,7 +125,7 @@ let inventory = new Array(
   { id: 'sword', count: 1 }
 );
 try { const si = JSON.parse(localStorage.getItem(INV_KEY)); if (Array.isArray(si) && si.length) inventory = si; } catch (e) {}
-let selSlot = 0, invOpen = false;
+let selSlot = 0, invOpen = false, dragIdx = null, hoverIdx = null;
 const remotePlayers = {};
 
 const myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 899));
@@ -158,16 +158,12 @@ function dropSelectedItem() {
   if (!item || !ITEMS[item.id]) return;
   const cfg = ITEMS[item.id];
   item.count -= 1;
-  if (item.count <= 0) inventory.splice(selSlot, 1);
+  if (item.count <= 0) inventory[selSlot] = null;
+  while (inventory.length > 0 && !inventory.at(inventory.length - 1)) inventory.pop();
   drops.push({
-    x: player.x + 16 + player.facing * 36,
-    y: player.y + 10,
-    vx: player.facing * 230,
-    vy: -240,
-    pickupDelay: 1.1,
-    id: cfg.id,
-    cnt: 1,
-    label: cfg.ico + ' ' + cfg.name
+    x: player.x + 16 + player.facing * 36, y: player.y + 10,
+    vx: player.facing * 230, vy: -240, pickupDelay: 1.1,
+    id: cfg.id, cnt: 1, label: cfg.ico + ' ' + cfg.name
   });
   playSfx('jump');
   addFloat(player.x + 16, player.y - 16, 'Выброшено: ' + cfg.ico, '#cbd5e1');
@@ -183,10 +179,26 @@ function saveInv() {
 }
 
 function addItem(id, cnt) {
-  const ex = inventory.find(x => x.id === id);
+  const ex = inventory.find(x => x && x.id === id);
   if (ex) ex.count += cnt;
-  else if (inventory.length < 24) inventory.push({ id, count: cnt });
-  else { addFloat(player.x, player.y - 24, 'Рюкзак полон (24/24)!', '#f87171'); return; }
+  else {
+    const emptyIdx = inventory.findIndex(x => !x);
+    if (emptyIdx !== -1) inventory[emptyIdx] = { id, count: cnt };
+    else if (inventory.length < 24) inventory.push({ id, count: cnt });
+    else { addFloat(player.x, player.y - 24, 'Рюкзак полон (24/24)!', '#f87171'); return; }
+  }
+  saveInv();
+}
+
+function swapInvSlots(from, to) {
+  if (from === null || to === null || from === to || !inventory[from]) return;
+  while (inventory.length <= to) inventory.push(null);
+  const tmp = inventory[to];
+  inventory[to] = inventory[from];
+  inventory[from] = tmp;
+  while (inventory.length > 0 && !inventory.at(inventory.length - 1)) inventory.pop();
+  if (to < 8) selSlot = to;
+  playSfx('jump');
   saveInv();
 }
 
@@ -215,20 +227,35 @@ function renderInvGrid() {
   const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
   for (let idx = 0; idx < 24; idx++) {
     const it = inventory.at(idx), cfg = it ? ITEMS[it.id] : null;
+    const isHotbar = idx < 8;
     const card = document.createElement('div');
     card.className = 'inv-item' + (selSlot === idx ? ' sel' : '');
+    card.style.position = 'relative';
+    if (isHotbar) card.style.borderColor = selSlot === idx ? '#fde047' : 'rgba(250, 204, 21, 0.45)';
+    card.onmouseenter = () => { hoverIdx = idx; };
+    card.onmouseleave = () => { if (hoverIdx === idx) hoverIdx = null; };
+    card.ondragover = e => e.preventDefault();
+    card.ondrop = e => { e.preventDefault(); swapInvSlots(dragIdx, idx); dragIdx = null; };
+    if (isHotbar) {
+      const num = document.createElement('span');
+      num.textContent = String(idx + 1);
+      num.style.cssText = 'position:absolute;top:3px;left:6px;font-size:10px;font-weight:900;color:#fde047';
+      card.appendChild(num);
+    }
     if (cfg) {
+      card.draggable = true;
+      card.ondragstart = () => { dragIdx = idx; };
       card.onclick = () => {
-        if (idx >= 8) { const tmp = inventory[0]; inventory[0] = it; inventory[idx] = tmp; selSlot = 0; }
-        else selSlot = idx;
-        saveInv();
+        if (!isHotbar) {
+          const freeHot = [0, 1, 2, 3, 4, 5, 6, 7].find(s => !inventory[s]);
+          swapInvSlots(idx, freeHot !== undefined ? freeHot : selSlot);
+        } else { selSlot = idx; saveInv(); }
       };
-      const ic = document.createElement('div'); ic.style.fontSize = '26px'; ic.textContent = cfg.ico;
-      const nm = document.createElement('div'); nm.style.cssText = 'font-size:10px;font-weight:800;margin-top:3px'; nm.textContent = cfg.name + ' x' + it.count;
+      const ic = document.createElement('div'); ic.style.fontSize = '24px'; ic.textContent = cfg.ico;
+      const nm = document.createElement('div'); nm.style.cssText = 'font-size:9px;font-weight:800;margin-top:3px'; nm.textContent = cfg.name + ' x' + it.count;
       card.appendChild(ic); card.appendChild(nm);
     } else {
-      card.style.opacity = '0.35';
-      card.textContent = idx < 8 ? String(idx + 1) : '';
+      card.style.opacity = isHotbar ? '0.6' : '0.3';
     }
     grid.appendChild(card);
   }
@@ -436,7 +463,10 @@ window.addEventListener('keydown', e => {
   }
   if (e.code.startsWith('Digit')) {
     const idx = Number(e.code.replace('Digit', '')) - 1;
-    if (idx >= 0 && idx < 8) { selSlot = idx; renderHotbar(); }
+    if (idx >= 0 && idx < 8) {
+      if (invOpen && hoverIdx !== null) swapInvSlots(hoverIdx, idx);
+      else { selSlot = idx; renderHotbar(); }
+    }
   }
   if (e.code === 'KeyF') actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, false);
   if (e.code === 'KeyR') actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, true);
@@ -511,19 +541,25 @@ function actAt(wx, wy, isBreak) {
   if (cfg && cfg.type === 'buff') {
     if (cfg.id === 'star') { player.starT = 10.0; addFloat(player.x, player.y - 20, '⭐ РЕЖИМ ЗВЕЗДЫ!', '#fde047'); }
     else { player.featherT = 15.0; player.jumpsLeft = 2; addFloat(player.x, player.y - 20, '🪶 ДВОЙНОЙ ПРЫЖОК!', '#38bdf8'); }
-    hand.count -= 1; if (hand.count <= 0) inventory.splice(selSlot, 1);
+    hand.count -= 1;
+    if (hand.count <= 0) inventory[selSlot] = null;
+    while (inventory.length > 0 && !inventory.at(inventory.length - 1)) inventory.pop();
     playSfx('lucky'); saveInv(); return;
   }
 
   if (cfg && cfg.type === 'block' && r >= 0 && r < ROWS - 1 && c >= 0 && c < COLS && !map[r][c]) {
     if (cfg.id === 'tnt') {
-      hand.count -= 1; if (hand.count <= 0) inventory.splice(selSlot, 1);
+      hand.count -= 1;
+      if (hand.count <= 0) inventory[selSlot] = null;
+      while (inventory.length > 0 && !inventory.at(inventory.length - 1)) inventory.pop();
       saveInv(); explodeAt(r, c); return;
     }
     const overlap = player.x < (c + 1) * TILE && player.x + player.w > c * TILE && player.y < (r + 1) * TILE && player.y + player.h > r * TILE;
     if (!overlap) {
       map[r][c] = cfg.id;
-      hand.count -= 1; if (hand.count <= 0) inventory.splice(selSlot, 1);
+      hand.count -= 1;
+      if (hand.count <= 0) inventory[selSlot] = null;
+      while (inventory.length > 0 && !inventory.at(inventory.length - 1)) inventory.pop();
       playSfx('break'); saveInv();
     }
   }
@@ -595,7 +631,7 @@ function loop(now) {
   mobs.forEach(m => {
     if (m.hp <= 0) return;
     m.x += m.vx * dt;
-       if (m.kind === 'bat') m.y += Math.sin(now * 0.005 + m.x * 0.02) * 55 * dt;
+    if (m.kind === 'bat') m.y += Math.sin(now * 0.005 + m.x * 0.02) * 55 * dt;
     const sc = Math.floor((m.x + (m.vx > 0 ? 18 : -18)) / TILE), sr = Math.floor(m.y / TILE);
     if (isSolid(sr, sc) || (m.kind !== 'bat' && !isSolid(sr + 1, sc))) m.vx *= -1;
     if (Math.hypot((player.x + 16) - m.x, (player.y + 21) - m.y) < 34) {
@@ -660,4 +696,3 @@ syncCloud(); syncLive(); setInterval(syncLive, 1500);
 </script>
 </body>
 </html>
-
