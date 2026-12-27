@@ -175,7 +175,7 @@ let selSlot = 0, invOpen = false, dragIdx = null, hoverIdx = null, devUnlocked =
 const remotePlayers = {};
 
 const myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 899));
-let myChatMsg = '', myChatUntil = 0, lastChatId = 0, lastHitId = 0, lastGiftId = 0, liveBusy = false;
+let myChatMsg = '', myChatUntil = 0, lastChatId = 0, lastHitId = 0, lastGiftId = 0, liveBusy = false, netSeq = 0, lastWorldCheck = 0, myLastFire = null;
 
 function sendChat() {
   const inp = document.getElementById('chat-in');
@@ -461,9 +461,13 @@ async function syncLive() {
   liveBusy = true;
   const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
+  netSeq += 1;
   const mePayload = {
-    nick: myNick, x: Math.round(player.x), y: Math.round(player.y),
-    facing: player.facing, colorIdx, handIco,
+    nick: myNick,
+    x: Math.round(player.x), y: Math.round(player.y),
+    vx: Math.round(player.vx), vy: Math.round(player.vy),
+    seq: netSeq, facing: player.facing, colorIdx, handIco,
+    fire: myLastFire,
     chat: Date.now() < myChatUntil ? myChatMsg : '', chatUntil: myChatUntil, chatId: lastChatId,
     t: Date.now()
   };
@@ -479,8 +483,12 @@ async function syncLive() {
           if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
           seen.add(p.nick);
           const prev = remotePlayers[p.nick];
+          if (prev && p.seq && prev.seq && p.seq < prev.seq) return;
           if (!prev) pushChatLine('', '🟢 ' + p.nick + ' зашёл на сервер', '#4ade80');
           if (p.chat && p.chatUntil > now && (!prev || prev.chatId !== p.chatId)) pushChatLine(p.nick, p.chat);
+          if (p.fire && p.fire.id && (!prev || !prev.fire || prev.fire.id !== p.fire.id)) {
+            fireballs.push({ x: p.fire.x, y: p.fire.y, vx: p.fire.vx, vy: p.fire.vy, life: 1.6, remote: true });
+          }
           const nx = Number(p.x) || 0, ny = Number(p.y) || 0;
           if (prev) { p.x = prev.x; p.y = prev.y; p.tx = nx; p.ty = ny; }
           else { p.tx = nx; p.ty = ny; }
@@ -491,7 +499,7 @@ async function syncLive() {
       Object.keys(remotePlayers).forEach(k => {
         if (!seen.has(k)) {
           remotePlayers[k].missCount = (remotePlayers[k].missCount || 0) + 1;
-          if (remotePlayers[k].missCount >= 15) {
+          if (remotePlayers[k].missCount >= 12) {
             pushChatLine('', '🔴 ' + k + ' вышел с сервера', '#f87171');
             delete remotePlayers[k];
           }
@@ -500,60 +508,66 @@ async function syncLive() {
       document.getElementById('ui-online').textContent = '👥 Игроков: ' + (Object.keys(remotePlayers).length + 1);
     }
 
-    const wRes = await fetch(SB_URL + '?player_id=eq.mario_world_blocks&select=save_data', { headers });
-    if (wRes.ok) {
-      const wRows = await wRes.json(), wFirst = Array.isArray(wRows) ? wRows.at(0) : null;
-      if (wFirst && wFirst.save_data && wFirst.save_data !== lastWorldSig) {
-        lastWorldSig = wFirst.save_data;
-        const parsed = JSON.parse(wFirst.save_data);
-        if (parsed._resetAt && parsed._resetAt !== worldEdits._resetAt) {
-          Object.keys(worldEdits).forEach(k => delete worldEdits[k]);
-          worldEdits._resetAt = parsed._resetAt;
-          buildBaseMap();
-          pushChatLine('', '🔄 Карта мира была сброшена!', '#38bdf8');
-        }
-        Object.keys(parsed).forEach(k => {
-          if (k === '_resetAt') return;
-          const ed = parsed[k];
-          if (ed && (!worldEdits[k] || ed.t > worldEdits[k].t)) {
-            worldEdits[k] = ed;
-            if (ed.r >= 0 && ed.r < ROWS && ed.c >= 0 && ed.c < COLS) map[ed.r][ed.c] = ed.blk;
+    if (Date.now() - lastWorldCheck > 400) {
+      lastWorldCheck = Date.now();
+      const [wRes, hRes, gRes] = await Promise.all([
+        fetch(SB_URL + '?player_id=eq.mario_world_blocks&select=save_data', { headers }),
+        fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick) + '&select=save_data', { headers }),
+        fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick) + '&select=save_data', { headers })
+      ]);
+
+      if (wRes.ok) {
+        const wRows = await wRes.json(), wFirst = Array.isArray(wRows) ? wRows.at(0) : null;
+        if (wFirst && wFirst.save_data && wFirst.save_data !== lastWorldSig) {
+          lastWorldSig = wFirst.save_data;
+          const parsed = JSON.parse(wFirst.save_data);
+          if (parsed._resetAt && parsed._resetAt !== worldEdits._resetAt) {
+            Object.keys(worldEdits).forEach(k => delete worldEdits[k]);
+            worldEdits._resetAt = parsed._resetAt;
+            buildBaseMap();
+            pushChatLine('', '🔄 Карта мира была сброшена!', '#38bdf8');
           }
-        });
-      }
-    }
-
-    const hRes = await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick) + '&select=save_data', { headers });
-    if (hRes.ok) {
-      const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
-      if (hFirst && hFirst.save_data) {
-        const hit = JSON.parse(hFirst.save_data);
-        if (hit && hit.id && hit.id !== lastHitId) {
-          lastHitId = hit.id;
-          await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
-          player.vy = -380; player.vx = (hit.dir || 1) * 320;
-          player.hp = Math.max(1, player.hp - (hit.dmg || 1));
-          document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp);
-          addFloat(player.x, player.y - 24, '-' + hit.dmg + ' ❤️ от ' + hit.from, '#f87171');
-          playSfx('sword');
+          Object.keys(parsed).forEach(k => {
+            if (k === '_resetAt') return;
+            const ed = parsed[k];
+            if (ed && (!worldEdits[k] || ed.t > worldEdits[k].t)) {
+              worldEdits[k] = ed;
+              if (ed.r >= 0 && ed.r < ROWS && ed.c >= 0 && ed.c < COLS) map[ed.r][ed.c] = ed.blk;
+            }
+          });
         }
       }
-    }
 
-    const gRes = await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick) + '&select=save_data', { headers });
-    if (gRes.ok) {
-      const gRows = await gRes.json(), gFirst = Array.isArray(gRows) ? gRows.at(0) : null;
-      if (gFirst && gFirst.save_data) {
-        const gift = JSON.parse(gFirst.save_data);
-        if (gift && gift.id && gift.id !== lastGiftId) {
-          lastGiftId = gift.id;
-          await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
-          if (gift.itemId === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + Number(gift.cnt || 1))); saveInv(); }
-          else if (ITEMS[gift.itemId]) addItem(gift.itemId, Number(gift.cnt || 1));
-          const lbl = gift.itemId === 'coin' ? ('🪙 +' + gift.cnt) : (ITEMS[gift.itemId].ico + ' x' + gift.cnt);
-          addFloat(player.x, player.y - 30, '🎁 ' + gift.from + ' выдал: ' + lbl, '#34d399');
-          pushChatLine('', '🎁 Получено от ' + gift.from + ': ' + lbl, '#34d399');
-          playSfx('lucky');
+      if (hRes.ok) {
+        const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
+        if (hFirst && hFirst.save_data) {
+          const hit = JSON.parse(hFirst.save_data);
+          if (hit && hit.id && hit.id !== lastHitId) {
+            lastHitId = hit.id;
+            await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
+            player.vy = -380; player.vx = (hit.dir || 1) * 320;
+            player.hp = Math.max(1, player.hp - (hit.dmg || 1));
+            document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp);
+            addFloat(player.x, player.y - 24, '-' + hit.dmg + ' ❤️ от ' + hit.from, '#f87171');
+            playSfx('sword');
+          }
+        }
+      }
+
+      if (gRes.ok) {
+        const gRows = await gRes.json(), gFirst = Array.isArray(gRows) ? gRows.at(0) : null;
+        if (gFirst && gFirst.save_data) {
+          const gift = JSON.parse(gFirst.save_data);
+          if (gift && gift.id && gift.id !== lastGiftId) {
+            lastGiftId = gift.id;
+            await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
+            if (gift.itemId === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + Number(gift.cnt || 1))); saveInv(); }
+            else if (ITEMS[gift.itemId]) addItem(gift.itemId, Number(gift.cnt || 1));
+            const lbl = gift.itemId === 'coin' ? ('🪙 +' + gift.cnt) : (ITEMS[gift.itemId].ico + ' x' + gift.cnt);
+            addFloat(player.x, player.y - 30, '🎁 ' + gift.from + ' выдал: ' + lbl, '#34d399');
+            pushChatLine('', '🎁 Получено от ' + gift.from + ': ' + lbl, '#34d399');
+            playSfx('lucky');
+          }
         }
       }
     }
@@ -749,7 +763,9 @@ function actAt(wx, wy, isBreak) {
   player.swingT = 0.2;
 
   if (!isBreak && cfg && cfg.type === 'fire') {
-    fireballs.push({ x: player.x + 16, y: player.y + 20, vx: player.facing * 560, vy: 80, life: 1.6 });
+    const fb = { id: Date.now() + Math.random(), x: Math.round(player.x + 16), y: Math.round(player.y + 20), vx: player.facing * 560, vy: 80 };
+    fireballs.push({ x: fb.x, y: fb.y, vx: fb.vx, vy: fb.vy, life: 1.6 });
+    myLastFire = fb;
     playSfx('jump');
     return;
   }
@@ -866,8 +882,10 @@ function loop(now) {
     fb.x += fb.vx * dt; fb.vy += 900 * dt; fb.y += fb.vy * dt; fb.life -= dt;
     const fr = Math.floor(fb.y / TILE), fc = Math.floor(fb.x / TILE);
     if (isSolid(fr, fc)) { fb.y = fr * TILE - 6; fb.vy = -340; }
-    mobs.forEach(m => { if (m.hp > 0 && Math.hypot(m.x - fb.x, m.y - fb.y) < 32) { m.hp -= 2; fb.life = 0; addFloat(m.x, m.y - 16, '-2 🔥', '#f97316'); } });
-    Object.values(remotePlayers).forEach(rp => { if (Math.hypot((rp.x + 16) - fb.x, (rp.y + 21) - fb.y) < 34) { fb.life = 0; addFloat(rp.x + 16, rp.y - 16, '-2 🔥 PvP!', '#f97316'); sendPvpHit(rp.nick, 2, Math.sign(fb.vx)); } });
+    if (!fb.remote) {
+      mobs.forEach(m => { if (m.hp > 0 && Math.hypot(m.x - fb.x, m.y - fb.y) < 32) { m.hp -= 2; fb.life = 0; addFloat(m.x, m.y - 16, '-2 🔥', '#f97316'); } });
+      Object.values(remotePlayers).forEach(rp => { if (Math.hypot((rp.x + 16) - fb.x, (rp.y + 21) - fb.y) < 34) { fb.life = 0; addFloat(rp.x + 16, rp.y - 16, '-2 🔥 PvP!', '#f97316'); sendPvpHit(rp.nick, 2, Math.sign(fb.vx)); } });
+    }
     if (fb.life <= 0) fireballs.splice(i, 1);
   }
 
@@ -927,7 +945,12 @@ function loop(now) {
     ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ico, d.x, d.y + 8);
   });
 
-  fireballs.forEach(fb => { ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(fb.x, fb.y, 8, 0, Math.PI * 2); ctx.fill(); });
+  fireballs.forEach(fb => {
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(fb.x, fb.y, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(fb.x, fb.y, 4, 0, Math.PI * 2); ctx.fill();
+  });
 
   mobs.forEach(m => {
     if (m.hp <= 0) return;
@@ -937,8 +960,14 @@ function loop(now) {
 
   Object.values(remotePlayers).forEach(rp => {
     if (typeof rp.tx === 'number') {
-      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 22);
-      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 22);
+      rp.tx += (Number(rp.vx) || 0) * dt * 0.65;
+      rp.ty += (Number(rp.vy) || 0) * dt * 0.45;
+      const dist = Math.hypot(rp.tx - rp.x, rp.ty - rp.y);
+      if (dist > 260) { rp.x = rp.tx; rp.y = rp.ty; }
+      else {
+        rp.x += (rp.tx - rp.x) * Math.min(1, dt * 16);
+        rp.y += (rp.ty - rp.y) * Math.min(1, dt * 16);
+      }
     }
     const rCol = MARIO_COLORS.at((rp.colorIdx || 0) % MARIO_COLORS.length);
     const rChat = (rp.chat && rp.chatUntil > Date.now()) ? rp.chat : '';
@@ -955,7 +984,7 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 pushChatLine('', '🟢 ' + myNick + ' (Вы) зашли на сервер', '#4ade80');
-syncCloud(false); syncLive(); setInterval(syncLive, 1);
+syncCloud(false); syncLive(); setInterval(syncLive, 60);
 </script>
 </body>
 </html>
