@@ -3,8 +3,10 @@ const GAMES = [
   { id: 'flappy', i: '🐦', t: 'Прыгун' }, { id: 'g2048', i: '🔢', t: '2048' },
   { id: 'space', i: '👾', t: 'Космос' }, { id: 'mines', i: '💣', t: 'Сапёр' },
   { id: 'tetris', i: '🧩', t: 'Тетрис' }, { id: 'pong', i: '🏓', t: 'Пинг-Понг' },
-  { id: 'catcher', i: '🍎', t: 'Ловец' }, { id: 'cookie', i: '🍪', t: 'Печенька' }
+  { id: 'catcher', i: '🍎', t: 'Ловец' }, { id: 'world3d', i: '🌐', t: '3D Мир' },
+  { id: 'chess_elo', i: '♟️', t: 'Шахматы (Elo)' }
 ];
+
 const SKINS = [
   { id: 'default', n: 'Классика', p: 0, c: '#10b981' },
   { id: 'crimson', n: 'Алый Рубин', p: 100, c: '#f43f5e' },
@@ -12,6 +14,7 @@ const SKINS = [
   { id: 'cyber', n: 'Кибер-Пурпур', p: 500, c: '#a855f7' },
   { id: 'cyan', n: 'Ледяной Неон', p: 800, c: '#06b6d4' }
 ];
+
 const DAILY_POOL = [
   { id: 'd2', i: '🐍', t: 'Свежий улов', d: '80 очков в Змейке', g: 'snake', goal: 80, r: 25 },
   { id: 'd3', i: '🧱', t: 'Ломатель стен', d: '120 очков в Арканоиде', g: 'arkanoid', goal: 120, r: 25 },
@@ -23,6 +26,7 @@ const DAILY_POOL = [
   { id: 'd9', i: '🏓', t: 'Быстрый сет', d: '70 очков в Пинг-Понге', g: 'pong', goal: 70, r: 45 },
   { id: 'd10', i: '🍎', t: 'Звёздный дождь', d: '150 очков в Ловце', g: 'catcher', goal: 150, r: 50 }
 ];
+
 const WEEKLY_POOL = [
   { id: 'w2', i: '🐍', t: 'Гигантский питон', d: '220 очков в Змейке', g: 'snake', goal: 220, r: 65 },
   { id: 'w3', i: '🧱', t: 'Полная зачистка', d: '350 очков в Арканоиде', g: 'arkanoid', goal: 350, r: 70 },
@@ -33,6 +37,7 @@ const WEEKLY_POOL = [
   { id: 'w8', i: '🧩', t: 'Мастер тетриса', d: '600 очков в Тетрисе', g: 'tetris', goal: 600, r: 80 },
   { id: 'w9', i: '🍎', t: 'Охотник за звёздами', d: '300 очков в Ловце', g: 'catcher', goal: 300, r: 65 }
 ];
+
 const MONTHLY_POOL = [
   { id: 'm2', i: '🐍', t: 'Повелитель змей', d: '450 очков в Змейке', g: 'snake', goal: 450, r: 150 },
   { id: 'm3', i: '🔢', t: 'Абсолютный разум', d: '5000 очков в 2048', g: 'g2048', goal: 5000, r: 180 },
@@ -41,6 +46,7 @@ const MONTHLY_POOL = [
   { id: 'm6', i: '🧩', t: 'Архитектор месяца', d: '1200 очков в Тетрисе', g: 'tetris', goal: 1200, r: 200 },
   { id: 'm7', i: '🍎', t: 'Ловец комет', d: '500 очков в Ловце', g: 'catcher', goal: 500, r: 165 }
 ];
+
 const UKEY = 'gc_users_v1', SKEY = 'gc_active_user_v1';
 let user = localStorage.getItem(SKEY) || null, qTimer = null;
 const getU = () => { try { return JSON.parse(localStorage.getItem(UKEY)) || {}; } catch { return {}; } };
@@ -67,6 +73,7 @@ function isUserBanned(nick) {
     left: (u.banUntil && u.banUntil > 0) ? fmtBanLeft(u.banUntil - Date.now()) : 'Навсегда'
   };
 }
+
 function fmtLeft(tab) {
   const now = new Date();
   let end;
@@ -104,29 +111,26 @@ function getActiveQuests() {
 
 function syncFromGames() {
   const liveRec = JSON.parse(localStorage.getItem('gc_records') || '{}');
+  if (liveRec.cookie) {
+    delete liveRec.cookie;
+    localStorage.setItem('gc_records', JSON.stringify(liveRec));
+  }
   const liveCoins = Number(localStorage.getItem('gc_coins') || 0);
   const liveHints = Number(localStorage.getItem('gc_hints') || 0);
-
-  // Синхронизируем количество перерождений из Печеньки
-  try {
-    const ck = JSON.parse(localStorage.getItem('gc_cookie_save_v1') || '{}');
-    const rebirths = Math.max(0, (Number(ck.prestige) || 1) - 1);
-    if (rebirths > 0) {
-      liveRec.cookie = Math.max(Number(liveRec.cookie) || 0, rebirths);
-      localStorage.setItem('gc_records', JSON.stringify(liveRec));
-    }
-  } catch (e) {}
 
   if (user && getU()[user]) {
     const all = getU();
     all[user].coins = Math.max(Number(all[user].coins) || 0, liveCoins);
     all[user].hints = liveHints;
     all[user].records = all[user].records || {};
-    for (const k in liveRec) all[user].records[k] = Math.max(Number(all[user].records[k]) || 0, Number(liveRec[k]) || 0);
+    if (all[user].records.cookie) delete all[user].records.cookie;
+    for (const k in liveRec) {
+      if (k === 'cookie') continue;
+      all[user].records[k] = Math.max(Number(all[user].records[k]) || 0, Number(liveRec[k]) || 0);
+    }
     setU(all);
   }
 }
-
 function applyUser(nick) {
   if (nick) {
     const banInfo = isUserBanned(nick);
@@ -140,16 +144,23 @@ function applyUser(nick) {
   const st = document.getElementById('auth-status'), co = document.getElementById('coin-status'), out = document.getElementById('logout-btn'), op = document.getElementById('open-auth-btn');
   if (nick && all[nick]) {
     const u = all[nick], recs = u.records || {}, coins = Number(u.coins) || 0, hints = Number(u.hints) || 0;
+    if (recs.cookie) { delete recs.cookie; setU(all); }
     const skin = SKINS.find(s => s.id === (u.eq || 'default')) || SKINS[0];
     localStorage.setItem('gc_records', JSON.stringify(recs)); localStorage.setItem('gc_coins', String(coins));
     localStorage.setItem('gc_hints', String(hints)); localStorage.setItem('gc_skin', skin.c);
     st.textContent = '👤 ' + nick; co.textContent = '🪙 Монеты: ' + coins; out.style.display = 'inline-block'; op.textContent = 'Сменить';
-    GAMES.forEach(g => { const elR = document.getElementById('r-' + g.id); if (elR) elR.textContent = recs[g.id] || 0; });
+    GAMES.forEach(g => {
+      const elR = document.getElementById('r-' + g.id);
+      if (elR) elR.textContent = (g.id === 'chess_elo') ? (recs[g.id] || 1000) : (recs[g.id] || 0);
+    });
   } else {
     const recs = JSON.parse(localStorage.getItem('gc_records') || '{}'), coins = Number(localStorage.getItem('gc_coins') || 0);
     st.textContent = 'Гость'; co.textContent = '🪙 Монеты: ' + coins; out.style.display = 'none'; op.textContent = 'Войти / Регистрация';
     localStorage.setItem('gc_skin', '#10b981');
-    GAMES.forEach(g => { const elR = document.getElementById('r-' + g.id); if (elR) elR.textContent = recs[g.id] || 0; });
+    GAMES.forEach(g => {
+      const elR = document.getElementById('r-' + g.id);
+      if (elR) elR.textContent = (g.id === 'chess_elo') ? (recs[g.id] || 1000) : (recs[g.id] || 0);
+    });
   }
   updDot();
 }
@@ -161,6 +172,7 @@ function goGame(url) {
   }
   location.href = url;
 }
+
 function modal(title) {
   const bg = document.getElementById('m-bg'), box = document.getElementById('m-box'); box.replaceChildren();
   const hd = el('div', 'display:flex;justify-content:space-between;align-items:center', null, box);
@@ -168,7 +180,9 @@ function modal(title) {
   const cls = el('button', null, '✕', hd); cls.className = 'btn'; cls.onclick = closeM;
   bg.style.display = 'flex'; return box;
 }
+
 function closeM() { clearInterval(qTimer); document.getElementById('m-bg').style.display = 'none'; }
+
 function openAuth(mode) {
   const box = modal(mode === 'login' ? 'Вход' : 'Регистрация');
   const tabs = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0', null, box);
@@ -197,6 +211,7 @@ function openAuth(mode) {
     localStorage.setItem(SKEY, nick); applyUser(nick); closeM();
   };
 }
+
 function logoutUser() { localStorage.removeItem(SKEY); applyUser(null); }
 
 const qProg = (u, q) => !u ? 0 : (Number((u.records || {})[q.g]) || 0);
@@ -268,7 +283,8 @@ function openLeaders(gk = 'snake') {
   const box = modal('🏆 Лидеры'), tabs = el('div', 'display:flex;gap:5px;flex-wrap:wrap;margin-top:8px', null, box);
   GAMES.forEach(g => { const b = el('button', 'font-size:11px;padding:5px 8px;' + (g.id === gk ? 'background:#6366f1' : ''), g.i + ' ' + g.t, tabs); b.className = 'btn'; b.onclick = () => openLeaders(g.id); });
   const list = el('div', null, null, box); list.className = 'm-list'; const all = getU();
-  const rows = Object.keys(all).filter(n => !isUserBanned(n)).map(n => ({ n, v: Number((all[n].records || {})[gk]) || 0 })).sort((a, b) => b.v - a.v);
+  const defVal = (gk === 'chess_elo') ? 1000 : 0;
+  const rows = Object.keys(all).filter(n => !isUserBanned(n)).map(n => ({ n, v: (all[n].records && all[n].records[gk] != null) ? Number(all[n].records[gk]) : defVal })).sort((a, b) => b.v - a.v);
   if (!rows.length) { el('div', 'text-align:center;color:#94a3b8;padding:20px', 'Нет игроков', list); return; }
   rows.forEach((r, i) => { const row = el('div', null, null, list); row.className = 'row'; el('div', 'font-weight:700', '#' + (i + 1) + ' ' + r.n, row); el('div', 'color:#fbbf24;font-weight:800', r.v, row); });
 }
