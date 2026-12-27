@@ -14,7 +14,7 @@
   .btn { background: #1e293b; color: #f8fafc; border: 2px solid #475569; padding: 7px 12px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 12px; }
   .btn:hover { border-color: #fde047; }
   .hotbar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(15, 23, 42, 0.94); border: 2px solid #475569; padding: 7px; border-radius: 16px; z-index: 20; }
-  .slot { width: 52px; height: 52px; background: #090d16; border: 2px solid #334155; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 22px; }
+  .slot { width: 50px; height: 50px; background: #090d16; border: 2px solid #334155; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 22px; }
   .slot.act { border-color: #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, 0.45); transform: translateY(-3px); }
   .slot span { position: absolute; bottom: 2px; right: 5px; font-size: 11px; font-weight: 900; color: #fde047; }
   .chat-box { position: fixed; bottom: 86px; left: 12px; width: 280px; z-index: 22; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
@@ -24,9 +24,9 @@
   .chat-in { flex: 1; background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; outline: none; user-select: text; }
   .chat-in:focus { border-color: #fde047; }
   .modal { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.85); z-index: 40; display: none; align-items: center; justify-content: center; padding: 14px; }
-  .box { background: #0f172a; border: 2px solid #fde047; border-radius: 20px; padding: 18px; width: 100%; max-width: 500px; }
-  .inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-  .inv-item { background: #060913; border: 2px solid #334155; border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; }
+  .box { background: #0f172a; border: 2px solid #fde047; border-radius: 20px; padding: 18px; width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; }
+  .inv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+  .inv-item { background: #060913; border: 2px solid #334155; border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .inv-item.sel { border-color: #fde047; background: #1e293b; }
 </style>
 </head>
@@ -39,6 +39,7 @@
   <div class="pill" style="color:#f87171" id="ui-hp">❤️❤️❤️❤️❤️</div>
   <button class="btn" id="btn-color" onclick="cycleColor()">🎨 🔴 Красный</button>
   <button class="btn" style="border-color:#fde047;color:#fde047" onclick="toggleInv()">🎒 Инвентарь (E)</button>
+  <button class="btn" style="border-color:#f87171;color:#fca5a5" onclick="dropSelectedItem()">🗑️ Выбросить (Q)</button>
   <button class="btn" style="border-color:#34d399;color:#6ee7b7" onclick="spawnLuckyRow()">✨ Ещё Лаки-блоки</button>
 </div>
 <div class="chat-box">
@@ -51,11 +52,14 @@
 <div class="hotbar" id="hotbar"></div>
 <div class="modal" id="inv-modal" onclick="if(event.target===this)toggleInv()">
   <div class="box">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь (кликни чтобы взять в руку)</h2>
-      <button class="btn" onclick="toggleInv()">✕</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="color:#fde047;font-size:18px">🎒 Большой инвентарь (24 слота)</h2>
+      <div style="display:flex;gap:6px">
+        <button class="btn" style="border-color:#f87171;color:#fca5a5" onclick="dropSelectedItem()">🗑️ Выбросить выбранное (Q)</button>
+        <button class="btn" onclick="toggleInv()">✕</button>
+      </div>
     </div>
-    <p style="font-size:12px;color:#94a3b8;margin-top:4px">ЛКМ / F — поставить блок, стрелять огнём или бить • ПКМ / R — сломать</p>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px">Кликни по предмету, чтобы взять в руку • Q — выбросить предмет на землю • 1–8 — слоты хотбара</p>
     <div class="inv-grid" id="inv-grid"></div>
   </div>
 </div>
@@ -124,28 +128,6 @@ try { const si = JSON.parse(localStorage.getItem(INV_KEY)); if (Array.isArray(si
 let selSlot = 0, invOpen = false;
 const remotePlayers = {};
 
-async function syncCloud() {
-  const nick = localStorage.getItem('gc_active_user_v1') || 'Игрок_' + Math.floor(100 + Math.random() * 899);
-  const st = document.getElementById('cloud-st');
-  st.textContent = '☁️ Синхр...';
-  const pid = 'MARIO_' + encodeURIComponent(nick);
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
-  try {
-    const res = await fetch(SB_URL + '?player_id=eq.' + pid + '&select=save_data', { headers });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
-    if (first && first.save_data) {
-      const mSave = JSON.parse(first.save_data);
-      if (Array.isArray(mSave.inv)) { inventory = mSave.inv; renderHotbar(); }
-      localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(mSave.coins) || 0)));
-    }
-    const coins = Number(localStorage.getItem('gc_coins') || 0);
-    await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
-    const up = await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'MARIO_' + nick, save_data: JSON.stringify({ nick, inv: inventory, coins, colorIdx }) }) });
-    if (!up.ok) throw new Error('HTTP ' + up.status);
-    st.textContent = '☁️ В облаке'; st.style.color = '#4ade80';
-  } catch (e) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; }
-}
 const myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 899));
 let myChatMsg = '', myChatUntil = 0, lastChatId = 0, lastHitId = 0;
 
@@ -169,6 +151,108 @@ function pushChatLine(nick, txt) {
   div.textContent = nick + ': ' + txt;
   log.appendChild(div);
   while (log.children.length > 5) log.removeChild(log.firstChild);
+}
+
+function dropSelectedItem() {
+  const item = inventory.at(selSlot);
+  if (!item || !ITEMS[item.id]) return;
+  const cfg = ITEMS[item.id];
+  item.count -= 1;
+  if (item.count <= 0) inventory.splice(selSlot, 1);
+  drops.push({
+    x: player.x + 16 + player.facing * 36,
+    y: player.y + 10,
+    vx: player.facing * 230,
+    vy: -240,
+    pickupDelay: 1.1,
+    id: cfg.id,
+    cnt: 1,
+    label: cfg.ico + ' ' + cfg.name
+  });
+  playSfx('jump');
+  addFloat(player.x + 16, player.y - 16, 'Выброшено: ' + cfg.ico, '#cbd5e1');
+  saveInv();
+}
+
+function saveInv() {
+  localStorage.setItem(INV_KEY, JSON.stringify(inventory));
+  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
+  renderHotbar();
+  if (invOpen) renderInvGrid();
+  syncCloud();
+}
+
+function addItem(id, cnt) {
+  const ex = inventory.find(x => x.id === id);
+  if (ex) ex.count += cnt;
+  else if (inventory.length < 24) inventory.push({ id, count: cnt });
+  else { addFloat(player.x, player.y - 24, 'Рюкзак полон (24/24)!', '#f87171'); return; }
+  saveInv();
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar'); hb.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const item = inventory.at(i), div = document.createElement('div');
+    div.className = 'slot' + (selSlot === i ? ' act' : '');
+    div.onclick = () => { selSlot = i; renderHotbar(); };
+    if (item && ITEMS[item.id]) {
+      div.textContent = ITEMS[item.id].ico;
+      const sp = document.createElement('span'); sp.textContent = item.count > 1 ? item.count : '';
+      div.appendChild(sp);
+    }
+    hb.appendChild(div);
+  }
+}
+
+function toggleInv() {
+  invOpen = !invOpen;
+  document.getElementById('inv-modal').style.display = invOpen ? 'flex' : 'none';
+  if (invOpen) renderInvGrid();
+}
+
+function renderInvGrid() {
+  const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
+  for (let idx = 0; idx < 24; idx++) {
+    const it = inventory.at(idx), cfg = it ? ITEMS[it.id] : null;
+    const card = document.createElement('div');
+    card.className = 'inv-item' + (selSlot === idx ? ' sel' : '');
+    if (cfg) {
+      card.onclick = () => {
+        if (idx >= 8) { const tmp = inventory[0]; inventory[0] = it; inventory[idx] = tmp; selSlot = 0; }
+        else selSlot = idx;
+        saveInv();
+      };
+      const ic = document.createElement('div'); ic.style.fontSize = '26px'; ic.textContent = cfg.ico;
+      const nm = document.createElement('div'); nm.style.cssText = 'font-size:10px;font-weight:800;margin-top:3px'; nm.textContent = cfg.name + ' x' + it.count;
+      card.appendChild(ic); card.appendChild(nm);
+    } else {
+      card.style.opacity = '0.35';
+      card.textContent = idx < 8 ? String(idx + 1) : '';
+    }
+    grid.appendChild(card);
+  }
+}
+async function syncCloud() {
+  const st = document.getElementById('cloud-st');
+  st.textContent = '☁️ Синхр...';
+  const pid = 'MARIO_' + encodeURIComponent(myNick);
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+  try {
+    const res = await fetch(SB_URL + '?player_id=eq.' + pid + '&select=save_data', { headers });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
+    if (first && first.save_data) {
+      const mSave = JSON.parse(first.save_data);
+      if (Array.isArray(mSave.inv)) { inventory = mSave.inv; renderHotbar(); }
+      localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(mSave.coins) || 0)));
+    }
+    const coins = Number(localStorage.getItem('gc_coins') || 0);
+    await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
+    const up = await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'MARIO_' + myNick, save_data: JSON.stringify({ nick: myNick, inv: inventory, coins, colorIdx }) }) });
+    if (!up.ok) throw new Error('HTTP ' + up.status);
+    st.textContent = '☁️ В облаке'; st.style.color = '#4ade80';
+  } catch (e) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; }
 }
 
 async function sendPvpHit(targetNick, dmg, dir) {
@@ -229,93 +313,34 @@ async function syncLive() {
   } catch (e) {}
 }
 
-function saveInv() {
-  localStorage.setItem(INV_KEY, JSON.stringify(inventory));
-  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
-  renderHotbar();
-  if (invOpen) renderInvGrid();
-  syncCloud();
-}
-
-function addItem(id, cnt) {
-  const ex = inventory.find(x => x.id === id);
-  if (ex) ex.count += cnt;
-  else inventory.push({ id, count: cnt });
-  saveInv();
-}
-
-function renderHotbar() {
-  const hb = document.getElementById('hotbar'); hb.innerHTML = '';
-  for (let i = 0; i < 6; i++) {
-    const item = inventory.at(i), div = document.createElement('div');
-    div.className = 'slot' + (selSlot === i ? ' act' : '');
-    div.onclick = () => { selSlot = i; renderHotbar(); };
-    if (item && ITEMS[item.id]) {
-      div.textContent = ITEMS[item.id].ico;
-      const sp = document.createElement('span'); sp.textContent = item.count > 1 ? item.count : '';
-      div.appendChild(sp);
-    }
-    hb.appendChild(div);
-  }
-}
-
-function toggleInv() {
-  invOpen = !invOpen;
-  document.getElementById('inv-modal').style.display = invOpen ? 'flex' : 'none';
-  if (invOpen) renderInvGrid();
-}
-
-function renderInvGrid() {
-  const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
-  inventory.forEach((it, idx) => {
-    const cfg = ITEMS[it.id]; if (!cfg) return;
-    const card = document.createElement('div');
-    card.className = 'inv-item' + (selSlot === idx ? ' sel' : '');
-    card.onclick = () => {
-      if (idx >= 6) { const tmp = inventory[0]; inventory[0] = it; inventory[idx] = tmp; selSlot = 0; }
-      else selSlot = idx;
-      saveInv();
-    };
-    const ic = document.createElement('div'); ic.style.fontSize = '28px'; ic.textContent = cfg.ico;
-    const nm = document.createElement('div'); nm.style.cssText = 'font-size:11px;font-weight:800;margin-top:4px'; nm.textContent = cfg.name + ' x' + it.count;
-    card.appendChild(ic); card.appendChild(nm); grid.appendChild(card);
-  });
-}
-
 const TILE = 48, COLS = 90, ROWS = 24;
 const map = new Array();
 for (let r = 0; r < ROWS; r++) {
   const row = new Array();
   for (let c = 0; c < COLS; c++) {
-    const hill = Math.round(Math.sin(c * 0.16) * 2);
-    const groundR = 17 + hill;
+    const hill = Math.round(Math.sin(c * 0.16) * 2), groundR = 17 + hill;
     if (r === groundR) row.push('grass');
     else if (r > groundR) row.push('stone');
     else row.push(null);
   }
   map.push(row);
 }
-
 for (let c = 14; c < COLS - 12; c += 18) {
   for (let h = 0; h < 4; h++) { map[13 - h][c] = 'brick'; map[13 - h][c + 4] = 'brick'; }
   for (let w = 0; w <= 4; w++) map[9][c + w] = 'brick';
   map[11][c + 2] = 'lucky';
 }
-for (let c = 6; c < COLS - 6; c += 6) {
-  map[12][c] = 'lucky';
-  map[12][c + 1] = 'brick';
-  map[12][c + 2] = 'lucky';
-}
+for (let c = 6; c < COLS - 6; c += 6) { map[12][c] = 'lucky'; map[12][c + 1] = 'brick'; map[12][c + 2] = 'lucky'; }
 
 function spawnLuckyRow() {
   for (let i = 0; i < 10; i++) {
-    const c = 4 + Math.floor(Math.random() * (COLS - 8));
-    const r = 8 + Math.floor(Math.random() * 5);
+    const c = 4 + Math.floor(Math.random() * (COLS - 8)), r = 8 + Math.floor(Math.random() * 5);
     if (!map[r][c]) map[r][c] = 'lucky';
   }
   playSfx('lucky');
 }
 saveInv();
+
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
 window.addEventListener('resize', resize); resize();
@@ -326,9 +351,7 @@ for (let i = 0; i < 12; i++) {
   const kind = i % 3 === 0 ? 'turtle' : (i % 3 === 1 ? 'bat' : 'slime');
   mobs.push({ kind, x: 480 + i * 280, y: kind === 'bat' ? 440 : 620, vx: -80, hp: kind === 'turtle' ? 4 : 3 });
 }
-
 function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', life: 0.95 }); }
-
 function triggerLuckyBlock(r, c) {
   map[r][c] = 'stone';
   bumps.push({ r, c, t: 0.18 });
@@ -345,7 +368,7 @@ function triggerLuckyBlock(r, c) {
     { id: 'coin',    cnt: 30, label: '🪙 +30 Монет!' }
   );
   const loot = pool.at(Math.floor(Math.random() * pool.length));
-  drops.push({ x: wx, y: wy - 10, vy: -260, id: loot.id, cnt: loot.cnt, label: loot.label });
+  drops.push({ x: wx, y: wy - 10, vx: 0, vy: -260, pickupDelay: 0.25, id: loot.id, cnt: loot.cnt, label: loot.label });
   addFloat(wx, wy - 20, '✨ ?', '#fde047');
 }
 
@@ -395,6 +418,7 @@ function movePlayer(dt) {
     }
   }
 }
+
 const keys = {};
 let camX = 0, camY = 0;
 
@@ -403,6 +427,7 @@ window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyT') { e.preventDefault(); document.getElementById('chat-in').focus(); return; }
   if (e.code === 'KeyE') toggleInv();
+  if (e.code === 'KeyQ') dropSelectedItem();
   if ((e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') && player.jumpsLeft > 0) {
     player.vy = player.starT > 0 ? -740 : -610;
     player.onGround = false;
@@ -411,7 +436,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.code.startsWith('Digit')) {
     const idx = Number(e.code.replace('Digit', '')) - 1;
-    if (idx >= 0 && idx < 6) { selSlot = idx; renderHotbar(); }
+    if (idx >= 0 && idx < 8) { selSlot = idx; renderHotbar(); }
   }
   if (e.code === 'KeyF') actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, false);
   if (e.code === 'KeyR') actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, true);
@@ -509,6 +534,7 @@ cv.addEventListener('mousedown', e => {
   actAt(wx, wy, e.button === 2 || e.shiftKey);
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+
 function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, chatTxt) {
   ctx.fillStyle = starOn ? '#fde047' : colCfg.body;
   ctx.beginPath(); ctx.roundRect(x, y, 32, 42, 8); ctx.fill();
@@ -553,10 +579,12 @@ function loop(now) {
 
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops.at(i);
+    if (d.pickupDelay > 0) d.pickupDelay = Math.max(0, d.pickupDelay - dt);
+    d.x += (d.vx || 0) * dt; d.vx = (d.vx || 0) * 0.92;
     d.vy += 650 * dt; d.y += d.vy * dt;
     const dr = Math.floor((d.y + 14) / TILE), dc = Math.floor(d.x / TILE);
     if (isSolid(dr, dc)) { d.y = dr * TILE - 14; d.vy = 0; }
-    if (Math.hypot((player.x + 16) - d.x, (player.y + 21) - d.y) < 38) {
+    if (d.pickupDelay <= 0 && Math.hypot((player.x + 16) - d.x, (player.y + 21) - d.y) < 38) {
       if (d.id === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + d.cnt)); saveInv(); }
       else addItem(d.id, d.cnt);
       playSfx('lucky'); addFloat(d.x, d.y - 16, d.label, '#4ade80');
@@ -567,7 +595,7 @@ function loop(now) {
   mobs.forEach(m => {
     if (m.hp <= 0) return;
     m.x += m.vx * dt;
-    if (m.kind === 'bat') m.y += Math.sin(now * 0.005 + m.x * 0.02) * 55 * dt;
+       if (m.kind === 'bat') m.y += Math.sin(now * 0.005 + m.x * 0.02) * 55 * dt;
     const sc = Math.floor((m.x + (m.vx > 0 ? 18 : -18)) / TILE), sr = Math.floor(m.y / TILE);
     if (isSolid(sr, sc) || (m.kind !== 'bat' && !isSolid(sr + 1, sc))) m.vx *= -1;
     if (Math.hypot((player.x + 16) - m.x, (player.y + 21) - m.y) < 34) {
@@ -632,3 +660,4 @@ syncCloud(); syncLive(); setInterval(syncLive, 1500);
 </script>
 </body>
 </html>
+
