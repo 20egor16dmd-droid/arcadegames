@@ -223,7 +223,7 @@ function getBrawlerStats(cfg) {
   return Object.assign({}, cfg, { lvl, hp: Math.round(cfg.hp * mult), dmg: Math.round(cfg.dmg * mult), color: col });
 }
 
-let sbKeyCol = 'nick', sbJsonCol = null;
+let sbKeyCol = 'player_id', sbJsonCol = null;
 async function syncSupabase(manual) {
   const nick = localStorage.getItem('gc_active_user_v1') || 'guest', st = document.getElementById('cloud-status');
   if (st) st.textContent = '☁️ Синхр...';
@@ -234,10 +234,10 @@ async function syncSupabase(manual) {
     const rows = await allRes.json();
     if (Array.isArray(rows) && rows.length > 0) {
       const sample = rows.at(0);
-      sbKeyCol = ['nick', 'username', 'user', 'login', 'name', 'id', 'player_id'].find(k => k in sample) || 'nick';
+      sbKeyCol = ['player_id', 'nick', 'username', 'user', 'login', 'name', 'id'].find(k => k in sample) || 'player_id';
       sbJsonCol = ['data', 'payload', 'save', 'state', 'json'].find(k => k in sample && typeof sample[k] === 'object') || null;
     }
-    const mine = Array.isArray(rows) ? rows.find(r => String(r[sbKeyCol]) === String(nick)) : null;
+    const mine = Array.isArray(rows) ? rows.find(r => String(r[sbKeyCol]) === String(nick) || String(r[sbKeyCol]) === 'BRAWL_' + String(nick)) : null;
     const rawStr = mine && mine.save_data ? JSON.parse(mine.save_data) : null;
     const bSave = mine ? (rawStr || (sbJsonCol && mine[sbJsonCol] ? (mine[sbJsonCol].brawl || mine[sbJsonCol]) : mine)) : null;
     if (bSave && typeof bSave === 'object') {
@@ -252,7 +252,7 @@ async function syncSupabase(manual) {
       localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(bSave.coins || (mine && mine.coins)) || 0)));
     }
     const brawlObj = { rubies, unlocked, claimed_road: claimedRoad, selected_id: selectedId, levels: bLevels, cups: getBrawlCups(), coins: Number(localStorage.getItem('gc_coins') || 0) };
-    await upsertBrawlRow(nick, brawlObj);
+    await upsertBrawlRow('BRAWL_' + nick, brawlObj);
     if (st) { st.textContent = '☁️ В облаке'; st.style.color = '#4ade80'; }
     updTopUI();
   } catch (e) { if (st) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; } }
@@ -387,7 +387,7 @@ async function openLeadersModal() {
     const sorted = (Array.isArray(rows) ? rows : new Array()).filter(r => !String(r[sbKeyCol] || '').includes('_live_') && !String(r[sbKeyCol] || '').includes('_hit_')).map(r => {
       const rawStr = r.save_data ? JSON.parse(r.save_data) : null;
       const bSave = rawStr || ((sbJsonCol && r[sbJsonCol]) ? (r[sbJsonCol].brawl || r[sbJsonCol]) : r);
-      return { nick: r[sbKeyCol] || 'Игрок', cups: Number(bSave && bSave.cups) || 0 };
+      return { nick: String(r[sbKeyCol] || 'Игрок').replace('BRAWL_', ''), cups: Number(bSave && bSave.cups) || 0 };
     }).sort((a, b) => b.cups - a.cups).slice(0, 10);
     list.innerHTML = '';
     sorted.forEach((r, idx) => {
@@ -429,228 +429,11 @@ const STAR_TIERS = new Array(
 );
 
 function spawnStarBurst(color, count) {
-  const box = document.getElementById('star-burst');
-function draw3DBrawler(c, x, y, ang, cfg, walk, scale, alpha, teamRing, hasUlt, isHyper) {
-  const s = (scale || 1) * (cfg.id === 'bear' ? 1.24 : (cfg.id === 'ninja' ? 0.94 : (cfg.id === 'boss' ? 1.85 : 1)));
-  const bob = Math.abs(Math.sin(walk)) * 6 * s, legSwing = Math.sin(walk) * 9 * s;
-  c.save(); c.globalAlpha = (alpha === undefined) ? 1 : alpha; c.translate(x, y);
-  c.fillStyle = 'rgba(0,0,0,0.52)'; c.beginPath(); c.ellipse(0, 5 * s, 26 * s, 13 * s, 0, 0, Math.PI * 2); c.fill();
-  if (isHyper) { c.save(); c.shadowColor = '#c084fc'; c.shadowBlur = 28 * s; c.strokeStyle = '#c084fc'; c.lineWidth = 4.5 * s; c.beginPath(); c.ellipse(0, 2 * s, 36 * s, 20 * s, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
-  else if (hasUlt) { c.save(); c.shadowColor = '#fde047'; c.shadowBlur = 18 * s; c.strokeStyle = '#fde047'; c.lineWidth = 3 * s; c.beginPath(); c.ellipse(0, 2 * s, 32 * s, 17 * s, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
-  if (teamRing) { c.strokeStyle = teamRing; c.lineWidth = 3.5 * s; c.beginPath(); c.ellipse(0, 2 * s, 28 * s, 15 * s, 0, 0, Math.PI * 2); c.stroke(); }
-  c.fillStyle = cfg.id === 'bear' ? '#78350f' : (cfg.id === 'bot' || cfg.id === 'boss' ? '#475569' : '#1e293b');
-  c.beginPath(); c.arc(-8 * s, legSwing, 7 * s, 0, Math.PI * 2); c.arc(8 * s, -legSwing, 7 * s, 0, Math.PI * 2); c.fill();
-  c.save(); c.translate(0, -18 * s - bob);
-
-  if (cfg.id === 'bear') {
-    c.save(); c.rotate(ang); c.fillStyle = cfg.color; c.beginPath(); c.arc(16 * s, -12 * s, 8 * s, 0, Math.PI * 2); c.arc(16 * s, 12 * s, 8 * s, 0, Math.PI * 2); c.fill(); c.restore();
-    c.fillStyle = cfg.color; c.beginPath(); c.roundRect(-20 * s, -16 * s, 40 * s, 30 * s, 14 * s); c.fill();
-    c.fillStyle = '#fde68a'; c.beginPath(); c.ellipse(0, -1 * s, 11 * s, 10 * s, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = cfg.hat; c.beginPath(); c.arc(-11 * s, -32 * s, 6 * s, 0, Math.PI * 2); c.arc(11 * s, -32 * s, 6 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = cfg.color; c.beginPath(); c.arc(0, -23 * s, 15 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#090d16'; c.beginPath(); c.arc(Math.cos(ang) * 7 * s, -22 * s + Math.sin(ang) * 3 * s, 2.6 * s, 0, Math.PI * 2); c.fill();
-  } else if (cfg.id === 'cactus') {
-    c.fillStyle = cfg.color; c.beginPath(); c.roundRect(-16 * s, -32 * s, 32 * s, 44 * s, 16 * s); c.fill();
-    c.beginPath(); c.roundRect(-24 * s, -18 * s, 9 * s, 16 * s, 5 * s); c.roundRect(15 * s, -20 * s, 9 * s, 16 * s, 5 * s); c.fill();
-    c.fillStyle = '#f43f5e'; c.beginPath(); c.arc(0, -35 * s, 6 * s, 0, Math.PI * 2); c.fill();
-  } else if (cfg.id === 'ninja') {
-    c.save(); c.rotate(ang); c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(14 * s, -3 * s); c.lineTo(34 * s, 0); c.lineTo(14 * s, 3 * s); c.closePath(); c.fill(); c.restore();
-    c.fillStyle = '#1e1b4b'; c.strokeStyle = cfg.color; c.lineWidth = 2 * s; c.beginPath(); c.roundRect(-14 * s, -14 * s, 28 * s, 26 * s, 9 * s); c.fill(); c.stroke();
-    c.fillStyle = '#0f172a'; c.beginPath(); c.arc(0, -22 * s, 13 * s, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = '#ef4444'; c.fillRect(-13 * s, -28 * s, 26 * s, 4 * s); c.fillStyle = '#fde68a'; c.fillRect(-9 * s, -24 * s, 18 * s, 5 * s);
-  } else if (cfg.id === 'pirate') {
-    c.save(); c.rotate(ang); c.fillStyle = '#78350f'; c.fillRect(8 * s, -4 * s, 24 * s, 8 * s); c.restore();
-    c.fillStyle = cfg.color; c.beginPath(); c.roundRect(-17 * s, -14 * s, 34 * s, 26 * s, 10 * s); c.fill();
-    c.fillStyle = '#fde68a'; c.beginPath(); c.arc(0, -22 * s, 13 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#0f172a'; c.beginPath(); c.moveTo(-19 * s, -28 * s); c.lineTo(19 * s, -28 * s); c.lineTo(12 * s, -39 * s); c.lineTo(-12 * s, -39 * s); c.closePath(); c.fill();
-  } else if (cfg.id === 'mage') {
-    c.save(); c.rotate(ang); c.fillStyle = '#78350f'; c.fillRect(10 * s, -2.5 * s, 24 * s, 5 * s); c.fillStyle = '#f97316'; c.beginPath(); c.arc(35 * s, 0, 5.5 * s, 0, Math.PI * 2); c.fill(); c.restore();
-    c.fillStyle = cfg.color; c.beginPath(); c.moveTo(-17 * s, 12 * s); c.lineTo(-12 * s, -14 * s); c.lineTo(12 * s, -14 * s); c.lineTo(17 * s, 12 * s); c.closePath(); c.fill();
-    c.fillStyle = '#fde68a'; c.beginPath(); c.arc(0, -22 * s, 12 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = cfg.hat; c.beginPath(); c.ellipse(0, -29 * s, 18 * s, 5 * s, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(-11 * s, -29 * s); c.lineTo(0, -49 * s); c.lineTo(11 * s, -29 * s); c.closePath(); c.fill();
-  } else if (cfg.id === 'rocker') {
-    c.save(); c.rotate(ang); c.fillStyle = cfg.color; c.beginPath(); c.moveTo(8 * s, -7 * s); c.lineTo(28 * s, -3 * s); c.lineTo(28 * s, 3 * s); c.lineTo(8 * s, 7 * s); c.closePath(); c.fill(); c.restore();
-    c.fillStyle = cfg.color; c.beginPath(); c.roundRect(-16 * s, -14 * s, 32 * s, 26 * s, 10 * s); c.fill();
-    c.fillStyle = '#fde68a'; c.beginPath(); c.arc(0, -22 * s, 13 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#fde047'; c.beginPath(); c.moveTo(-10 * s, -30 * s); c.lineTo(-4 * s, -44 * s); c.lineTo(0, -34 * s); c.lineTo(5 * s, -45 * s); c.lineTo(10 * s, -30 * s); c.closePath(); c.fill();
-  } else if (cfg.id === 'bot' || cfg.id === 'boss') {
-    c.save(); c.rotate(ang); c.fillStyle = '#0f172a'; c.fillRect(10 * s, -6 * s, 22 * s, 12 * s); c.fillStyle = '#34d399'; c.fillRect(14 * s, -4 * s, 16 * s, 3 * s); c.fillRect(14 * s, 1 * s, 16 * s, 3 * s); c.restore();
-    c.fillStyle = cfg.id === 'boss' ? '#ef4444' : cfg.color; c.beginPath(); c.roundRect(-17 * s, -14 * s, 34 * s, 26 * s, 5 * s); c.fill();
-    c.fillStyle = '#64748b'; c.beginPath(); c.roundRect(-13 * s, -34 * s, 26 * s, 19 * s, 4 * s); c.fill();
-    c.fillStyle = cfg.id === 'boss' ? '#fde047' : '#ef4444'; c.fillRect(-9 * s, -27 * s, 18 * s, 5 * s);
-  } else if (cfg.id === 'eagle') {
-    c.save(); c.rotate(ang); c.fillStyle = '#1e293b'; c.fillRect(8 * s, -3 * s, 32 * s, 6 * s); c.restore();
-    c.fillStyle = cfg.color; c.beginPath(); c.moveTo(-22 * s, 6 * s); c.lineTo(-14 * s, -14 * s); c.lineTo(14 * s, -14 * s); c.lineTo(22 * s, 6 * s); c.closePath(); c.fill();
-    c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -22 * s, 12.5 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#facc15'; c.beginPath(); c.moveTo(Math.cos(ang) * 10 * s, -21 * s); c.lineTo(Math.cos(ang) * 19 * s, -19 * s); c.lineTo(Math.cos(ang) * 10 * s, -17 * s); c.closePath(); c.fill();
-  } else {
-    c.save(); c.rotate(ang); c.fillStyle = '#cbd5e1'; c.beginPath(); c.roundRect(8 * s, -4 * s, 23 * s, 8 * s, 3 * s); c.fill(); c.restore();
-    c.fillStyle = cfg.color; c.beginPath(); c.roundRect(-16 * s, -14 * s, 32 * s, 26 * s, 11 * s); c.fill();
-    c.fillStyle = '#fde68a'; c.beginPath(); c.arc(0, -22 * s, 13 * s, 0, Math.PI * 2); c.fill();
-    c.fillStyle = cfg.hat; c.beginPath(); c.ellipse(0, -30 * s, 17 * s, 6 * s, 0, 0, Math.PI * 2); c.fill(); c.fillRect(-9 * s, -37 * s, 18 * s, 8 * s);
-  }
-  c.restore(); c.restore();
+function draw3DBox(c, x, y, w, h, zH, topCol) {
+  c.save(); c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(x, y + 6, w * 0.56, h * 0.36, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#090d16'; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2, y - zH); c.lineTo(x - w / 2, y - zH); c.closePath(); c.fill();
+  c.fillStyle = topCol; c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 1.5; c.beginPath(); c.rect(x - w / 2, y - zH - h / 2, w, h); c.fill(); c.stroke(); c.restore();
 }
-
-let entities = new Array(), bullets = new Array(), boxes = new Array(), gems = new Array(), walls = new Array(), bushes = new Array(), pads = new Array(), tps = new Array(), effects = new Array(), particles = new Array(), floatTexts = new Array();
-let zoneR = MAP_R, running = false, myPlayer = null, myKills = 0, shakeT = 0, vsTimer = 0, gameMode = 'showdown', matchMod = 'none', modTimer = 0, blueGems = 0, redGems = 0, holdTimer = 0, gemSpawnT = 0, blueGoals = 0, redGoals = 0, ball = null;
-const keys = {}, mouse = { x: cv.width / 2, y: cv.height / 2, moved: false }, joyMove = { x: 0, y: 0 }, BOT_NICKS = new Array('Max', 'Viper', 'Rex', 'Nova', 'Zed', 'Kira', 'Leo', 'Ace');
-
-const remotePlayers = {};
-let myChatMsg = '', myChatUntil = 0, lastChatId = 0, lastHitId = 0, liveBusy = false, netSeq = 0, myLastShot = null;
-
-function pushBrawlChat(nick, txt, sysColor) {
-  let box = document.getElementById('brawl-chat-box');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'brawl-chat-box';
-    box.style.cssText = 'position:fixed;bottom:14px;left:12px;width:270px;z-index:26;display:flex;flex-direction:column;gap:4px;pointer-events:none';
-    box.innerHTML = '<div id="brawl-chat-log" style="max-height:105px;overflow:hidden;display:flex;flex-direction:column;gap:3px;font-size:12px;text-shadow:0 1px 3px #000"></div><div style="display:flex;gap:4px;pointer-events:auto"><input id="brawl-chat-in" maxlength="60" placeholder="Нажми T для чата..." style="flex:1;background:rgba(15,23,42,0.92);border:2px solid #334155;color:#fff;padding:5px 9px;border-radius:10px;font-size:12px;outline:none;user-select:text" onkeydown="if(event.key===\'Enter\'){sendBrawlChat();this.blur();}"><button class="btn" style="padding:5px 9px" onclick="sendBrawlChat()">➤</button></div>';
-    document.body.appendChild(box);
-  }
-  const log = document.getElementById('brawl-chat-log');
-  const div = document.createElement('div');
-  div.style.cssText = 'background:rgba(9,13,22,0.78);padding:4px 8px;border-radius:8px;border-left:3px solid ' + (sysColor || '#38bdf8') + ';color:' + (sysColor || '#f8fafc');
-  div.textContent = sysColor ? txt : (nick + ': ' + txt);
-  log.appendChild(div);
-  while (log.children.length > 5) log.removeChild(log.firstChild);
-}
-
-function sendBrawlChat() {
-  const inp = document.getElementById('brawl-chat-in');
-  if (!inp) return;
-  const txt = (inp.value || '').trim();
-  if (!txt) return;
-  inp.value = '';
-  const nick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
-  myChatMsg = txt; myChatUntil = Date.now() + 5000; lastChatId = Date.now();
-  pushBrawlChat(nick, txt);
-  syncBrawlOnline();
-}
-async function upsertBrawlRow(rawId, obj) {
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
-  const bodyObj = sbJsonCol ? { [sbJsonCol]: obj } : (sbKeyCol === 'player_id' ? { save_data: JSON.stringify(obj) } : obj);
-  const pRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.' + encodeURIComponent(rawId), { method: 'PATCH', headers, body: JSON.stringify(bodyObj) });
-  if (pRes.ok) { const u = await pRes.json(); if (Array.isArray(u) && u.length > 0) return; }
-  await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify(Object.assign({ [sbKeyCol]: rawId }, bodyObj)) });
-}
-
-async function syncBrawlOnline() {
-  if (liveBusy) return;
-  liveBusy = true;
-  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
-  netSeq += 1;
-  const mePayload = {
-    nick: myNick, bId: selectedId, skin: activeSkins[selectedId] || 'default',
-    x: myPlayer ? Math.round(myPlayer.x) : 0, y: myPlayer ? Math.round(myPlayer.y) : 90,
-    facing: myPlayer ? Number((myPlayer.facing || 0).toFixed(2)) : 0,
-    hp: myPlayer ? Math.round(myPlayer.hp) : 3600, maxHp: myPlayer ? Math.round(myPlayer.maxHp) : 3600,
-    inMatch: running, seq: netSeq, shot: myLastShot,
-    chat: Date.now() < myChatUntil ? myChatMsg : '', chatUntil: myChatUntil, chatId: lastChatId, t: Date.now()
-  };
-  try {
-    await upsertBrawlRow('brawl_live_' + myNick, mePayload);
-    const res = await fetch(SB_URL + '?select=*&limit=40', { headers });
-    if (res.ok) {
-      const rows = await res.json(), now = Date.now(), seen = new Set([myNick]);
-      rows.forEach(r => {
-        if (!String(r[sbKeyCol] || '').startsWith('brawl_live_')) return;
-        const p = r.save_data ? JSON.parse(r.save_data) : (sbJsonCol && r[sbJsonCol] ? r[sbJsonCol] : r);
-        if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
-        seen.add(p.nick);
-        const prev = remotePlayers[p.nick];
-        if (prev && p.seq && prev.seq && p.seq < prev.seq) return;
-        if (!prev) pushBrawlChat('', '🟢 ' + p.nick + ' зашёл в игру', '#4ade80');
-        if (p.chat && p.chatUntil > now && (!prev || prev.chatId !== p.chatId)) pushBrawlChat(p.nick, p.chat);
-        if (p.shot && p.shot.id && (!prev || !prev.shot || prev.shot.id !== p.shot.id) && running) {
-          bullets.push({ owner: null, remote: true, x: p.shot.x, y: p.shot.y, vx: p.shot.vx, vy: p.shot.vy, dmg: p.shot.dmg, life: p.shot.life, r: p.shot.r || 9, splash: p.shot.splash || 0, isSuper: !!p.shot.isSuper, color: p.shot.color || '#f87171' });
-        }
-        p.tx = Number(p.x) || 0; p.ty = Number(p.y) || 90;
-        if (prev) { p.x = prev.x; p.y = prev.y; p.walk = (prev.walk || 0) + 0.25; }
-        p.missCount = 0;
-        remotePlayers[p.nick] = p;
-      });
-      Object.keys(remotePlayers).forEach(k => {
-        if (!seen.has(k)) {
-          remotePlayers[k].missCount = (remotePlayers[k].missCount || 0) + 1;
-          if (remotePlayers[k].missCount >= 12) { pushBrawlChat('', '🔴 ' + k + ' вышел из игры', '#f87171'); delete remotePlayers[k]; }
-        }
-      });
-      document.getElementById('ui-online').textContent = '👥 Онлайн: ' + (Object.keys(remotePlayers).length + 1);
-    }
-    const hRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_hit_' + encodeURIComponent(myNick), { headers });
-    if (hRes.ok) {
-      const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
-      const hit = hFirst ? (hFirst.save_data ? JSON.parse(hFirst.save_data) : (sbJsonCol && hFirst[sbJsonCol] ? hFirst[sbJsonCol] : hFirst)) : null;
-      if (hit && hit.id && hit.id !== lastHitId && myPlayer && myPlayer.hp > 0 && running) {
-        lastHitId = hit.id;
-        damageEntity(myPlayer, Number(hit.dmg) || 400, null);
-        addFloatText(myPlayer.x, myPlayer.y - 20, '⚔️ ' + hit.from, '#f87171');
-      }
-    }
-  } catch (e) {}
-  liveBusy = false;
-}
-pushBrawlChat('', '🟢 Вы подключены к арене', '#4ade80');
-setInterval(syncBrawlOnline, 80);
-
-function addParticles(x, y, color, cnt, spd) { for (let i = 0; i < cnt; i++) { const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random() * 0.7) * spd; particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, life: 0.25 + Math.random() * 0.25, maxLife: 0.5, r: 2.5 + Math.random() * 3 }); } }
-function addFloatText(x, y, txt, color) { floatTexts.push({ x, y: y - 35, txt, color, life: 0.75 }); }
-
-window.addEventListener('keydown', e => {
-  if (document.activeElement && document.activeElement.id === 'brawl-chat-in') return;
-  if (e.code === 'KeyT') { e.preventDefault(); const ci = document.getElementById('brawl-chat-in'); if (ci) ci.focus(); return; }
-  keys[e.code] = true;
-  if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
-  const aim = mouse.moved ? getAimAngle(myPlayer) : autoAim(myPlayer);
-  if (e.code === 'KeyJ' || e.code === 'Enter') fireAttack(myPlayer, aim);
-  if (e.code === 'KeyK' || e.code === 'Space') { e.preventDefault(); fireSuper(myPlayer, aim); }
-  if (e.code === 'KeyG') useGadget(myPlayer, aim);
-  if (e.code === 'KeyH') useHyper(myPlayer);
-  if (e.code === 'Digit1') myPlayer.pin = { ico: '👍', t: 2.2 };
-  if (e.code === 'Digit2') myPlayer.pin = { ico: '😡', t: 2.2 };
-  if (e.code === 'Digit3') myPlayer.pin = { ico: '🏆', t: 2.2 };
-});
-window.addEventListener('keyup', e => { keys[e.code] = false; });
-cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; });
-cv.addEventListener('mousedown', e => {
-  if (makerMode) {
-    const wx = Math.round((e.clientX - cv.width / 2) * 2.2 / 60) * 60, wy = Math.round((e.clientY - cv.height / 2) * 2.2 / 60) * 60;
-    if (makerBrush === 'erase') {
-      customMap.walls = customMap.walls.filter(o => Math.hypot(o.x - wx, o.y - wy) > 45);
-      customMap.bushes = customMap.bushes.filter(o => Math.hypot(o.x - wx, o.y - wy) > 55);
-      customMap.boxes = customMap.boxes.filter(o => Math.hypot(o.x - wx, o.y - wy) > 45);
-      customMap.pads = customMap.pads.filter(o => Math.hypot(o.x - wx, o.y - wy) > 45);
-      customMap.tps = customMap.tps.filter(o => Math.hypot(o.x - wx, o.y - wy) > 45);
-    } else if (makerBrush === 'wall') customMap.walls.push({ x: wx, y: wy, w: 68, h: 68 });
-    else if (makerBrush === 'bush') customMap.bushes.push({ x: wx, y: wy, r: 74 });
-    else if (makerBrush === 'box') customMap.boxes.push({ x: wx, y: wy });
-    else if (makerBrush === 'pad') customMap.pads.push({ x: wx, y: wy });
-    else if (makerBrush === 'tp') customMap.tps.push({ x: wx, y: wy });
-    playSfx('gem'); return;
-  }
-  if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
-  const ang = getAimAngle(myPlayer);
-  if (e.button === 2) fireSuper(myPlayer, ang); else fireAttack(myPlayer, ang);
-});
-cv.addEventListener('contextmenu', e => e.preventDefault());
-
-if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
-  window.addEventListener('touchstart', () => {
-    if (localStorage.getItem('gc_mobile_mode_v1') === '1' && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-  }, { passive: true });
-  const jl = document.getElementById('joy-l'), sl = document.getElementById('stick-l');
-  jl.addEventListener('touchmove', e => { e.preventDefault(); const r = jl.getBoundingClientRect(), t = e.touches.item(0), dx = t.clientX - (r.left + 55), dy = t.clientY - (r.top + 55), dist = Math.min(35, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); sl.style.left = (36 + Math.cos(a) * dist) + 'px'; sl.style.top = (36 + Math.sin(a) * dist) + 'px'; joyMove.x = (Math.cos(a) * dist) / 35; joyMove.y = (Math.sin(a) * dist) / 35; }, { passive: false });
-  jl.addEventListener('touchend', () => { sl.style.left = '34px'; sl.style.top = '34px'; joyMove.x = 0; joyMove.y = 0; });
-  document.getElementById('btn-atk').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) fireAttack(myPlayer, autoAim(myPlayer)); }, { passive: false });
-  document.getElementById('btn-ult').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) fireSuper(myPlayer, autoAim(myPlayer)); }, { passive: false });
-  document.getElementById('btn-gad').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) useGadget(myPlayer, autoAim(myPlayer)); }, { passive: false });
-  document.getElementById('btn-hyp').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) useHyper(myPlayer); }, { passive: false });
-}
-
-function getAimAngle(p) { return mouse.moved ? Math.atan2(mouse.y - cv.height / 2, mouse.x - cv.width / 2) : autoAim(p); }
-function isEnemy(a, b) { return a && b && a !== b && (gameMode === 'showdown' || a.team !== b.team); }
 function autoAim(p) {
   let best = null, bestD = 99999;
   entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bestD) { bestD = d; best = o; } } });
@@ -682,7 +465,6 @@ function spawnBullet(owner, x, y, ang, spd, dmg, range, r, splash, isSuper) {
   }
   addParticles(x + Math.cos(ang) * 22, y + Math.sin(ang) * 22, isSuper ? '#fde047' : bObj.color, 4, 140);
 }
-
 function fireAttack(p, ang) {
   if (ball && ball.carrier === p) { ball.vx = Math.cos(ang) * 720; ball.vy = Math.sin(ang) * 720; ball.carrier = null; p.facing = ang; return; }
   if (p.ammo < 1) return;
@@ -762,7 +544,7 @@ function startMatch() {
     document.getElementById('ui-alive').textContent = '👹 Босс: 50000 HP';
   } else {
     myPlayer = makeEnt(rawCfg, false, 0, 560, 'blue', myNick); entities.push(myPlayer);
-       entities.push(makeEnt(BRAWLERS.at(1), true, -180, 560, 'blue', 'БОТ • ' + pool.at(0))); entities.push(makeEnt(BRAWLERS.at(2), true, 180, 560, 'blue', 'БОТ • ' + pool.at(1)));
+    entities.push(makeEnt(BRAWLERS.at(1), true, -180, 560, 'blue', 'БОТ • ' + pool.at(0))); entities.push(makeEnt(BRAWLERS.at(2), true, 180, 560, 'blue', 'БОТ • ' + pool.at(1)));
     for (let i = 0; i < 3; i++) entities.push(makeEnt(BRAWLERS.at((i + 2) % BRAWLERS.length), true, (i - 1) * 190, -560, 'red', 'БОТ • ' + pool.at(i + 2)));
     if (gameMode === 'brawlball') ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null };
     document.getElementById('ui-alive').textContent = (gameMode === 'gemgrab') ? '💎 0 : 0' : ((gameMode === 'knockout') ? '🥊 3 : 3' : '⚽ 0 : 0');
@@ -782,7 +564,7 @@ function startMatch() {
   running = true;
 }
 
-function endMatch(place) {
+ function endMatch(place) {
   running = false; document.getElementById('mob-controls').style.display = 'none'; document.getElementById('ui-alive').style.display = 'none'; document.getElementById('bs-lobby').style.display = 'flex';
   const mvp = entities.slice().sort((a, b) => b.dmgDealt - a.dmgDealt).at(0);
   const isMvp = mvp === myPlayer, rw = giveMatchReward(place, myKills, isMvp);
@@ -851,7 +633,7 @@ function loop(now) {
     p.ammo = Math.min(3, p.ammo + dt / p.cfg.reload); p.inBush = bushes.some(b => Math.hypot(p.x - b.x, p.y - b.y) < b.r);
     if ((gameMode === 'showdown' || gameMode === 'knockout') && Math.hypot(p.x, p.y) > zoneR) { p.hp -= 500 * dt; if (p.hp <= 0) damageEntity(p, 1, null); }
     let vx = 0, vy = 0;
-       if (!p.isBot) { if (keys['KeyW'] || keys['ArrowUp']) vy -= 1; if (keys['KeyS'] || keys['ArrowDown']) vy += 1; if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1; if (keys['KeyD'] || keys['ArrowRight']) vx += 1; if (joyMove.x || joyMove.y) { vx = joyMove.x; vy = joyMove.y; } p.facing = getAimAngle(p); }
+    if (!p.isBot) { if (keys['KeyW'] || keys['ArrowUp']) vy -= 1; if (keys['KeyS'] || keys['ArrowDown']) vy += 1; if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1; if (keys['KeyD'] || keys['ArrowRight']) vx += 1; if (joyMove.x || joyMove.y) { vx = joyMove.x; vy = joyMove.y; } p.facing = getAimAngle(p); }
     else {
       p.aiTimer -= dt; let target = null, bestD = 640;
       entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && (!o.inBush || Math.hypot(o.x - p.x, o.y - p.y) < 130)) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bestD) { bestD = d; target = o; } } });
@@ -930,7 +712,7 @@ function loop(now) {
   bullets.forEach(b => { ctx.fillStyle = b.isSuper ? '#fff' : b.color; ctx.beginPath(); ctx.arc(b.x, b.y - 12, b.r, 0, Math.PI * 2); ctx.fill(); });
   effects.forEach(ef => { ctx.strokeStyle = ef.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (1.15 - ef.t), 0, Math.PI * 2); ctx.stroke(); });
   particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y - 10, pt.r, 0, Math.PI * 2); ctx.fill(); });
-   floatTexts.forEach(ft => { ctx.fillStyle = ft.color; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.txt, ft.x, ft.y); });
+  floatTexts.forEach(ft => { ctx.fillStyle = ft.color; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.txt, ft.x, ft.y); });
   ctx.restore();
 
   const bw = 220, bx = cv.width / 2 - bw / 2, by = cv.height - 56; ctx.fillStyle = 'rgba(10,16,32,0.9)'; ctx.fillRect(bx - 8, by - 8, bw + 16, 52);
@@ -943,6 +725,3 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-
-
-
