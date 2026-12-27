@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Онлайн Марио 2D — Мультиплеер, PvP и Чат</title>
+<title>Онлайн Марио 2D — Мультиплеер, Общий Мир, PvP и Чат</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body { background: #0f172a; color: #f8fafc; overflow: hidden; }
@@ -156,7 +156,7 @@ let inventory = new Array(
   { id: 'sword', count: 1 }
 );
 try { const si = JSON.parse(localStorage.getItem(INV_KEY)); if (Array.isArray(si) && si.length) inventory = si; } catch (e) {}
-let selSlot = 0, invOpen = false, dragIdx = null, hoverIdx = null;
+let selSlot = 0, invOpen = false, dragIdx = null, hoverIdx = null, devUnlocked = false;
 const remotePlayers = {};
 
 const myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 899));
@@ -191,6 +191,14 @@ function pushChatLine(nick, txt, sysColor) {
 }
 
 function openDevConsole() {
+  if (!devUnlocked) {
+    const pass = prompt('Введите пароль разработчика:');
+    if (pass !== '44211') {
+      if (pass !== null) alert('❌ Неверный пароль!');
+      return;
+    }
+    devUnlocked = true;
+  }
   document.getElementById('dev-nick').value = myNick;
   const selOnline = document.getElementById('dev-online-sel');
   selOnline.innerHTML = '<option value="' + myNick + '">' + myNick + ' (Вы)</option>';
@@ -215,24 +223,48 @@ function closeDevConsole() { document.getElementById('dev-modal').style.display 
 
 async function devGiveItem() {
   const target = (document.getElementById('dev-nick').value || '').trim();
-  const itemId = document.getElementById('dev-item').value;
+  const selEl = document.getElementById('dev-item');
+  const itemId = selEl.options[selEl.selectedIndex] ? selEl.options[selEl.selectedIndex].value : selEl.value;
   const cnt = Math.max(1, Math.min(999, Number(document.getElementById('dev-cnt').value) || 1));
-  if (!target) return;
-  const label = itemId === 'coin' ? ('🪙 +' + cnt + ' Монет') : (ITEMS[itemId].ico + ' ' + ITEMS[itemId].name + ' x' + cnt);
-  if (target === myNick) {
-    if (itemId === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + cnt)); saveInv(); }
-    else addItem(itemId, cnt);
-    playSfx('lucky'); addFloat(player.x, player.y - 26, '🎁 Выдано: ' + label, '#34d399');
-    closeDevConsole(); return;
+  if (!target || !itemId) return;
+
+  const cfg = ITEMS[itemId];
+  const label = itemId === 'coin' ? ('🪙 +' + cnt + ' Монет') : ((cfg ? cfg.ico + ' ' + cfg.name : itemId) + ' x' + cnt);
+
+  if (target.toLowerCase() === myNick.toLowerCase()) {
+    if (itemId === 'coin') {
+      localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + cnt));
+      saveInv();
+    } else {
+      addItem(itemId, cnt);
+    }
+    playSfx('lucky');
+    addFloat(player.x, player.y - 26, '🎁 Выдано: ' + label, '#34d399');
+    pushChatLine('', '🛠️ Вы выдали себе: ' + label, '#34d399');
+    closeDevConsole();
+    return;
   }
+
   const pid = 'mario_gift_' + encodeURIComponent(target);
   const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
   try {
     await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
-    await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'mario_gift_' + target, save_data: JSON.stringify({ id: Date.now(), from: myNick, itemId, cnt }) }) });
-    playSfx('lucky'); addFloat(player.x, player.y - 26, '📤 Отправлено ' + target + ': ' + label, '#34d399');
+    const res = await fetch(SB_URL, {
+      method: 'POST',
+      headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }),
+      body: JSON.stringify({
+        player_id: 'mario_gift_' + target,
+        save_data: JSON.stringify({ id: Date.now(), from: myNick, itemId, cnt })
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    playSfx('lucky');
+    addFloat(player.x, player.y - 26, '📤 Отправлено ' + target + ': ' + label, '#34d399');
+    pushChatLine('', '🛠️ Вы выдали ' + target + ': ' + label, '#34d399');
     closeDevConsole();
-  } catch (e) { alert('Ошибка отправки по сети'); }
+  } catch (e) {
+    alert('❌ Ошибка сети при выдаче игроку ' + target);
+  }
 }
 function dropSelectedItem() {
   const item = inventory.at(selSlot);
@@ -364,6 +396,18 @@ async function syncCloud() {
   } catch (e) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; }
 }
 
+const worldEdits = {};
+let lastWorldSig = '';
+async function sendWorldBlock(r, c, blk) {
+  const key = r + '_' + c;
+  worldEdits[key] = { r, c, blk, t: Date.now() };
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+  try {
+    await fetch(SB_URL + '?player_id=eq.mario_world_blocks', { method: 'DELETE', headers });
+    await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'mario_world_blocks', save_data: JSON.stringify(worldEdits) }) });
+  } catch (e) {}
+}
+
 async function sendPvpHit(targetNick, dmg, dir) {
   const pid = 'mario_hit_' + encodeURIComponent(targetNick);
   const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
@@ -372,7 +416,6 @@ async function sendPvpHit(targetNick, dmg, dir) {
     await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'mario_hit_' + targetNick, save_data: JSON.stringify({ id: Date.now(), from: myNick, dmg, dir }) }) });
   } catch (e) {}
 }
-
 async function syncLive() {
   if (liveBusy) return;
   liveBusy = true;
@@ -395,7 +438,7 @@ async function syncLive() {
       rows.forEach(r => {
         try {
           const p = JSON.parse(r.save_data);
-          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 12000) return;
+          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 10000) return;
           seen.add(p.nick);
           const prev = remotePlayers[p.nick];
           if (!prev) pushChatLine('', '🟢 ' + p.nick + ' зашёл на сервер', '#4ade80');
@@ -415,13 +458,30 @@ async function syncLive() {
       document.getElementById('ui-online').textContent = '👥 Игроков: ' + seen.size;
     }
 
+    const wRes = await fetch(SB_URL + '?player_id=eq.mario_world_blocks&select=save_data', { headers });
+    if (wRes.ok) {
+      const wRows = await wRes.json(), wFirst = Array.isArray(wRows) ? wRows.at(0) : null;
+      if (wFirst && wFirst.save_data && wFirst.save_data !== lastWorldSig) {
+        lastWorldSig = wFirst.save_data;
+        const parsed = JSON.parse(wFirst.save_data);
+        Object.keys(parsed).forEach(k => {
+          const ed = parsed[k];
+          if (ed && (!worldEdits[k] || ed.t > worldEdits[k].t)) {
+            worldEdits[k] = ed;
+            if (ed.r >= 0 && ed.r < ROWS && ed.c >= 0 && ed.c < COLS) map[ed.r][ed.c] = ed.blk;
+          }
+        });
+      }
+    }
+
     const hRes = await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick) + '&select=save_data', { headers });
     if (hRes.ok) {
       const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
       if (hFirst && hFirst.save_data) {
         const hit = JSON.parse(hFirst.save_data);
-        if (hit && hit.id && hit.id !== lastHitId && (Date.now() - hit.id) < 8000) {
+        if (hit && hit.id && hit.id !== lastHitId) {
           lastHitId = hit.id;
+          await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
           player.vy = -380; player.vx = (hit.dir || 1) * 320;
           player.hp = Math.max(1, player.hp - (hit.dmg || 1));
           document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp);
@@ -436,12 +496,14 @@ async function syncLive() {
       const gRows = await gRes.json(), gFirst = Array.isArray(gRows) ? gRows.at(0) : null;
       if (gFirst && gFirst.save_data) {
         const gift = JSON.parse(gFirst.save_data);
-        if (gift && gift.id && gift.id !== lastGiftId && (Date.now() - gift.id) < 15000) {
+        if (gift && gift.id && gift.id !== lastGiftId) {
           lastGiftId = gift.id;
-          if (gift.itemId === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + gift.cnt)); saveInv(); }
-          else if (ITEMS[gift.itemId]) addItem(gift.itemId, gift.cnt);
+          await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
+          if (gift.itemId === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + Number(gift.cnt || 1))); saveInv(); }
+          else if (ITEMS[gift.itemId]) addItem(gift.itemId, Number(gift.cnt || 1));
           const lbl = gift.itemId === 'coin' ? ('🪙 +' + gift.cnt) : (ITEMS[gift.itemId].ico + ' x' + gift.cnt);
           addFloat(player.x, player.y - 30, '🎁 ' + gift.from + ' выдал: ' + lbl, '#34d399');
+          pushChatLine('', '🎁 Получено от ' + gift.from + ': ' + lbl, '#34d399');
           playSfx('lucky');
         }
       }
@@ -472,7 +534,7 @@ for (let c = 6; c < COLS - 6; c += 6) { map[12][c] = 'lucky'; map[12][c + 1] = '
 function spawnLuckyRow() {
   for (let i = 0; i < 10; i++) {
     const c = 4 + Math.floor(Math.random() * (COLS - 8)), r = 8 + Math.floor(Math.random() * 5);
-    if (!map[r][c]) map[r][c] = 'lucky';
+    if (!map[r][c]) { map[r][c] = 'lucky'; sendWorldBlock(r, c, 'lucky'); }
   }
   playSfx('lucky');
 }
@@ -489,9 +551,9 @@ for (let i = 0; i < 12; i++) {
   mobs.push({ kind, x: 480 + i * 280, y: kind === 'bat' ? 440 : 620, vx: -80, hp: kind === 'turtle' ? 4 : 3 });
 }
 function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', life: 0.95 }); }
-
 function triggerLuckyBlock(r, c) {
   map[r][c] = 'stone';
+  sendWorldBlock(r, c, 'stone');
   bumps.push({ r, c, t: 0.18 });
   playSfx('lucky');
   const wx = c * TILE + TILE / 2, wy = r * TILE;
@@ -612,6 +674,7 @@ if (isMobileMode) {
     e.preventDefault(); actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, true);
   }, { passive: false });
 }
+
 function explodeAt(r, c) {
   playSfx('break');
   for (let dr = -2; dr <= 2; dr++) {
@@ -620,6 +683,7 @@ function explodeAt(r, c) {
       if (nr >= 0 && nr < ROWS - 1 && nc >= 0 && nc < COLS && map[nr][nc]) {
         addItem(map[nr][nc], 1);
         map[nr][nc] = null;
+        sendWorldBlock(nr, nc, null);
       }
     }
   }
@@ -645,6 +709,7 @@ function actAt(wx, wy, isBreak) {
     if (r >= 0 && r < ROWS - 1 && c >= 0 && c < COLS && map[r][c]) {
       const blk = map[r][c];
       map[r][c] = null;
+      sendWorldBlock(r, c, null);
       playSfx('break');
       addItem(blk, 1);
       addFloat(c * TILE + 24, r * TILE, '+1 ' + ITEMS[blk].ico, '#38bdf8');
@@ -696,6 +761,7 @@ function actAt(wx, wy, isBreak) {
     const overlap = player.x < (c + 1) * TILE && player.x + player.w > c * TILE && player.y < (r + 1) * TILE && player.y + player.h > r * TILE;
     if (!overlap) {
       map[r][c] = cfg.id;
+      sendWorldBlock(r, c, cfg.id);
       hand.count -= 1;
       if (hand.count <= 0) inventory[selSlot] = null;
       while (inventory.length > 0 && !inventory.at(inventory.length - 1)) inventory.pop();
@@ -703,7 +769,6 @@ function actAt(wx, wy, isBreak) {
     }
   }
 }
-
 cv.addEventListener('mousedown', e => {
   const wx = e.clientX + camX, wy = e.clientY + camY;
   actAt(wx, wy, e.button === 2 || e.shiftKey);
@@ -733,6 +798,7 @@ function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, cha
     ctx.fillText(chatTxt, x + 16, y - 32);
   }
 }
+
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -817,8 +883,8 @@ function loop(now) {
 
   Object.values(remotePlayers).forEach(rp => {
     if (typeof rp.tx === 'number') {
-      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 14);
-      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 14);
+      rp.x += (rp.tx - rp.x) * Math.min(1, dt * 22);
+      rp.y += (rp.ty - rp.y) * Math.min(1, dt * 22);
     }
     const rCol = MARIO_COLORS.at((rp.colorIdx || 0) % MARIO_COLORS.length);
     const rChat = (rp.chat && rp.chatUntil > Date.now()) ? rp.chat : '';
@@ -835,7 +901,7 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 pushChatLine('', '🟢 ' + myNick + ' (Вы) зашли на сервер', '#4ade80');
-syncCloud(); syncLive(); setInterval(syncLive, 250);
+syncCloud(); syncLive(); setInterval(syncLive, 1);
 </script>
 </body>
 </html>
