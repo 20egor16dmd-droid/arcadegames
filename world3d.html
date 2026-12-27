@@ -170,7 +170,7 @@ function createCam(w, h, fov) {
   return { x: 0, y: 5, z: 10, tx: 0, ty: 1.5, tz: 0, w: w, h: h, fov: fov || 520 };
 }
 
-function projectPt(pt, cam) {
+function toCamSpace(pt, cam) {
   let fx = cam.tx - cam.x, fy = cam.ty - cam.y, fz = cam.tz - cam.z;
   const fl = Math.hypot(fx, fy, fz) || 1;
   fx /= fl; fy /= fl; fz /= fl;
@@ -182,24 +182,44 @@ function projectPt(pt, cam) {
   const ux = -fy * rz, uy = fx * rz - fz * rx, uz = fy * rx;
 
   const dx = pt.x - cam.x, dy = pt.y - cam.y, dz = pt.z - cam.z;
-  const x1 = dx * rx + dz * rz;
-  const y1 = dx * ux + dy * uy + dz * uz;
-  const z1 = dx * fx + dy * fy + dz * fz;
+  return {
+    x: dx * rx + dz * rz,
+    y: dx * ux + dy * uy + dz * uz,
+    z: dx * fx + dy * fy + dz * fz
+  };
+}
 
-  if (z1 <= 0.3) return null;
-  const sc = cam.fov / z1;
-  return { sx: cam.w * 0.5 + x1 * sc, sy: cam.h * 0.5 - y1 * sc, z: z1 };
+function projectPt(pt, cam) {
+  const c = toCamSpace(pt, cam);
+  if (c.z <= 0.25) return null;
+  const sc = cam.fov / c.z;
+  return { sx: cam.w * 0.5 + c.x * sc, sy: cam.h * 0.5 - c.y * sc, z: c.z };
 }
 
 const BOX_FACES = [
-  { a: 3, b: 2, c: 6, d: 7, shade: 1.0 },
-  { a: 4, b: 5, c: 6, d: 7, shade: 0.85 },
+  { a: 3, b: 6, c: 7, d: 2, shade: 1.0 },
+  { a: 4, b: 7, c: 6, d: 5, shade: 0.85 },
   { a: 0, b: 1, c: 2, d: 3, shade: 0.72 },
-  { a: 0, b: 4, c: 7, d: 3, shade: 0.78 },
+  { a: 0, b: 3, c: 7, d: 4, shade: 0.78 },
   { a: 1, b: 5, c: 6, d: 2, shade: 0.9 }
 ];
 
 function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
+  // Нарезаем большие платформы на плитки 4x4, чтобы не было пропаданий у краёв экрана
+  if (!rotY && (w > 5 || d > 5)) {
+    const nx = Math.max(1, Math.ceil(w / 4));
+    const nz = Math.max(1, Math.ceil(d / 4));
+    const sw = w / nx, sd = d / nz;
+    const x0 = cx - w / 2 + sw / 2;
+    const z0 = cz - d / 2 + sd / 2;
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iz = 0; iz < nz; iz++) {
+        pushBoxFaces(list, x0 + ix * sw, cy, z0 + iz * sd, sw, h, sd, color, 0);
+      }
+    }
+    return;
+  }
+
   const rY = rotY || 0;
   const hw = w / 2, hh = h / 2, hd = d / 2;
   const local = [
@@ -289,9 +309,25 @@ function renderList(ctx, cam, list) {
       if (p) projected.push({ label: item.label, sx: p.sx, sy: p.sy, sortZ: p.z });
       continue;
     }
-    const p2d = item.pts.map(pt => projectPt(pt, cam));
-    if (p2d.some(p => !p)) continue;
-    const avgZ = (p2d[0].z + p2d[1].z + p2d[2].z + p2d[3].z) * 0.25;
+
+    const cs = item.pts.map(pt => toCamSpace(pt, cam));
+    if (cs.every(c => c.z <= 0.25)) continue;
+
+    // Отбраковка задних граней (Backface Culling) в пространстве камеры
+    const ux = cs[1].x - cs[0].x, uy = cs[1].y - cs[0].y, uz = cs[1].z - cs[0].z;
+    const vx = cs[2].x - cs[0].x, vy = cs[2].y - cs[0].y, vz = cs[2].z - cs[0].z;
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    if (nx * cs[0].x + ny * cs[0].y + nz * cs[0].z >= 0) continue;
+
+    const p2d = cs.map(c => {
+      const z = Math.max(0.25, c.z);
+      const sc = cam.fov / z;
+      return { sx: cam.w * 0.5 + c.x * sc, sy: cam.h * 0.5 - c.y * sc, z: c.z };
+    });
+
+    const avgZ = (cs[0].z + cs[1].z + cs[2].z + cs[3].z) * 0.25;
     projected.push({ p2d: p2d, color: item.color, sortZ: avgZ });
   }
   projected.sort((a, b) => b.sortZ - a.sortZ);
@@ -316,8 +352,8 @@ function renderList(ctx, cam, list) {
     ctx.closePath();
     ctx.fillStyle = f.color;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,0.14)';
+    ctx.lineWidth = 0.8;
     ctx.stroke();
   }
 }
