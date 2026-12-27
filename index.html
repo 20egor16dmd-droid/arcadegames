@@ -340,6 +340,7 @@ function openShop() {
     if (user) { const u = getU(); if (u[user]) { u[user].coins = c - 150; u[user].wSpins = (Number(u[user].wSpins) || 0) + 1; setU(u); } }
     else localStorage.setItem('gc_w_spins', String((Number(localStorage.getItem('gc_w_spins')) || 0) + 1));
     applyUser(user);
+    alert('✅ Билет куплен!');
   };
 }
 
@@ -382,9 +383,25 @@ function openLeaders(sortBy) {
   const wrap = el('div', null, null, box); wrap.className = 'm-list';
   if (!list.length) el('div', 'color:#94a3b8;font-size:13px', 'Пока нет зарегистрированных игроков', wrap);
   list.forEach((p, idx) => {
-    const r = el('div', 'display:flex;justify-content:space-between;background:#090d16;padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:13px;font-weight:700', null, wrap);
+    const r = el('div', 'display:flex;justify-content:space-between;align-items:center;background:#090d16;padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:13px;font-weight:700', null, wrap);
     el('span', null, (idx + 1) + '. 👤 ' + p.nick, r);
-    el('span', 'color:' + (byElo ? '#c084fc' : '#fbbf24'), byElo ? ('♟️ ' + p.elo + ' Elo') : ('🪙 ' + p.coins), r);
+    const right = el('div', 'display:flex;align-items:center;gap:8px', null, r);
+    el('span', 'color:' + (byElo ? '#c084fc' : '#fbbf24'), byElo ? ('♟️ ' + p.elo + ' Elo') : ('🪙 ' + p.coins), right);
+    if (user && p.nick !== user) {
+      const bRep = el('button', 'padding:3px 7px;font-size:11px;border-color:#ef4444;color:#f87171', '🚩', right);
+      bRep.className = 'btn'; bRep.title = 'Пожаловаться';
+      bRep.onclick = () => {
+        const reason = prompt('Причина жалобы на ' + p.nick + ':');
+        if (!reason) return;
+        const uAll = getU();
+        if (uAll[p.nick]) {
+          uAll[p.nick].reports = uAll[p.nick].reports || [];
+          uAll[p.nick].reports.push({ from: user, reason: reason, date: new Date().toLocaleString() });
+          setU(uAll);
+          alert('🚩 Жалоба отправлена разработчику!');
+        }
+      };
+    }
   });
 }
 
@@ -393,19 +410,63 @@ function openProfile() {
   const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
   el('div', 'font-size:15px;margin-bottom:8px;font-weight:800', 'Игрок: ' + (user || 'Гость'), box);
   el('div', 'font-size:13px;color:#c084fc;margin-bottom:6px', '♟️ Рейтинг в Шахматах: ' + (recs.chess_elo || 1000) + ' Elo (побед: ' + (recs.chess || 0) + ')', box);
-  el('div', 'font-size:13px;color:#fbbf24', '🪙 Баланс: ' + (localStorage.getItem('gc_coins') || 0) + ' монет', box);
+  el('div', 'font-size:13px;color:#fbbf24;margin-bottom:10px', '🪙 Баланс: ' + (localStorage.getItem('gc_coins') || 0) + ' монет', box);
+  const list = el('div', 'background:#090d16;padding:10px;border-radius:12px;font-size:12px;color:#cbd5e1', null, box);
+  const names = { snake: '🐍 Змейка', arkanoid: '🧱 Арканоид', flappy: '🐦 Прыгун', '2048': '🔢 2048', space: '🚀 Космос', minesweeper: '💣 Сапёр', tetris: '🧩 Тетрис', pong: '🏓 Пинг-Понг', catcher: '🍎 Ловец', cookie: '🍪 Печенька', world3d: '🌐 3D Мир' };
+  Object.keys(names).forEach(k => el('div', 'margin-bottom:4px', names[k] + ': ' + (Number(recs[k]) || 0), list));
 }
-
+</script>
+<script>
 function openFriends() {
   const box = modal('👥 Друзья');
-  el('div', 'font-size:13px;color:#94a3b8', 'Вы можете соревноваться с друзьями по рейтингу в «Лидерах» или встретиться в «3D Мире».', box);
+  if (!user) { el('div', 'font-size:13px;color:#94a3b8', 'Войдите в аккаунт, чтобы добавлять друзей.', box); return; }
+  const users = getU(), me = users[user];
+  me.friends = me.friends || [];
+
+  const row = el('div', 'display:flex;gap:6px;margin-bottom:10px', null, box);
+  const inp = el('input', 'flex:1;padding:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, row);
+  inp.placeholder = 'Ник друга';
+  const bAdd = el('button', null, '➕ Добавить', row); bAdd.className = 'btn-main';
+  bAdd.onclick = () => {
+    const fn = inp.value.trim();
+    if (!fn || fn === user || !users[fn]) { alert('Игрок не найден!'); return; }
+    if (!me.friends.includes(fn)) { me.friends.push(fn); setU(users); }
+    openFriends();
+  };
+
+  if (!me.friends.length) el('div', 'font-size:13px;color:#94a3b8', 'Список друзей пока пуст.', box);
+  me.friends.forEach(fn => {
+    const fData = users[fn] || {};
+    const item = el('div', 'display:flex;justify-content:space-between;background:#090d16;padding:8px 12px;border-radius:10px;margin-bottom:6px;font-size:13px', null, box);
+    el('span', 'font-weight:700', '👤 ' + fn, item);
+    el('span', 'color:#fbbf24', '🪙 ' + (Number(fData.coins) || 0), item);
+  });
 }
 
 function openClans() {
   const box = modal('🛡️ Кланы');
-  const cs = Object.values(getC());
-  if (!cs.length) el('div', 'font-size:13px;color:#94a3b8;margin-bottom:10px', 'Кланов пока нет.', box);
-  cs.forEach(c => el('div', 'background:#090d16;padding:8px 12px;border-radius:10px;margin-bottom:6px;font-size:13px', '[' + c.tag + '] ' + c.name + ' • 🏆 ' + (c.bonusCups || 0), box));
+  const cs = getC();
+  if (user) {
+    const row = el('div', 'display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-bottom:10px', null, box);
+    const iName = el('input', 'padding:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, row);
+    iName.placeholder = 'Название клана';
+    const iTag = el('input', 'padding:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, row);
+    iTag.placeholder = 'ТЕГ'; iTag.maxLength = 4;
+    const bCr = el('button', null, 'Создать', row); bCr.className = 'btn-main';
+    bCr.onclick = () => {
+      const nm = iName.value.trim(), tg = iTag.value.trim().toUpperCase();
+      if (nm.length < 2 || tg.length < 2) { alert('Введите название и тег!'); return; }
+      cs[nm] = { name: nm, tag: tg, owner: user, members: [user], bonusCups: 0 };
+      setC(cs); openClans();
+    };
+  }
+  const list = Object.values(cs);
+  if (!list.length) el('div', 'font-size:13px;color:#94a3b8', 'Кланов пока нет.', box);
+  list.forEach(c => {
+    const r = el('div', 'display:flex;justify-content:space-between;align-items:center;background:#090d16;padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:13px', null, box);
+    el('span', 'font-weight:700', '[' + c.tag + '] ' + c.name + ' (' + (c.members ? c.members.length : 1) + ' уч.)', r);
+    el('span', 'color:#38bdf8;font-weight:800', '🏆 ' + (c.bonusCups || 0), r);
+  });
 }
 
 async function syncToCloud() {
@@ -423,8 +484,8 @@ async function syncFromCloud() {
   try {
     const res = await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(user) + '&select=save_data', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
     const rows = await res.json();
-    if (rows && rows.length && rows[0].save_data) {
-      const all = getU(); all[user] = JSON.parse(rows[0].save_data); setU(all); applyUser(user);
+    if (rows && rows.length && rows.save_data) {
+      const all = getU(); all[user] = JSON.parse(rows.save_data); setU(all); applyUser(user);
       alert('⬇️ Прогресс загружен из облака!');
     } else alert('Сохранение не найдено');
   } catch (e) { alert('❌ Ошибка сети'); }
