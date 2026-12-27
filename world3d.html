@@ -179,7 +179,7 @@ function projectPt(pt, cam) {
   const rl = Math.hypot(rx, rz) || 1;
   rx /= rl; rz /= rl;
 
-  const ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;
+  const ux = -fy * rz, uy = fx * rz - fz * rx, uz = fy * rx;
 
   const dx = pt.x - cam.x, dy = pt.y - cam.y, dz = pt.z - cam.z;
   const x1 = dx * rx + dz * rz;
