@@ -23,6 +23,13 @@ function openDevPanel() {
   el('div', 'font-size:12px;color:#94a3b8;margin:8px 0 12px', 'Выберите действие:', box);
   const list = el('div', 'display:flex;flex-direction:column;gap:8px', null, box);
 
+  const bBuild = el('button', 'width:100%;padding:12px;background:linear-gradient(135deg,#059669,#10b981);font-size:14px', '🧱 Режим строителя (3D Мир)', list);
+  bBuild.className = 'btn-main';
+  bBuild.onclick = () => {
+    localStorage.setItem('gc_dev_builder_v1', '1');
+    location.href = 'world3d.html';
+  };
+
   const bCoins = el('button', 'width:100%;padding:12px;background:#d97706;font-size:14px', '🪙 Выдать монеты', list);
   bCoins.className = 'btn-main'; bCoins.onclick = () => openDevGiveUser('coins');
 
@@ -75,7 +82,6 @@ function openDevGiveUser(type) {
     st.style.color = '#34d399'; st.textContent = '✅ Игроку ' + target + ' выдано: ' + (val > 0 ? '+' : '') + val;
   };
 }
-
 function openDevGiveClan() {
   const box = modal('🏆 Выдать кубки клану'), clanList = Object.values(getC());
   el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Название или тег клана:', box);
@@ -104,6 +110,7 @@ function openDevGiveClan() {
     setC(cs); st.style.color = '#34d399'; st.textContent = '✅ Добавлено: +' + val + ' 🏆';
   };
 }
+
 function openDevReports() {
   const box = modal('🚩 Жалобы игроков');
   const bBack = el('button', 'margin-top:8px;width:100%', '← Назад в консоль', box);
