@@ -3,161 +3,223 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Игровой портал — 11 в 1</title>
+<title>Игровой Портал</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: radial-gradient(circle at 15% 15%, rgba(99,102,241,0.16), transparent 40%), linear-gradient(180deg, #060913 0%, #0b1121 100%); color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
-  #menu { max-width: 1040px; width: 100%; text-align: center; }
-  h1 { font-size: 40px; font-weight: 900; margin-bottom: 6px; background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .bar { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 14px; flex-wrap: wrap; background: rgba(15,23,42,0.75); padding: 10px 16px; border-radius: 16px; border: 1px solid rgba(148,163,184,0.15); }
-  .pill { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; }
-  .coins { background: rgba(251,191,36,0.14); border: 1px solid rgba(251,191,36,0.4); color: #fde047; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; }
-  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 8px 13px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; position: relative; }
-  .btn:hover { border-color: #818cf8; background: #263449; }
-  .dot { display: none; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: #10b981; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-top: 20px; }
-  .card { background: linear-gradient(180deg, rgba(30,41,59,0.75), rgba(15,23,42,0.92)); border: 1px solid rgba(148,163,184,0.18); border-radius: 18px; padding: 18px 12px; cursor: pointer; transition: 0.2s; }
-  .card:hover { transform: translateY(-5px); border-color: #818cf8; }
-  .ico { font-size: 34px; margin-bottom: 8px; }
-  .card p { font-size: 11px; color: #94a3b8; margin-top: 3px; }
-  .rec { display: inline-block; margin-top: 9px; padding: 4px 10px; border-radius: 999px; background: rgba(251,191,36,0.12); font-size: 12px; color: #fbbf24; font-weight: 800; }
-  .m-bg { position: fixed; inset: 0; background: rgba(9,13,22,0.86); z-index: 99; display: none; align-items: center; justify-content: center; padding: 16px; }
-  .m-box { width: 100%; max-width: 480px; background: #131b2e; border: 2px solid #263354; border-radius: 18px; padding: 20px; color: #f8fafc; max-height: 85vh; display: flex; flex-direction: column; text-align: left; }
-  .m-list { overflow-y: auto; margin-top: 10px; padding-right: 4px; }
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; background: #0f172a; border: 1px solid #1e293b; gap: 10px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at top, #131b2e, #060913 70%); color: #f8fafc; min-height: 100vh; padding: 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(15, 23, 42, 0.85); border: 1px solid #263354; border-radius: 18px; padding: 12px 16px; margin-bottom: 18px; backdrop-filter: blur(8px); }
+  .brand { font-size: 20px; font-weight: 900; background: linear-gradient(135deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { background: #090d16; border: 1px solid #334155; padding: 7px 12px; border-radius: 11px; font-weight: 800; font-size: 13px; }
+  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 8px 13px; border-radius: 11px; cursor: pointer; font-weight: 700; font-size: 13px; transition: 0.15s; }
+  .btn:hover { border-color: #38bdf8; transform: translateY(-1px); }
+  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 10px 16px; border-radius: 11px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .sec-title { font-size: 15px; font-weight: 800; color: #94a3b8; margin: 14px 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .card { background: #131b2e; border: 2px solid #263354; border-radius: 18px; padding: 16px; text-decoration: none; color: #f8fafc; display: flex; flex-direction: column; gap: 6px; transition: 0.18s; position: relative; overflow: hidden; }
+  .card:hover { border-color: #38bdf8; transform: translateY(-3px); box-shadow: 0 10px 25px rgba(56, 189, 248, 0.15); }
+  .card .emoji { font-size: 34px; }
+  .card h3 { font-size: 17px; font-weight: 800; color: #f8fafc; }
+  .card p { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+  .badge { position: absolute; top: 12px; right: 12px; background: rgba(99, 102, 241, 0.25); border: 1px solid #6366f1; color: #c7d2fe; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(6, 9, 19, 0.88); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .box { background: #131b2e; border: 2px solid #263354; border-radius: 20px; padding: 18px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+  .m-list { max-height: 60vh; overflow-y: auto; margin-top: 10px; }
 </style>
 </head>
 <body>
-<div id="menu">
-  <h1>Игровой Центр</h1>
-  <p style="color:#94a3b8">11 игр • Ежедневные, недельные и месячные задания</p>
-  <div class="bar">
-    <div class="pill" id="auth-status">Гость</div>
-    <div class="coins" id="coin-status">🪙 Монеты: 0</div>
-    <button class="btn-main" id="open-auth-btn" onclick="openAuth('login')">Войти / Регистрация</button>
-    <button class="btn" onclick="openQuests('daily')">📋 Задания<span class="dot" id="q-dot"></span></button>
-    <button class="btn" onclick="openShop()">🛒 Магазин</button>
-    <button class="btn" onclick="openWheel()">🎡 Фортуна<span class="dot" id="w-dot"></span></button>
-    <button class="btn" onclick="openLeaders('snake')">🏆 Лидеры</button>
-    <button class="btn" onclick="openProfileSearch()">🔍 Профиль</button>
-    <button class="btn" onclick="openFriends()">👥 Друзья<span class="dot" id="f-dot"></span></button>
-    <button class="btn" onclick="openClans('my')">🛡️ Кланы<span class="dot" id="c-dot"></span></button>
-    <button class="btn" style="border-color:#475569;color:#94a3b8" onclick="openDevAuth()">🛠️</button>
-    <button class="btn" id="mob-btn" onclick="toggleMobile()">📱 Режим телефона: ВЫКЛ</button>
-    <button class="btn" id="logout-btn" style="display:none" onclick="logoutUser()">Выйти</button>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">🎮 ИГРОВОЙ ПОРТАЛ</div>
+    <div class="stats">
+      <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
+      <div class="pill" style="color:#c084fc" id="ui-elo">♟️ Elo: 1000</div>
+      <button class="btn" id="ui-user" onclick="openAuthModal()">👤 Гость</button>
+      <button class="btn" id="ui-dev" style="display:none;border-color:#10b981;color:#34d399" onclick="openDevAuth()">🛠️ Dev</button>
+    </div>
   </div>
+
+  <div class="sec-title">🔥 Онлайн и Новинки</div>
   <div class="grid">
-    <div class="card" onclick="goGame('snake.html')"><div class="ico">🐍</div><h3>Змейка</h3><p>Сквозь стены</p><div class="rec">🏆 <span id="r-snake">0</span></div></div>
-    <div class="card" onclick="goGame('arkanoid.html')"><div class="ico">🧱</div><h3>Арканоид</h3><p>Разбей блоки</p><div class="rec">🏆 <span id="r-arkanoid">0</span></div></div>
-    <div class="card" onclick="goGame('flappy.html')"><div class="ico">🐦</div><h3>Прыгун</h3><p>Между колонн</p><div class="rec">🏆 <span id="r-flappy">0</span></div></div>
-    <div class="card" onclick="goGame('g2048.html')"><div class="ico">🔢</div><h3>2048</h3><p>Складывай плитки</p><div class="rec">🏆 <span id="r-g2048">0</span></div></div>
-    <div class="card" onclick="goGame('space.html')"><div class="ico">👾</div><h3>Космос</h3><p>Стреляй по врагам</p><div class="rec">🏆 <span id="r-space">0</span></div></div>
-    <div class="card" onclick="goGame('mines.html')"><div class="ico">💣</div><h3>Сапёр</h3><p>Логика и подсказки</p><div class="rec">🏆 <span id="r-mines">0</span></div></div>
-    <div class="card" onclick="goGame('tetris.html')"><div class="ico">🧩</div><h3>Тетрис</h3><p>Собирай линии</p><div class="rec">🏆 <span id="r-tetris">0</span></div></div>
-    <div class="card" onclick="goGame('pong.html')"><div class="ico">🏓</div><h3>Пинг-Понг</h3><p>Бот и Онлайн 1 на 1</p><div class="rec">🏆 <span id="r-pong">0</span></div></div>
-    <div class="card" onclick="goGame('catcher.html')"><div class="ico">🍎</div><h3>Ловец</h3><p>Лови звёзды</p><div class="rec">🏆 <span id="r-catcher">0</span></div></div>
-    <div class="card" onclick="goGame('cookie.html')"><div class="ico">🍪</div><h3>Печенька</h3><p>Кликай и пеки АФК</p><div class="rec">🏆 <span id="r-cookie">0</span></div></div>
-    <div class="card" onclick="goGame('world3d.html')"><div class="ico">🌐</div><h3>3D Мир</h3><p>Паркур и монеты онлайн</p><div class="rec">🏆 <span id="r-world3d">0</span></div></div>
+    <a href="chess.html" class="card">
+      <span class="badge">ELO</span>
+      <span class="emoji">♟️</span>
+      <h3>Шахматы</h3>
+      <p>Рейтинговые бои против ботов 800–1600 Elo (+монеты) или на двоих</p>
+    </a>
+
+    <a href="world3d.html" class="card">
+      <span class="badge">3D ONLINE</span>
+      <span class="emoji">🌐</span>
+      <h3>3D Мир Онлайн</h3>
+      <p>Редактор скинов, паркур-трассы с наградами и мультиплеер</p>
+    </a>
+  </div>
+
+  <div class="sec-title">🕹️ Аркады и Мини-игры</div>
+  <div class="grid">
+    <a href="clicker.html" class="card">
+      <span class="emoji">👆</span>
+      <h3>Кликер</h3>
+      <p>Прокачивай силу клика и зарабатывай монеты</p>
+    </a>
+
+    <a href="snake.html" class="card">
+      <span class="emoji">🐍</span>
+      <h3>Змейка</h3>
+      <p>Классическая змейка с бонусами и рекордами</p>
+    </a>
+
+    <a href="flappy.html" class="card">
+      <span class="emoji">🐦</span>
+      <h3>Flappy Bird</h3>
+      <p>Пролетай между трубами и ставь рекорды</p>
+    </a>
+
+    <a href="minesweeper.html" class="card">
+      <span class="emoji">💣</span>
+      <h3>Сапёр</h3>
+      <p>Разминируй поле и забирай награду</p>
+    </a>
+
+    <a href="tictactoe.html" class="card">
+      <span class="emoji">❌</span>
+      <h3>Крестики-нолики</h3>
+      <p>Быстрые партии против ИИ или друга</p>
+    </a>
+
+    <a href="2048.html" class="card">
+      <span class="emoji">🔢</span>
+      <h3>2048</h3>
+      <p>Соединяй плитки и доберись до 2048</p>
+    </a>
   </div>
 </div>
-<div class="m-bg" id="m-bg" onclick="if(event.target===this)closeM()"><div class="m-box" id="m-box"></div></div>
-<script src="menu.js"></script>
-<script src="profile.js"></script>
-<script src="wheel.js"></script>
-<script src="dev.js"></script>
-<script src="mobile.js"></script>
-<script src="friends.js"></script>
-<script src="clans.js"></script>
+
+<div id="modals"></div>
 <script>
-(function() {
-  var URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
-  var KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
-  var headers = {
-    'apikey': KEY,
-    'Authorization': 'Bearer ' + KEY,
-    'Content-Type': 'application/json',
-    'Prefer': 'return=minimal'
+const USERS_KEY = 'gc_users_v1';
+const ACTIVE_KEY = 'gc_active_user_v1';
+const CLANS_KEY = 'gc_clans_v1';
+
+let user = localStorage.getItem(ACTIVE_KEY) || null;
+
+function getU() {
+  try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; }
+}
+function setU(obj) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(obj));
+}
+function getC() {
+  try { return JSON.parse(localStorage.getItem(CLANS_KEY) || '{}'); } catch (e) { return {}; }
+}
+function setC(obj) {
+  localStorage.setItem(CLANS_KEY, JSON.stringify(obj));
+}
+
+function el(tag, css, txt, parent) {
+  const d = document.createElement(tag);
+  if (css) d.style.cssText = css;
+  if (txt !== null && txt !== undefined) d.textContent = txt;
+  if (parent) parent.appendChild(d);
+  return d;
+}
+
+function modal(title) {
+  const root = document.getElementById('modals');
+  root.innerHTML = '';
+  const bg = el('div', null, null, root);
+  bg.className = 'modal-bg';
+  bg.onclick = e => { if (e.target === bg) root.innerHTML = ''; };
+  const box = el('div', null, null, bg);
+  box.className = 'box';
+  const head = el('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px', null, box);
+  el('h2', 'font-size:18px;color:#38bdf8', title, head);
+  const x = el('button', 'padding:4px 10px', '✕', head);
+  x.className = 'btn';
+  x.onclick = () => { root.innerHTML = ''; };
+  return box;
+}
+
+function applyUser(nick) {
+  user = nick;
+  if (nick) localStorage.setItem(ACTIVE_KEY, nick);
+  else localStorage.removeItem(ACTIVE_KEY);
+
+  const users = getU();
+  const uData = (nick && users[nick]) ? users[nick] : null;
+
+  if (uData) {
+    localStorage.setItem('gc_coins', String(Number(uData.coins) || 0));
+    if (uData.records) {
+      const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+      Object.assign(recs, uData.records);
+      localStorage.setItem('gc_records', JSON.stringify(recs));
+    }
+  }
+
+  const coins = Number(localStorage.getItem('gc_coins') || 0);
+  let elo = 1000;
+  try {
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    if (typeof recs.chess_elo === 'number') elo = recs.chess_elo;
+  } catch (e) {}
+
+  document.getElementById('ui-coins').textContent = '🪙 ' + coins;
+  document.getElementById('ui-elo').textContent = '♟️ Elo: ' + elo;
+  document.getElementById('ui-user').textContent = nick ? ('👤 ' + nick) : '👤 Гость';
+
+  const isDev = (nick && nick.toLowerCase() === 'owner') || localStorage.getItem('gc_dev_builder_v1') === '1';
+  document.getElementById('ui-dev').style.display = isDev ? 'inline-block' : 'none';
+}
+
+function logoutUser() {
+  applyUser(null);
+  document.getElementById('modals').innerHTML = '';
+}
+
+function openAuthModal() {
+  const box = modal(user ? ('Профиль: ' + user) : 'Вход / Регистрация');
+  if (user) {
+    el('div', 'font-size:13px;color:#94a3b8;margin-bottom:12px', 'Ваш прогресс, монеты и рейтинг Elo привязаны к этому аккаунту.', box);
+    const bOut = el('button', 'width:100%;background:#dc2626', 'Выйти из аккаунта', box);
+    bOut.className = 'btn-main';
+    bOut.onclick = logoutUser;
+    return;
+  }
+
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Никнейм:', box);
+  const iNick = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  iNick.placeholder = 'Введите ник (например, owner)';
+
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Пароль:', box);
+  const iPass = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  iPass.type = 'password';
+  iPass.placeholder = 'Придумайте или введите пароль';
+
+  const err = el('div', 'color:#f87171;font-size:12px;min-height:18px;margin-bottom:6px', '', box);
+  const bGo = el('button', 'width:100%', 'Войти / Создать', box);
+  bGo.className = 'btn-main';
+  bGo.onclick = () => {
+    const n = iNick.value.trim();
+    const p = iPass.value.trim();
+    if (n.length < 2 || p.length < 2) { err.textContent = 'Минимум 2 символа в нике и пароле'; return; }
+    const all = getU();
+    if (all[n]) {
+      if (all[n].pass !== p) { err.textContent = '❌ Неверный пароль от аккаунта'; return; }
+    } else {
+      all[n] = { pass: p, coins: Number(localStorage.getItem('gc_coins') || 0), records: {} };
+      setU(all);
+    }
+    applyUser(n);
+    document.getElementById('modals').innerHTML = '';
   };
+}
 
-  function getDump() {
-    var d = {}, keys = [];
-    for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-    keys.sort();
-    for (var j = 0; j < keys.length; j++) d[keys[j]] = localStorage.getItem(keys[j]);
-    return JSON.stringify(d);
-  }
-
-  async function saveCloud(showAlert) {
-    var dataStr = getDump();
-    if (dataStr === '{}') {
-      if (showAlert) alert('Пока нечего сохранять');
-      return;
-    }
-    try {
-      await fetch(URL + '?player_id=eq.GLOBAL_PORTAL_DB', { method: 'DELETE', headers: headers });
-      var res = await fetch(URL, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify({ player_id: 'GLOBAL_PORTAL_DB', save_data: dataStr })
-      });
-      if (!res.ok) {
-        if (showAlert) alert('Ошибка: ' + await res.text());
-        return false;
-      }
-      sessionStorage.setItem('_cloud_synced', dataStr);
-      if (showAlert) alert('✅ Успешно сохранено в облако!');
-      return true;
-    } catch (e) {
-      if (showAlert) alert('Нет связи: ' + e.message);
-      return false;
-    }
-  }
-
-  async function loadCloud(showAlert) {
-    try {
-      var res = await fetch(URL + '?player_id=eq.GLOBAL_PORTAL_DB&select=save_data', { headers: headers });
-      if (!res.ok) return;
-      var rows = await res.json();
-      if (rows && rows.length > 0 && rows[0].save_data) {
-        var obj = JSON.parse(rows[0].save_data);
-        var sortedCloud = {};
-        Object.keys(obj).sort().forEach(function(k) { sortedCloud[k] = obj[k]; });
-        var cloudStr = JSON.stringify(sortedCloud);
-
-        if (cloudStr !== getDump() && sessionStorage.getItem('_cloud_synced') !== cloudStr) {
-          localStorage.clear();
-          for (var k in sortedCloud) localStorage.setItem(k, sortedCloud[k]);
-          sessionStorage.setItem('_cloud_synced', cloudStr);
-          if (showAlert) alert('✅ Данные загружены!');
-          location.reload();
-        } else if (showAlert) {
-          alert('✅ У вас уже самые свежие сохранения!');
-        }
-      } else if (showAlert) {
-        alert('В облаке пока пусто. Нажмите "⬆️ В облако".');
-      }
-    } catch (e) {}
-  }
-
-  var bar = document.querySelector('.bar');
-  if (bar && !document.getElementById('btn-up')) {
-    var b1 = document.createElement('button');
-    b1.id = 'btn-up'; b1.className = 'btn'; b1.innerHTML = '⬆️ В облако';
-    b1.onclick = function() { saveCloud(true); };
-    bar.appendChild(b1);
-
-    var b2 = document.createElement('button');
-    b2.id = 'btn-dn'; b2.className = 'btn'; b2.innerHTML = '⬇️ Из облака';
-    b2.onclick = function() {
-      sessionStorage.removeItem('_cloud_synced');
-      loadCloud(true);
-    };
-    bar.appendChild(b2);
-  }
-
-  loadCloud(false);
-})();
+applyUser(user);
 </script>
+<script src="dev.js"></script>
 </body>
 </html>
