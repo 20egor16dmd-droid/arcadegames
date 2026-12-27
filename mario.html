@@ -36,7 +36,7 @@
 <body>
 <div class="hud">
   <button class="btn" onclick="location.href='index.html'">← В меню</button>
-  <div class="pill" id="cloud-st" style="color:#38bdf8;cursor:pointer" onclick="syncCloud()">☁️ Supabase</div>
+  <div class="pill" id="cloud-st" style="color:#38bdf8;cursor:pointer" onclick="syncCloud(false)">☁️ Supabase</div>
   <div class="pill" style="color:#34d399" id="ui-online">👥 Игроков: 1</div>
   <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
   <div class="pill" style="color:#f87171" id="ui-hp">❤️❤️❤️❤️❤️</div>
@@ -81,8 +81,8 @@
       </div>
       <label style="font-size:12px;color:#94a3b8">Какой предмет выдать:</label>
       <select class="chat-in" id="dev-item"></select>
-      <label style="font-size:12px;color:#94a3b8">Сколько штук:</label>
-      <input class="chat-in" id="dev-cnt" type="number" min="1" max="999" value="1">
+      <label style="font-size:12px;color:#94a3b8">Сколько штук (макс. 9999):</label>
+      <input class="chat-in" id="dev-cnt" type="number" min="1" max="9999" value="1">
       <button class="btn" style="background:#10b981;color:#052e16;border-color:#6ee7b7;font-size:14px;padding:10px;margin-top:4px" onclick="devGiveItem()">🎁 ВЫДАТЬ ПРЕДМЕТ</button>
     </div>
   </div>
@@ -149,13 +149,27 @@ const ITEMS = {
   star:    { id: 'star',    ico: '⭐', name: 'Супер-звезда',    type: 'buff' }
 };
 
+function cleanInventory(arr) {
+  if (!Array.isArray(arr)) return [];
+  const valid = [];
+  for (let i = 0; i < arr.length && valid.length < 24; i++) {
+    const it = arr[i];
+    if (it && typeof it === 'object' && ITEMS[it.id]) {
+      const cnt = Math.max(1, Math.min(9999, Math.floor(Number(it.count) || 1)));
+      valid.push({ id: it.id, count: cnt });
+    } else if (it === null) valid.push(null);
+  }
+  while (valid.length > 0 && !valid[valid.length - 1]) valid.pop();
+  return valid;
+}
+
 let inventory = new Array(
   { id: 'brick', count: 14 },
   { id: 'grass', count: 16 },
   { id: 'lucky', count: 4 },
   { id: 'sword', count: 1 }
 );
-try { const si = JSON.parse(localStorage.getItem(INV_KEY)); if (Array.isArray(si) && si.length) inventory = si; } catch (e) {}
+try { const si = JSON.parse(localStorage.getItem(INV_KEY)); if (Array.isArray(si) && si.length) inventory = cleanInventory(si); } catch (e) {}
 let selSlot = 0, invOpen = false, dragIdx = null, hoverIdx = null, devUnlocked = false;
 const remotePlayers = {};
 
@@ -225,7 +239,7 @@ async function devGiveItem() {
   const target = (document.getElementById('dev-nick').value || '').trim();
   const selEl = document.getElementById('dev-item');
   const itemId = selEl.options[selEl.selectedIndex] ? selEl.options[selEl.selectedIndex].value : selEl.value;
-  const cnt = Math.max(1, Math.min(999, Number(document.getElementById('dev-cnt').value) || 1));
+  const cnt = Math.max(1, Math.min(9999, Math.floor(Number(document.getElementById('dev-cnt').value) || 1)));
   if (!target || !itemId) return;
 
   const cfg = ITEMS[itemId];
@@ -245,19 +259,9 @@ async function devGiveItem() {
     return;
   }
 
-  const pid = 'mario_gift_' + encodeURIComponent(target);
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
   try {
-    await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
-    const res = await fetch(SB_URL, {
-      method: 'POST',
-      headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }),
-      body: JSON.stringify({
-        player_id: 'mario_gift_' + target,
-        save_data: JSON.stringify({ id: Date.now(), from: myNick, itemId, cnt })
-      })
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const ok = await upsertSave('mario_gift_' + target, { id: Date.now(), from: myNick, itemId, cnt });
+    if (!ok) throw new Error('Gift failed');
     playSfx('lucky');
     addFloat(player.x, player.y - 26, '📤 Отправлено ' + target + ': ' + label, '#34d399');
     pushChatLine('', '🛠️ Вы выдали ' + target + ': ' + label, '#34d399');
@@ -284,20 +288,25 @@ function dropSelectedItem() {
 }
 
 function saveInv() {
+  inventory = cleanInventory(inventory);
   localStorage.setItem(INV_KEY, JSON.stringify(inventory));
   document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
   renderHotbar();
   if (invOpen) renderInvGrid();
-  syncCloud();
+  syncCloud(true);
 }
 
 function addItem(id, cnt) {
+  if (!ITEMS[id]) return;
+  const addCnt = Math.max(1, Math.min(9999, Math.floor(Number(cnt) || 1)));
+  inventory = cleanInventory(inventory);
   const ex = inventory.find(x => x && x.id === id);
-  if (ex) ex.count += cnt;
-  else {
+  if (ex) {
+    ex.count = Math.min(9999, ex.count + addCnt);
+  } else {
     const emptyIdx = inventory.findIndex(x => !x);
-    if (emptyIdx !== -1) inventory[emptyIdx] = { id, count: cnt };
-    else if (inventory.length < 24) inventory.push({ id, count: cnt });
+    if (emptyIdx !== -1) inventory[emptyIdx] = { id, count: addCnt };
+    else if (inventory.length < 24) inventory.push({ id, count: addCnt });
     else { addFloat(player.x, player.y - 24, 'Рюкзак полон (24/24)!', '#f87171'); return; }
   }
   saveInv();
@@ -374,24 +383,50 @@ function renderInvGrid() {
   }
 }
 
-async function syncCloud() {
+async function upsertSave(rawId, dataObj) {
+  const enc = encodeURIComponent(rawId);
+  const str = JSON.stringify(dataObj);
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+  const pRes = await fetch(SB_URL + '?player_id=eq.' + enc, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ save_data: str })
+  });
+  if (pRes.ok) {
+    const updated = await pRes.json();
+    if (Array.isArray(updated) && updated.length > 0) return true;
+  }
+  const cRes = await fetch(SB_URL, {
+    method: 'POST',
+    headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }),
+    body: JSON.stringify({ player_id: rawId, save_data: str })
+  });
+  return cRes.ok;
+}
+
+async function syncCloud(forcePush) {
   const st = document.getElementById('cloud-st');
   st.textContent = '☁️ Синхр...';
   const pid = 'MARIO_' + encodeURIComponent(myNick);
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   try {
-    const res = await fetch(SB_URL + '?player_id=eq.' + pid + '&select=save_data', { headers });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
-    if (first && first.save_data) {
-      const mSave = JSON.parse(first.save_data);
-      if (Array.isArray(mSave.inv)) { inventory = mSave.inv; renderHotbar(); }
-      localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(mSave.coins) || 0)));
+    if (!forcePush) {
+      const res = await fetch(SB_URL + '?player_id=eq.' + pid + '&select=save_data', { headers });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
+      if (first && first.save_data) {
+        const mSave = JSON.parse(first.save_data);
+        if (Array.isArray(mSave.inv)) {
+          inventory = cleanInventory(mSave.inv);
+          localStorage.setItem(INV_KEY, JSON.stringify(inventory));
+          renderHotbar();
+        }
+        localStorage.setItem('gc_coins', String(Math.max(Number(localStorage.getItem('gc_coins') || 0), Number(mSave.coins) || 0)));
+      }
     }
     const coins = Number(localStorage.getItem('gc_coins') || 0);
-    await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
-    const up = await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'MARIO_' + myNick, save_data: JSON.stringify({ nick: myNick, inv: inventory, coins, colorIdx }) }) });
-    if (!up.ok) throw new Error('HTTP ' + up.status);
+    const ok = await upsertSave('MARIO_' + myNick, { nick: myNick, inv: inventory, coins, colorIdx });
+    if (!ok) throw new Error('Upsert failed');
     st.textContent = '☁️ В облаке'; st.style.color = '#4ade80';
   } catch (e) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; }
 }
@@ -401,26 +436,16 @@ let lastWorldSig = '';
 async function sendWorldBlock(r, c, blk) {
   const key = r + '_' + c;
   worldEdits[key] = { r, c, blk, t: Date.now() };
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
-  try {
-    await fetch(SB_URL + '?player_id=eq.mario_world_blocks', { method: 'DELETE', headers });
-    await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'mario_world_blocks', save_data: JSON.stringify(worldEdits) }) });
-  } catch (e) {}
+  try { await upsertSave('mario_world_blocks', worldEdits); } catch (e) {}
 }
 
 async function sendPvpHit(targetNick, dmg, dir) {
-  const pid = 'mario_hit_' + encodeURIComponent(targetNick);
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
-  try {
-    await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
-    await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'mario_hit_' + targetNick, save_data: JSON.stringify({ id: Date.now(), from: myNick, dmg, dir }) }) });
-  } catch (e) {}
+  try { await upsertSave('mario_hit_' + targetNick, { id: Date.now(), from: myNick, dmg, dir }); } catch (e) {}
 }
 async function syncLive() {
   if (liveBusy) return;
   liveBusy = true;
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
-  const pid = 'mario_live_' + encodeURIComponent(myNick);
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
   const mePayload = {
     nick: myNick, x: Math.round(player.x), y: Math.round(player.y),
@@ -429,8 +454,7 @@ async function syncLive() {
     t: Date.now()
   };
   try {
-    await fetch(SB_URL + '?player_id=eq.' + pid, { method: 'DELETE', headers });
-    await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: 'mario_live_' + myNick, save_data: JSON.stringify(mePayload) }) });
+    await upsertSave('mario_live_' + myNick, mePayload);
 
     const res = await fetch(SB_URL + '?player_id=like.mario_live_*&select=save_data', { headers });
     if (res.ok) {
@@ -438,7 +462,7 @@ async function syncLive() {
       rows.forEach(r => {
         try {
           const p = JSON.parse(r.save_data);
-          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 10000) return;
+          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
           seen.add(p.nick);
           const prev = remotePlayers[p.nick];
           if (!prev) pushChatLine('', '🟢 ' + p.nick + ' зашёл на сервер', '#4ade80');
@@ -446,16 +470,20 @@ async function syncLive() {
           const nx = Number(p.x) || 0, ny = Number(p.y) || 0;
           if (prev) { p.x = prev.x; p.y = prev.y; p.tx = nx; p.ty = ny; }
           else { p.tx = nx; p.ty = ny; }
+          p.missCount = 0;
           remotePlayers[p.nick] = p;
         } catch (e) {}
       });
       Object.keys(remotePlayers).forEach(k => {
         if (!seen.has(k)) {
-          pushChatLine('', '🔴 ' + k + ' вышел с сервера', '#f87171');
-          delete remotePlayers[k];
+          remotePlayers[k].missCount = (remotePlayers[k].missCount || 0) + 1;
+          if (remotePlayers[k].missCount >= 15) {
+            pushChatLine('', '🔴 ' + k + ' вышел с сервера', '#f87171');
+            delete remotePlayers[k];
+          }
         }
       });
-      document.getElementById('ui-online').textContent = '👥 Игроков: ' + seen.size;
+      document.getElementById('ui-online').textContent = '👥 Игроков: ' + (Object.keys(remotePlayers).length + 1);
     }
 
     const wRes = await fetch(SB_URL + '?player_id=eq.mario_world_blocks&select=save_data', { headers });
@@ -769,6 +797,7 @@ function actAt(wx, wy, isBreak) {
     }
   }
 }
+
 cv.addEventListener('mousedown', e => {
   const wx = e.clientX + camX, wy = e.clientY + camY;
   actAt(wx, wy, e.button === 2 || e.shiftKey);
@@ -901,7 +930,7 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 pushChatLine('', '🟢 ' + myNick + ' (Вы) зашли на сервер', '#4ade80');
-syncCloud(); syncLive(); setInterval(syncLive, 1);
+syncCloud(false); syncLive(); setInterval(syncLive, 1);
 </script>
 </body>
 </html>
