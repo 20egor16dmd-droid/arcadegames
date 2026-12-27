@@ -3,97 +3,180 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Игровой Портал</title>
+<title>Игровой Портал — 12 в 1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body { background: radial-gradient(circle at top, #131b2e, #060913 70%); color: #f8fafc; min-height: 100vh; padding: 16px; }
-  .wrap { max-width: 980px; margin: 0 auto; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(15, 23, 42, 0.85); border: 1px solid #263354; border-radius: 18px; padding: 12px 16px; margin-bottom: 18px; backdrop-filter: blur(8px); }
-  .brand { font-size: 20px; font-weight: 900; background: linear-gradient(135deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill { background: #090d16; border: 1px solid #334155; padding: 7px 12px; border-radius: 11px; font-weight: 800; font-size: 13px; }
-  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 8px 13px; border-radius: 11px; cursor: pointer; font-weight: 700; font-size: 13px; transition: 0.15s; }
+  .wrap { max-width: 1020px; margin: 0 auto; }
+  .top { background: rgba(15, 23, 42, 0.88); border: 1px solid #263354; border-radius: 20px; padding: 14px 16px; margin-bottom: 18px; backdrop-filter: blur(8px); display: flex; flex-direction: column; gap: 10px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand { font-size: 21px; font-weight: 900; background: linear-gradient(135deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nav-btns { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .pill { background: #090d16; border: 1px solid #334155; padding: 7px 12px; border-radius: 11px; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
+  .btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 7px 12px; border-radius: 11px; cursor: pointer; font-weight: 700; font-size: 12px; transition: 0.15s; position: relative; }
   .btn:hover { border-color: #38bdf8; transform: translateY(-1px); }
-  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 10px 16px; border-radius: 11px; font-weight: 800; font-size: 14px; cursor: pointer; }
-  .sec-title { font-size: 15px; font-weight: 800; color: #94a3b8; margin: 14px 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-  .card { background: #131b2e; border: 2px solid #263354; border-radius: 18px; padding: 16px; text-decoration: none; color: #f8fafc; display: flex; flex-direction: column; gap: 6px; transition: 0.18s; position: relative; overflow: hidden; }
-  .card:hover { border-color: #38bdf8; transform: translateY(-3px); box-shadow: 0 10px 25px rgba(56, 189, 248, 0.15); }
+  .btn-main { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; padding: 8px 14px; border-radius: 11px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; background: #ef4444; border-radius: 50%; display: none; }
+  .sec-title { font-size: 13px; font-weight: 800; color: #94a3b8; margin: 16px 0 10px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+  .card { background: #131b2e; border: 2px solid #263354; border-radius: 18px; padding: 16px; text-decoration: none; color: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; transition: 0.18s; position: relative; overflow: hidden; }
+  .card:hover { border-color: #38bdf8; transform: translateY(-3px); box-shadow: 0 10px 25px rgba(56, 189, 248, 0.16); }
   .card .emoji { font-size: 34px; }
-  .card h3 { font-size: 17px; font-weight: 800; color: #f8fafc; }
-  .card p { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+  .card h3 { font-size: 16px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+  .card p { font-size: 12px; color: #94a3b8; line-height: 1.35; }
+  .rec { margin-top: 6px; align-self: flex-start; background: #090d16; border: 1px solid #1e293b; color: #fbbf24; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 8px; }
   .badge { position: absolute; top: 12px; right: 12px; background: rgba(99, 102, 241, 0.25); border: 1px solid #6366f1; color: #c7d2fe; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
   .modal-bg { position: fixed; inset: 0; background: rgba(6, 9, 19, 0.88); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; }
-  .box { background: #131b2e; border: 2px solid #263354; border-radius: 20px; padding: 18px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
-  .m-list { max-height: 60vh; overflow-y: auto; margin-top: 10px; }
+  .box { background: #131b2e; border: 2px solid #263354; border-radius: 20px; padding: 18px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+  .m-list { max-height: 58vh; overflow-y: auto; margin-top: 10px; }
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <div class="top">
-    <div class="brand">🎮 ИГРОВОЙ ПОРТАЛ</div>
-    <div class="stats">
-      <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
-      <div class="pill" style="color:#c084fc" id="ui-elo">♟️ Elo: 1000</div>
-      <button class="btn" id="ui-user" onclick="openAuthModal()">👤 Гость</button>
-      <button class="btn" id="ui-dev" style="display:none;border-color:#10b981;color:#34d399" onclick="openDevAuth()">🛠️ Dev</button>
+    <div class="top-row">
+      <div class="brand">🎮 ИГРОВОЙ ПОРТАЛ</div>
+      <div class="nav-btns">
+        <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
+        <div class="pill" style="color:#c084fc" id="ui-elo">♟️ Elo: 1000</div>
+        <button class="btn-main" id="ui-user" onclick="openAuthModal()">👤 Гость</button>
+        <button class="btn" style="border-color:#10b981;color:#34d399" onclick="openDevAuth()" title="Консоль разработчика">🛠️ Dev</button>
+      </div>
+    </div>
+
+    <div class="top-row">
+      <div class="nav-btns">
+        <button class="btn" onclick="openQuests()">📋 Задания</button>
+        <button class="btn" onclick="openShop()">🏪 Магазин</button>
+        <button class="btn" onclick="openWheel()">🎡 Фортуна<span class="dot" id="wheel-dot"></span></button>
+        <button class="btn" onclick="openLeaders()">🏆 Лидеры</button>
+        <button class="btn" onclick="openProfile()">👤 Профиль</button>
+        <button class="btn" onclick="openFriends()">👥 Друзья</button>
+        <button class="btn" onclick="openClans()">🛡️ Кланы</button>
+      </div>
+      <div class="nav-btns">
+        <button class="btn" id="ui-mob" onclick="toggleMobile()">📱 Телефон: ВЫКЛ</button>
+        <button class="btn" onclick="syncToCloud()">⬆️ В облако</button>
+        <button class="btn" onclick="syncFromCloud()">⬇️ Из облака</button>
+      </div>
     </div>
   </div>
-
-  <div class="sec-title">🔥 Онлайн и Новинки</div>
+  <div class="sec-title">🔥 Онлайн и Рейтинговые игры</div>
   <div class="grid">
     <a href="chess.html" class="card">
       <span class="badge">ELO</span>
-      <span class="emoji">♟️</span>
-      <h3>Шахматы</h3>
-      <p>Рейтинговые бои против ботов 800–1600 Elo (+монеты) или на двоих</p>
+      <div>
+        <span class="emoji">♟️</span>
+        <h3>Шахматы</h3>
+        <p>Рейтинговые партии против ботов 800–1600 Elo или на двоих</p>
+      </div>
+      <div class="rec" style="color:#c084fc" id="r-chess">📊 1000 Elo</div>
     </a>
 
     <a href="world3d.html" class="card">
       <span class="badge">3D ONLINE</span>
-      <span class="emoji">🌐</span>
-      <h3>3D Мир Онлайн</h3>
-      <p>Редактор скинов, паркур-трассы с наградами и мультиплеер</p>
+      <div>
+        <span class="emoji">🌐</span>
+        <h3>3D Мир Онлайн</h3>
+        <p>Редактор скинов, паркур с наградами и мультиплеер</p>
+      </div>
+      <div class="rec" id="r-world3d">🏆 0</div>
+    </a>
+
+    <a href="pong.html" class="card">
+      <span class="badge">1 НА 1</span>
+      <div>
+        <span class="emoji">🏓</span>
+        <h3>Пинг-Понг</h3>
+        <p>Сразись против умного бота или игрока онлайн 1 на 1</p>
+      </div>
+      <div class="rec" id="r-pong">🏆 0</div>
     </a>
   </div>
 
-  <div class="sec-title">🕹️ Аркады и Мини-игры</div>
+  <div class="sec-title">🕹️ Аркады и Головоломки</div>
   <div class="grid">
-    <a href="clicker.html" class="card">
-      <span class="emoji">👆</span>
-      <h3>Кликер</h3>
-      <p>Прокачивай силу клика и зарабатывай монеты</p>
+    <a href="snake.html" class="card">
+      <div>
+        <span class="emoji">🐍</span>
+        <h3>Змейка</h3>
+        <p>Классическая змейка сквозь стены с бонусами</p>
+      </div>
+      <div class="rec" id="r-snake">🏆 0</div>
     </a>
 
-    <a href="snake.html" class="card">
-      <span class="emoji">🐍</span>
-      <h3>Змейка</h3>
-      <p>Классическая змейка с бонусами и рекордами</p>
+    <a href="arkanoid.html" class="card">
+      <div>
+        <span class="emoji">🧱</span>
+        <h3>Арканоид</h3>
+        <p>Разбивай цветные блоки и лови усиления</p>
+      </div>
+      <div class="rec" id="r-arkanoid">🏆 0</div>
     </a>
 
     <a href="flappy.html" class="card">
-      <span class="emoji">🐦</span>
-      <h3>Flappy Bird</h3>
-      <p>Пролетай между трубами и ставь рекорды</p>
-    </a>
-
-    <a href="minesweeper.html" class="card">
-      <span class="emoji">💣</span>
-      <h3>Сапёр</h3>
-      <p>Разминируй поле и забирай награду</p>
-    </a>
-
-    <a href="tictactoe.html" class="card">
-      <span class="emoji">❌</span>
-      <h3>Крестики-нолики</h3>
-      <p>Быстрые партии против ИИ или друга</p>
+      <div>
+        <span class="emoji">🐦</span>
+        <h3>Прыгун</h3>
+        <p>Пролетай между колонн и ставь новые рекорды</p>
+      </div>
+      <div class="rec" id="r-flappy">🏆 0</div>
     </a>
 
     <a href="2048.html" class="card">
-      <span class="emoji">🔢</span>
-      <h3>2048</h3>
-      <p>Соединяй плитки и доберись до 2048</p>
+      <div>
+        <span class="emoji">🔢</span>
+        <h3>2048</h3>
+        <p>Складывай плитки с числами и доберись до 2048</p>
+      </div>
+      <div class="rec" id="r-2048">🏆 0</div>
+    </a>
+
+    <a href="space.html" class="card">
+      <div>
+        <span class="emoji">🚀</span>
+        <h3>Космос</h3>
+        <p>Управляй звездолётом и отбивай атаки врагов</p>
+      </div>
+      <div class="rec" id="r-space">🏆 0</div>
+    </a>
+
+    <a href="minesweeper.html" class="card">
+      <div>
+        <span class="emoji">💣</span>
+        <h3>Сапёр</h3>
+        <p>Логическая классика с умными подсказками</p>
+      </div>
+      <div class="rec" id="r-minesweeper">🏆 0</div>
+    </a>
+
+    <a href="tetris.html" class="card">
+      <div>
+        <span class="emoji">🧩</span>
+        <h3>Тетрис</h3>
+        <p>Собирай полные линии и ускоряй темп</p>
+      </div>
+      <div class="rec" id="r-tetris">🏆 0</div>
+    </a>
+
+    <a href="catcher.html" class="card">
+      <div>
+        <span class="emoji">🍎</span>
+        <h3>Ловец</h3>
+        <p>Лови падающие звёзды и избегай бомб</p>
+      </div>
+      <div class="rec" id="r-catcher">🏆 0</div>
+    </a>
+
+    <a href="cookie.html" class="card">
+      <span class="badge">AFK</span>
+      <div>
+        <span class="emoji">🍪</span>
+        <h3>Печенька</h3>
+        <p>Кликай, покупай пекарни и пеки печеньки АФК</p>
+      </div>
+      <div class="rec" id="r-cookie">🏆 0</div>
     </a>
   </div>
 </div>
@@ -103,21 +186,15 @@
 const USERS_KEY = 'gc_users_v1';
 const ACTIVE_KEY = 'gc_active_user_v1';
 const CLANS_KEY = 'gc_clans_v1';
+const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
+const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 
 let user = localStorage.getItem(ACTIVE_KEY) || null;
 
-function getU() {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; }
-}
-function setU(obj) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(obj));
-}
-function getC() {
-  try { return JSON.parse(localStorage.getItem(CLANS_KEY) || '{}'); } catch (e) { return {}; }
-}
-function setC(obj) {
-  localStorage.setItem(CLANS_KEY, JSON.stringify(obj));
-}
+function getU() { try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; } }
+function setU(o) { localStorage.setItem(USERS_KEY, JSON.stringify(o)); }
+function getC() { try { return JSON.parse(localStorage.getItem(CLANS_KEY) || '{}'); } catch (e) { return {}; } }
+function setC(o) { localStorage.setItem(CLANS_KEY, JSON.stringify(o)); }
 
 function el(tag, css, txt, parent) {
   const d = document.createElement(tag);
@@ -130,17 +207,19 @@ function el(tag, css, txt, parent) {
 function modal(title) {
   const root = document.getElementById('modals');
   root.innerHTML = '';
-  const bg = el('div', null, null, root);
-  bg.className = 'modal-bg';
+  const bg = el('div', null, null, root); bg.className = 'modal-bg';
   bg.onclick = e => { if (e.target === bg) root.innerHTML = ''; };
-  const box = el('div', null, null, bg);
-  box.className = 'box';
+  const box = el('div', null, null, bg); box.className = 'box';
   const head = el('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px', null, box);
   el('h2', 'font-size:18px;color:#38bdf8', title, head);
-  const x = el('button', 'padding:4px 10px', '✕', head);
-  x.className = 'btn';
+  const x = el('button', 'padding:4px 10px', '✕', head); x.className = 'btn';
   x.onclick = () => { root.innerHTML = ''; };
   return box;
+}
+
+function updWheelDot() {
+  const spins = user ? (Number((getU()[user] || {}).wSpins) || 0) : (Number(localStorage.getItem('gc_w_spins')) || 0);
+  document.getElementById('wheel-dot').style.display = spins > 0 ? 'block' : 'none';
 }
 
 function applyUser(nick) {
@@ -150,29 +229,28 @@ function applyUser(nick) {
 
   const users = getU();
   const uData = (nick && users[nick]) ? users[nick] : null;
+  let recs = {};
+  try { recs = JSON.parse(localStorage.getItem('gc_records') || '{}'); } catch (e) {}
 
   if (uData) {
     localStorage.setItem('gc_coins', String(Number(uData.coins) || 0));
-    if (uData.records) {
-      const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
-      Object.assign(recs, uData.records);
-      localStorage.setItem('gc_records', JSON.stringify(recs));
-    }
+    if (uData.records) { Object.assign(recs, uData.records); localStorage.setItem('gc_records', JSON.stringify(recs)); }
   }
 
   const coins = Number(localStorage.getItem('gc_coins') || 0);
-  let elo = 1000;
-  try {
-    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
-    if (typeof recs.chess_elo === 'number') elo = recs.chess_elo;
-  } catch (e) {}
+  const elo = (typeof recs.chess_elo === 'number') ? recs.chess_elo : 1000;
 
+  document.getElementById('ui-user').textContent = nick ? ('👤 ' + nick) : '👤 Гость';
   document.getElementById('ui-coins').textContent = '🪙 ' + coins;
   document.getElementById('ui-elo').textContent = '♟️ Elo: ' + elo;
-  document.getElementById('ui-user').textContent = nick ? ('👤 ' + nick) : '👤 Гость';
+  document.getElementById('r-chess').textContent = '📊 ' + elo + ' Elo';
 
-  const isDev = (nick && nick.toLowerCase() === 'owner') || localStorage.getItem('gc_dev_builder_v1') === '1';
-  document.getElementById('ui-dev').style.display = isDev ? 'inline-block' : 'none';
+  ['snake', 'arkanoid', 'flappy', '2048', 'space', 'minesweeper', 'tetris', 'pong', 'catcher', 'cookie', 'world3d'].forEach(k => {
+    const node = document.getElementById('r-' + k);
+    if (node) node.textContent = '🏆 ' + (Number(recs[k]) || 0);
+  });
+
+  updWheelDot();
 }
 
 function logoutUser() {
@@ -180,42 +258,176 @@ function logoutUser() {
   document.getElementById('modals').innerHTML = '';
 }
 
+function toggleMobile() {
+  const cur = localStorage.getItem('gc_mobile_mode_v1') === '1' ? '0' : '1';
+  localStorage.setItem('gc_mobile_mode_v1', cur);
+  document.getElementById('ui-mob').textContent = '📱 Телефон: ' + (cur === '1' ? 'ВКЛ' : 'ВЫКЛ');
+}
+document.getElementById('ui-mob').textContent = '📱 Телефон: ' + (localStorage.getItem('gc_mobile_mode_v1') === '1' ? 'ВКЛ' : 'ВЫКЛ');
+
 function openAuthModal() {
-  const box = modal(user ? ('Профиль: ' + user) : 'Вход / Регистрация');
+  const box = modal('👤 Аккаунт игрока');
   if (user) {
-    el('div', 'font-size:13px;color:#94a3b8;margin-bottom:12px', 'Ваш прогресс, монеты и рейтинг Elo привязаны к этому аккаунту.', box);
-    const bOut = el('button', 'width:100%;background:#dc2626', 'Выйти из аккаунта', box);
-    bOut.className = 'btn-main';
-    bOut.onclick = logoutUser;
-    return;
+    el('div', 'font-size:13px;color:#94a3b8;margin-bottom:10px', 'Активный профиль: ' + user, box);
+    const bOut = el('button', 'width:100%;background:#dc2626;margin-bottom:12px', 'Выйти из аккаунта', box);
+    bOut.className = 'btn-main'; bOut.onclick = logoutUser;
   }
-
-  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Никнейм:', box);
+  const users = getU(), nicks = Object.keys(users);
+  if (nicks.length) {
+    el('div', 'font-size:12px;color:#94a3b8;margin-bottom:6px', 'Сохранённые аккаунты:', box);
+    const row = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px', null, box);
+    nicks.forEach(n => {
+      const b = el('button', null, '👤 ' + n, row); b.className = 'btn';
+      b.onclick = () => { applyUser(n); document.getElementById('modals').innerHTML = ''; };
+    });
+  }
   const iNick = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
-  iNick.placeholder = 'Введите ник (например, owner)';
-
-  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Пароль:', box);
-  const iPass = el('input', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
-  iPass.type = 'password';
-  iPass.placeholder = 'Придумайте или введите пароль';
-
+  iNick.placeholder = 'Никнейм';
+  const iPass = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  iPass.type = 'password'; iPass.placeholder = 'Пароль';
   const err = el('div', 'color:#f87171;font-size:12px;min-height:18px;margin-bottom:6px', '', box);
-  const bGo = el('button', 'width:100%', 'Войти / Создать', box);
-  bGo.className = 'btn-main';
+  const bGo = el('button', 'width:100%', 'Войти / Создать аккаунт', box); bGo.className = 'btn-main';
   bGo.onclick = () => {
-    const n = iNick.value.trim();
-    const p = iPass.value.trim();
-    if (n.length < 2 || p.length < 2) { err.textContent = 'Минимум 2 символа в нике и пароле'; return; }
+    const n = iNick.value.trim(), p = iPass.value.trim();
+    if (n.length < 2 || p.length < 2) { err.textContent = 'Минимум 2 символа'; return; }
     const all = getU();
-    if (all[n]) {
-      if (all[n].pass !== p) { err.textContent = '❌ Неверный пароль от аккаунта'; return; }
-    } else {
-      all[n] = { pass: p, coins: Number(localStorage.getItem('gc_coins') || 0), records: {} };
+    if (all[n] && all[n].pass !== p) { err.textContent = '❌ Неверный пароль'; return; }
+    if (!all[n]) {
+      let recs = {}; try { recs = JSON.parse(localStorage.getItem('gc_records') || '{}'); } catch (e) {}
+      all[n] = { pass: p, coins: Number(localStorage.getItem('gc_coins') || 0), records: recs, wSpins: 1 };
       setU(all);
     }
     applyUser(n);
     document.getElementById('modals').innerHTML = '';
   };
+}
+</script>
+<script>
+function openQuests() {
+  const box = modal('📋 Задания');
+  const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+  const quests = [
+    { id: 'q_chess', title: '♟️ Выиграть партию в Шахматы', done: (recs.chess || 0) >= 1, rew: 50 },
+    { id: 'q_snake', title: '🐍 Набрать 100 очков в Змейке', done: (recs.snake || 0) >= 100, rew: 40 },
+    { id: 'q_cookie', title: '🍪 Испечь 1000 печенек', done: (recs.cookie || 0) >= 1000, rew: 60 },
+    { id: 'q_world', title: '🌐 Собрать 10 монет в 3D Мире', done: (recs.world3d || 0) >= 10, rew: 50 }
+  ];
+  const claimed = JSON.parse(localStorage.getItem('gc_q_claimed') || '{}');
+  quests.forEach(q => {
+    const row = el('div', 'display:flex;justify-content:space-between;align-items:center;background:#090d16;padding:10px;border-radius:10px;margin-bottom:8px', null, box);
+    el('div', 'font-size:13px;font-weight:700', q.title, row);
+    const b = el('button', null, claimed[q.id] ? '✅ Получено' : (q.done ? ('+' + q.rew + ' 🪙') : 'В процессе'), row);
+    b.className = q.done && !claimed[q.id] ? 'btn-main' : 'btn';
+    b.onclick = () => {
+      if (!q.done || claimed[q.id]) return;
+      claimed[q.id] = true; localStorage.setItem('gc_q_claimed', JSON.stringify(claimed));
+      const c = Number(localStorage.getItem('gc_coins') || 0) + q.rew; localStorage.setItem('gc_coins', String(c));
+      if (user) { const u = getU(); if (u[user]) { u[user].coins = c; setU(u); } }
+      applyUser(user); openQuests();
+    };
+  });
+}
+
+function openShop() {
+  const box = modal('🏪 Магазин');
+  const row = el('div', 'display:flex;justify-content:space-between;align-items:center;background:#090d16;padding:12px;border-radius:12px', null, box);
+  el('div', 'font-size:13px;font-weight:700', '🎡 Билет Колеса Фортуны', row);
+  const b = el('button', null, 'Купить (150 🪙)', row); b.className = 'btn-main';
+  b.onclick = () => {
+    const c = Number(localStorage.getItem('gc_coins') || 0);
+    if (c < 150) { alert('Недостаточно монет!'); return; }
+    localStorage.setItem('gc_coins', String(c - 150));
+    if (user) { const u = getU(); if (u[user]) { u[user].coins = c - 150; u[user].wSpins = (Number(u[user].wSpins) || 0) + 1; setU(u); } }
+    else localStorage.setItem('gc_w_spins', String((Number(localStorage.getItem('gc_w_spins')) || 0) + 1));
+    applyUser(user);
+  };
+}
+
+function openWheel() {
+  const box = modal('🎡 Колесо Фортуны');
+  const spins = user ? (Number((getU()[user] || {}).wSpins) || 0) : (Number(localStorage.getItem('gc_w_spins')) || 0);
+  el('div', 'font-size:14px;margin-bottom:12px', 'Доступно прокрутов: ' + spins, box);
+  const b = el('button', 'width:100%', '🎲 Крутить колесо', box); b.className = 'btn-main';
+  b.onclick = () => {
+    if (spins <= 0) { alert('Нет прокрутов! Купите в магазине.'); return; }
+    const prizes =;
+    const win = prizes[Math.floor(Math.random() * prizes.length)];
+    const c = Number(localStorage.getItem('gc_coins') || 0) + win;
+    localStorage.setItem('gc_coins', String(c));
+    if (user) { const u = getU(); if (u[user]) { u[user].coins = c; u[user].wSpins = spins - 1; setU(u); } }
+    else localStorage.setItem('gc_w_spins', String(spins - 1));
+    applyUser(user);
+    alert('🎉 Вы выиграли +' + win + ' 🪙!');
+    openWheel();
+  };
+}
+
+function openLeaders(sortBy) {
+  const byElo = (sortBy === 'elo');
+  const box = modal('🏆 Таблица Лидеров');
+  const tabs = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px', null, box);
+  const bCoins = el('button', null, '🪙 По монетам', tabs); bCoins.className = !byElo ? 'btn-main' : 'btn';
+  bCoins.onclick = () => openLeaders('coins');
+  const bElo = el('button', null, '♟️ По Elo (Шахматы)', tabs); bElo.className = byElo ? 'btn-main' : 'btn';
+  bElo.onclick = () => openLeaders('elo');
+
+  const users = getU();
+  const list = Object.keys(users).map(n => ({
+    nick: n,
+    coins: Number(users[n].coins) || 0,
+    elo: (users[n].records && typeof users[n].records.chess_elo === 'number') ? users[n].records.chess_elo : 1000
+  }));
+  list.sort((a, b) => byElo ? (b.elo - a.elo) : (b.coins - a.coins));
+
+  const wrap = el('div', null, null, box); wrap.className = 'm-list';
+  if (!list.length) el('div', 'color:#94a3b8;font-size:13px', 'Пока нет зарегистрированных игроков', wrap);
+  list.forEach((p, idx) => {
+    const r = el('div', 'display:flex;justify-content:space-between;background:#090d16;padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:13px;font-weight:700', null, wrap);
+    el('span', null, (idx + 1) + '. 👤 ' + p.nick, r);
+    el('span', 'color:' + (byElo ? '#c084fc' : '#fbbf24'), byElo ? ('♟️ ' + p.elo + ' Elo') : ('🪙 ' + p.coins), r);
+  });
+}
+
+function openProfile() {
+  const box = modal('👤 Профиль');
+  const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+  el('div', 'font-size:15px;margin-bottom:8px;font-weight:800', 'Игрок: ' + (user || 'Гость'), box);
+  el('div', 'font-size:13px;color:#c084fc;margin-bottom:6px', '♟️ Рейтинг в Шахматах: ' + (recs.chess_elo || 1000) + ' Elo (побед: ' + (recs.chess || 0) + ')', box);
+  el('div', 'font-size:13px;color:#fbbf24', '🪙 Баланс: ' + (localStorage.getItem('gc_coins') || 0) + ' монет', box);
+}
+
+function openFriends() {
+  const box = modal('👥 Друзья');
+  el('div', 'font-size:13px;color:#94a3b8', 'Вы можете соревноваться с друзьями по рейтингу в «Лидерах» или встретиться в «3D Мире».', box);
+}
+
+function openClans() {
+  const box = modal('🛡️ Кланы');
+  const cs = Object.values(getC());
+  if (!cs.length) el('div', 'font-size:13px;color:#94a3b8;margin-bottom:10px', 'Кланов пока нет.', box);
+  cs.forEach(c => el('div', 'background:#090d16;padding:8px 12px;border-radius:10px;margin-bottom:6px;font-size:13px', '[' + c.tag + '] ' + c.name + ' • 🏆 ' + (c.bonusCups || 0), box));
+}
+
+async function syncToCloud() {
+  if (!user) { alert('Сначала войдите в аккаунт!'); return; }
+  try {
+    const dataStr = JSON.stringify(getU()[user]);
+    await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(user), { method: 'DELETE', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+    await fetch(SB_URL, { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ player_id: 'ACC_' + user, save_data: dataStr }) });
+    alert('☁️ Прогресс сохранён в облако!');
+  } catch (e) { alert('❌ Ошибка сети'); }
+}
+
+async function syncFromCloud() {
+  if (!user) { alert('Сначала войдите в аккаунт!'); return; }
+  try {
+    const res = await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(user) + '&select=save_data', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+    const rows = await res.json();
+    if (rows && rows.length && rows[0].save_data) {
+      const all = getU(); all[user] = JSON.parse(rows[0].save_data); setU(all); applyUser(user);
+      alert('⬇️ Прогресс загружен из облака!');
+    } else alert('Сохранение не найдено');
+  } catch (e) { alert('❌ Ошибка сети'); }
 }
 
 applyUser(user);
