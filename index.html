@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Игровой Центр — 13 в 1</title>
+<title>Игровой Центр — 14 в 1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body {
@@ -210,7 +210,7 @@
     <div class="bar">
       <div class="brand-wrap">
         <div class="brand">🎮 ИГРОВОЙ ЦЕНТР</div>
-        <div class="online-tag"><span class="pulse"></span>13 ИГР</div>
+        <div class="online-tag"><span class="pulse"></span>14 ИГР</div>
         <div class="acc-tag" id="ui-acc-count">👥 Аккаунтов: 0</div>
         <div class="live-tag" id="ui-live-count"><span class="live-dot"></span>Онлайн: 1</div>
       </div>
@@ -250,9 +250,19 @@
       <div>
         <div class="ico">⚔️</div>
         <h3>Brawl Arena</h3>
-        <p>4 бойца, суператаки, ящики силы и королевская битва</p>
+        <p>9 бойцов с редкостями, суператаки, гиперзаряды и конструктор карт</p>
       </div>
       <div class="rec">🏆 <span id="r-brawl">0</span></div>
+    </div>
+
+    <div class="card" style="--accent:#facc15;--glow:rgba(250,204,21,0.25)" onclick="goGame('mario.html')">
+      <span class="badge">2D ONLINE</span>
+      <div>
+        <div class="ico">🍄</div>
+        <h3>Онлайн Марио</h3>
+        <p>Лаки-блоки с мечами и звёздами, стройка и разрушение блоков, инвентарь</p>
+      </div>
+      <div class="rec">🏆 <span id="r-mario">0</span></div>
     </div>
 
     <div class="card" style="--accent:#c084fc;--glow:rgba(192,132,252,0.22)" onclick="goGame('chess.html')">
