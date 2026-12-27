@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mario Lucky Craft 2D — Online</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: #0f172a; color: #f8fafc; overflow: hidden; }
+  canvas#cv { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 20; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .pill { background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; padding: 6px 13px; border-radius: 12px; font-weight: 900; font-size: 13px; }
+  .btn { background: #1e293b; color: #f8fafc; border: 2px solid #475569; padding: 7px 13px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 13px; }
+  .btn:hover { border-color: #fde047; }
+  .hotbar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(15, 23, 42, 0.92); border: 2px solid #475569; padding: 7px; border-radius: 16px; z-index: 20; }
+  .slot { width: 52px; height: 52px; background: #090d16; border: 2px solid #334155; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 22px; }
+  .slot.act { border-color: #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, 0.45); transform: translateY(-3px); }
+  .slot span { position: absolute; bottom: 2px; right: 5px; font-size: 11px; font-weight: 900; color: #fde047; }
+  .modal { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.85); z-index: 40; display: none; align-items: center; justify-content: center; padding: 14px; }
+  .box { background: #0f172a; border: 2px solid #fde047; border-radius: 20px; padding: 18px; width: 100%; max-width: 480px; }
+  .inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .inv-item { background: #060913; border: 2px solid #334155; border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; }
+  .inv-item.sel { border-color: #fde047; background: #1e293b; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <button class="btn" onclick="location.href='index.html'">← В меню</button>
+  <div class="pill" id="cloud-st" style="color:#38bdf8;cursor:pointer" onclick="syncCloud()">☁️ Supabase</div>
+  <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
+  <div class="pill" style="color:#f87171" id="ui-hp">❤️❤️❤️❤️❤️</div>
+  <button class="btn" style="border-color:#fde047;color:#fde047" onclick="toggleInv()">🎒 Инвентарь (E)</button>
+  <button class="btn" style="border-color:#34d399;color:#6ee7b7" onclick="spawnLuckyRow()">✨ Ещё Лаки-блоки</button>
+</div>
+<div class="hotbar" id="hotbar"></div>
+<div class="modal" id="inv-modal" onclick="if(event.target===this)toggleInv()">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#fde047;font-size:19px">🎒 Инвентарь (кликни чтобы взять в руку)</h2>
+      <button class="btn" onclick="toggleInv()">✕</button>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px">ЛКМ — поставить блок / ударить мечом • ПКМ — сломать блок</p>
+    <div class="inv-grid" id="inv-grid"></div>
+  </div>
+</div>
+<canvas id="cv"></canvas>
+<script>
+const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
+const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
+const INV_KEY = 'gc_mario_inv_v1';
+
+let audioCtx = null;
+function playSfx(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.connect(g); g.connect(audioCtx.destination);
+    if (type === 'jump') { o.type = 'square'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.14); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14); o.start(t); o.stop(t + 0.14); }
+    else if (type === 'lucky') { o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(780, t + 0.08); o.frequency.setValueAtTime(1040, t + 0.16); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.start(t); o.stop(t + 0.28); }
+    else if (type === 'break') { o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.09); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); o.start(t); o.stop(t + 0.09); }
+    else if (type === 'sword') { o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.11); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); o.start(t); o.stop(t + 0.11); }
+  } catch (e) {}
+}
+
+const ITEMS = {
+  grass:  { id: 'grass',  ico: '🟩', name: 'Земля',        type: 'block', color: '#22c55e' },
+  brick:  { id: 'brick',  ico: '🧱', name: 'Кирпич',       type: 'block', color: '#ea580c' },
+  stone:  { id: 'stone',  ico: '🪨', name: 'Камень',       type: 'block', color: '#64748b' },
+  lucky:  { id: 'lucky',  ico: '🟨', name: 'Лаки-блок',    type: 'block', color: '#facc15' },
+  sword:  { id: 'sword',  ico: '🗡️', name: 'Алмазный меч', type: 'tool',  dmg: 3 },
+  pick:   { id: 'pick',   ico: '⛏️', name: 'Супер-кирка',  type: 'tool',  dmg: 1 },
+  star:   { id: 'star',   ico: '⭐', name: 'Супер-звезда', type: 'buff' }
+};
+
+let inventory = new Array(
+  { id: 'brick', count: 12 },
+  { id: 'grass', count: 16 },
+  { id: 'lucky', count: 3 }
+);
+try { const si = JSON.parse(localStorage.getItem(INV_KEY)); if (Array.isArray(si) && si.length) inventory = si; } catch (e) {}
+let selSlot = 0, invOpen = false;
+
+let sbKeyCol = 'nick', sbJsonCol = null;
+async function syncCloud() {
+  const nick = localStorage.getItem('gc_active_user_v1') || 'guest', st = document.getElementById('cloud-st');
+  st.textContent = '☁️ Синхр...';
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+  try {
+    const res = await fetch(SB_URL + '?select=*&limit=20', { headers });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      const sample = rows.at(0);
+      sbKeyCol = ['nick', 'username', 'user', 'login', 'name', 'id'].find(k => k in sample) || 'nick';
+      sbJsonCol = ['data', 'payload', 'save', 'state', 'json'].find(k => k in sample && typeof sample[k] === 'object') || null;
+    }
+    const mine = Array.isArray(rows) ? rows.find(r => String(r[sbKeyCol]) === String(nick)) : null;
+    const mSave = mine ? (sbJsonCol && mine[sbJsonCol] ? mine[sbJsonCol].mario : null) : null;
+    if (mSave && Array.isArray(mSave.inv)) { inventory = mSave.inv; renderHotbar(); }
+    const coins = Number(localStorage.getItem('gc_coins') || 0);
+    const body = mine ? Object.assign({}, mine) : { [sbKeyCol]: nick };
+    if ('coins' in body) body.coins = Math.max(Number(body.coins) || 0, coins);
+    if (sbJsonCol) body[sbJsonCol] = Object.assign({}, mine && mine[sbJsonCol] ? mine[sbJsonCol] : {}, { mario: { inv: inventory, coins } });
+    const up = await fetch(SB_URL + '?on_conflict=' + sbKeyCol, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'resolution=merge-duplicates' }), body: JSON.stringify(body) });
+    if (!up.ok) throw new Error('HTTP ' + up.status);
+    st.textContent = '☁️ В облаке'; st.style.color = '#4ade80';
+  } catch (e) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; }
+}
+function saveInv() {
+  localStorage.setItem(INV_KEY, JSON.stringify(inventory));
+  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
+  renderHotbar();
+  if (invOpen) renderInvGrid();
+  syncCloud();
+}
+
+function addItem(id, cnt) {
+  const ex = inventory.find(x => x.id === id);
+  if (ex) ex.count += cnt;
+  else inventory.push({ id, count: cnt });
+  saveInv();
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar'); hb.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const item = inventory.at(i), div = document.createElement('div');
+    div.className = 'slot' + (selSlot === i ? ' act' : '');
+    div.onclick = () => { selSlot = i; renderHotbar(); };
+    if (item && ITEMS[item.id]) {
+      div.textContent = ITEMS[item.id].ico;
+      const sp = document.createElement('span'); sp.textContent = item.count > 1 ? item.count : '';
+      div.appendChild(sp);
+    }
+    hb.appendChild(div);
+  }
+}
+
+function toggleInv() {
+  invOpen = !invOpen;
+  document.getElementById('inv-modal').style.display = invOpen ? 'flex' : 'none';
+  if (invOpen) renderInvGrid();
+}
+
+function renderInvGrid() {
+  const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
+  inventory.forEach((it, idx) => {
+    const cfg = ITEMS[it.id]; if (!cfg) return;
+    const card = document.createElement('div');
+    card.className = 'inv-item' + (selSlot === idx ? ' sel' : '');
+    card.onclick = () => {
+      if (idx >= 6) { const tmp = inventory[0]; inventory[0] = it; inventory[idx] = tmp; selSlot = 0; }
+      else selSlot = idx;
+      saveInv();
+    };
+    const ic = document.createElement('div'); ic.style.fontSize = '28px'; ic.textContent = cfg.ico;
+    const nm = document.createElement('div'); nm.style.cssText = 'font-size:11px;font-weight:800;margin-top:4px'; nm.textContent = cfg.name + ' x' + it.count;
+    card.appendChild(ic); card.appendChild(nm); grid.appendChild(card);
+  });
+}
+
+const TILE = 48, COLS = 70, ROWS = 22;
+const map = new Array();
+for (let r = 0; r < ROWS; r++) {
+  const row = new Array();
+  for (let c = 0; c < COLS; c++) {
+    if (r === 17) row.push('grass');
+    else if (r > 17) row.push('stone');
+    else row.push(null);
+  }
+  map.push(row);
+}
+
+function spawnLuckyRow() {
+  for (let i = 0; i < 8; i++) {
+    const c = 5 + Math.floor(Math.random() * (COLS - 10));
+    const r = 11 + Math.floor(Math.random() * 3);
+    if (!map[r][c]) map[r][c] = 'lucky';
+  }
+  playSfx('lucky');
+}
+for (let c = 6; c < COLS - 6; c += 5) {
+  map[13][c] = 'lucky';
+  map[13][c + 1] = 'brick';
+  map[13][c + 2] = 'lucky';
+}
+saveInv();
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+const player = { x: 200, y: 600, w: 32, h: 42, vx: 0, vy: 0, onGround: false, facing: 1, hp: 5, starT: 0, swingT: 0 };
+const drops = new Array(), floatTexts = new Array(), bumps = new Array(), slimes = new Array();
+for (let i = 0; i < 8; i++) slimes.push({ x: 520 + i * 320, y: 740, vx: -70, hp: 3, maxHp: 3 });
+
+function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', life: 0.9 }); }
+
+function triggerLuckyBlock(r, c) {
+  map[r][c] = 'stone';
+  bumps.push({ r, c, t: 0.18 });
+  playSfx('lucky');
+  const wx = c * TILE + TILE / 2, wy = r * TILE;
+  const pool = new Array(
+    { id: 'sword', cnt: 1, label: '🗡️ АЛМАЗНЫЙ МЕЧ!' },
+    { id: 'pick',  cnt: 1, label: '⛏️ СУПЕР-КИРКА!' },
+    { id: 'star',  cnt: 1, label: '⭐ СУПЕР-ЗВЕЗДА!' },
+    { id: 'brick', cnt: 8, label: '🧱 +8 Кирпичей' },
+    { id: 'grass', cnt: 10, label: '🟩 +10 Земли' },
+    { id: 'lucky', cnt: 2, label: '🟨 +2 Лаки-блока!' },
+    { id: 'coin',  cnt: 25, label: '🪙 +25 Монет!' }
+  );
+  const loot = pool.at(Math.floor(Math.random() * pool.length));
+  drops.push({ x: wx, y: wy - 10, vy: -260, id: loot.id, cnt: loot.cnt, label: loot.label });
+  addFloat(wx, wy - 20, '✨ ?', '#fde047');
+}
+
+function isSolid(r, c) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+  return map[r][c] !== null;
+}
+
+function movePlayer(dt) {
+  const spd = player.starT > 0 ? 390 : 260;
+  let dir = 0;
+  if (keys['KeyA'] || keys['ArrowLeft']) dir -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) dir += 1;
+  player.vx = dir * spd;
+  if (dir !== 0) player.facing = dir;
+
+  if ((keys['KeyW'] || keys['ArrowUp'] || keys['Space']) && player.onGround) {
+    player.vy = player.starT > 0 ? -740 : -610;
+    player.onGround = false;
+    playSfx('jump');
+  }
+  player.vy = Math.min(950, player.vy + 1550 * dt);
+
+  player.x += player.vx * dt;
+  const leftC = Math.floor(player.x / TILE), rightC = Math.floor((player.x + player.w - 1) / TILE);
+  const topR = Math.floor(player.y / TILE), botR = Math.floor((player.y + player.h - 1) / TILE);
+  for (let r = topR; r <= botR; r++) {
+    if (player.vx > 0 && isSolid(r, rightC)) { player.x = rightC * TILE - player.w; break; }
+    if (player.vx < 0 && isSolid(r, leftC)) { player.x = (leftC + 1) * TILE; break; }
+  }
+
+  player.y += player.vy * dt;
+  player.onGround = false;
+  const nLeftC = Math.floor(player.x / TILE), nRightC = Math.floor((player.x + player.w - 1) / TILE);
+  const nTopR = Math.floor(player.y / TILE), nBotR = Math.floor((player.y + player.h - 1) / TILE);
+  if (player.vy > 0) {
+    for (let c = nLeftC; c <= nRightC; c++) {
+      if (isSolid(nBotR, c)) { player.y = nBotR * TILE - player.h; player.vy = 0; player.onGround = true; break; }
+    }
+  } else if (player.vy < 0) {
+    for (let c = nLeftC; c <= nRightC; c++) {
+      if (isSolid(nTopR, c)) {
+        if (map[nTopR][c] === 'lucky') triggerLuckyBlock(nTopR, c);
+        player.y = (nTopR + 1) * TILE;
+        player.vy = 40;
+        break;
+      }
+    }
+  }
+}
+
+const keys = {};
+let camX = 0, camY = 0;
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE') toggleInv();
+  if (e.code.startsWith('Digit')) {
+    const idx = Number(e.code.replace('Digit', '')) - 1;
+    if (idx >= 0 && idx < 6) { selSlot = idx; renderHotbar(); }
+  }
+  if (e.code === 'KeyF') actAt(player.x + player.w / 2 + player.facing * 42, player.y + player.h / 2, false);
+  if (e.code === 'KeyR') actAt(player.x + player.w / 2 + player.facing * 42, player.y + player.h / 2, true);
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function actAt(wx, wy, isBreak) {
+  if (invOpen) return;
+  const dist = Math.hypot(wx - (player.x + player.w / 2), wy - (player.y + player.h / 2));
+  if (dist > 230) return;
+  const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
+  if (r < 0 || r >= ROWS - 1 || c < 0 || c >= COLS) return;
+
+  if (isBreak) {
+    const blk = map[r][c];
+    if (blk) {
+      map[r][c] = null;
+      playSfx('break');
+      addItem(blk, 1);
+      addFloat(c * TILE + 24, r * TILE, '+1 ' + ITEMS[blk].ico, '#38bdf8');
+    }
+    return;
+  }
+
+  const hand = inventory.at(selSlot), cfg = hand ? ITEMS[hand.id] : null;
+  player.swingT = 0.2;
+
+  let hitSlime = false;
+  const dmg = (cfg && cfg.type === 'tool') ? cfg.dmg : 1;
+  slimes.forEach(s => {
+    if (s.hp > 0 && Math.hypot(s.x - wx, s.y - wy) < 58) {
+      s.hp -= dmg;
+      s.vx = player.facing * 220;
+      hitSlime = true;
+      playSfx('sword');
+      addFloat(s.x, s.y - 20, '-' + dmg + ' ❤️', '#f87171');
+      if (s.hp <= 0) {
+        const curC = Number(localStorage.getItem('gc_coins') || 0) + 15;
+        localStorage.setItem('gc_coins', String(curC));
+        addFloat(s.x, s.y - 36, '🪙 +15', '#fde047');
+        saveInv();
+      }
+    }
+  });
+  if (hitSlime) return;
+
+  if (cfg && cfg.type === 'buff') {
+    player.starT = 10.0;
+    hand.count -= 1;
+    if (hand.count <= 0) inventory.splice(selSlot, 1);
+    playSfx('lucky');
+    addFloat(player.x, player.y - 20, '⭐ РЕЖИМ ЗВЕЗДЫ!', '#fde047');
+    saveInv();
+    return;
+  }
+
+  if (cfg && cfg.type === 'block' && !map[r][c]) {
+    const pRect = { x: player.x, y: player.y, w: player.w, h: player.h };
+    const bRect = { x: c * TILE, y: r * TILE, w: TILE, h: TILE };
+    const overlap = pRect.x < bRect.x + bRect.w && pRect.x + pRect.w > bRect.x && pRect.y < bRect.y + bRect.h && pRect.y + pRect.h > bRect.y;
+    if (!overlap) {
+      map[r][c] = cfg.id;
+      hand.count -= 1;
+      if (hand.count <= 0) inventory.splice(selSlot, 1);
+      playSfx('break');
+      saveInv();
+    }
+  }
+}
+
+cv.addEventListener('mousedown', e => {
+  const wx = e.clientX + camX, wy = e.clientY + camY;
+  actAt(wx, wy, e.button === 2 || e.shiftKey);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  movePlayer(dt);
+  if (player.starT > 0) player.starT = Math.max(0, player.starT - dt);
+  if (player.swingT > 0) player.swingT = Math.max(0, player.swingT - dt);
+
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops.at(i);
+    d.vy += 650 * dt; d.y += d.vy * dt;
+    const dr = Math.floor((d.y + 14) / TILE), dc = Math.floor(d.x / TILE);
+    if (isSolid(dr, dc)) { d.y = dr * TILE - 14; d.vy = 0; }
+    if (Math.hypot((player.x + 16) - d.x, (player.y + 21) - d.y) < 38) {
+      if (d.id === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + d.cnt)); saveInv(); }
+      else addItem(d.id, d.cnt);
+      playSfx('lucky'); addFloat(d.x, d.y - 16, d.label, '#4ade80');
+      drops.splice(i, 1);
+    }
+  }
+
+  slimes.forEach(s => {
+    if (s.hp <= 0) return;
+    s.x += s.vx * dt;
+    const sc = Math.floor((s.x + (s.vx > 0 ? 18 : -18)) / TILE), sr = Math.floor(s.y / TILE);
+    if (isSolid(sr, sc) || !isSolid(sr + 1, sc)) s.vx *= -1;
+    if (Math.hypot((player.x + 16) - s.x, (player.y + 21) - s.y) < 34) {
+      if (player.vy > 80 || player.starT > 0) { s.hp = 0; player.vy = -420; playSfx('sword'); addFloat(s.x, s.y - 20, '💥 ПРЫЖОК!', '#fde047'); }
+      else { player.vy = -340; player.x -= Math.sign(s.x - player.x) * 45; player.hp = Math.max(1, player.hp - 1); document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp); }
+    }
+  });
+
+  for (let i = bumps.length - 1; i >= 0; i--) { bumps.at(i).t -= dt; if (bumps.at(i).t <= 0) bumps.splice(i, 1); }
+  for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts.at(i); f.y -= 34 * dt; f.life -= dt; if (f.life <= 0) floatTexts.splice(i, 1); }
+
+  camX = Math.max(0, Math.min(COLS * TILE - cv.width, player.x - cv.width / 2));
+  camY = Math.max(0, Math.min(ROWS * TILE - cv.height, player.y - cv.height * 0.55));
+
+  const sky = ctx.createLinearGradient(0, 0, 0, cv.height);
+  sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#38bdf8');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, cv.width, cv.height);
+
+  ctx.save(); ctx.translate(-camX, -camY);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const blk = map[r][c]; if (!blk) continue;
+      const bump = bumps.find(b => b.r === r && b.c === c);
+      const offY = bump ? -Math.sin((bump.t / 0.18) * Math.PI) * 12 : 0;
+      const bx = c * TILE, by = r * TILE + offY;
+      ctx.fillStyle = ITEMS[blk].color; ctx.fillRect(bx, by, TILE, TILE);
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, TILE, TILE);
+      if (blk === 'grass') { ctx.fillStyle = '#78350f'; ctx.fillRect(bx, by + 12, TILE, TILE - 12); }
+      if (blk === 'lucky') { ctx.fillStyle = '#78350f'; ctx.font = '900 28px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', bx + 24, by + 34); }
+    }
+  }
+
+  drops.forEach(d => {
+    const ico = d.id === 'coin' ? '🪙' : (ITEMS[d.id] ? ITEMS[d.id].ico : '🎁');
+    ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ico, d.x, d.y + 8);
+  });
+
+  slimes.forEach(s => {
+    if (s.hp <= 0) return;
+    ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.roundRect(s.x - 18, s.y - 12, 36, 28, 12); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(s.x - 8, s.y - 4, 5, 5); ctx.fillRect(s.x + 4, s.y - 4, 5, 5);
+  });
+
+  ctx.fillStyle = player.starT > 0 ? '#fde047' : '#ef4444';
+  ctx.beginPath(); ctx.roundRect(player.x, player.y, player.w, player.h, 8); ctx.fill();
+  ctx.fillStyle = '#2563eb'; ctx.fillRect(player.x + 4, player.y + 20, player.w - 8, 14);
+  ctx.fillStyle = '#fde68a'; ctx.fillRect(player.x + 6, player.y + 6, player.w - 12, 13);
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(player.x + 2, player.y, player.w - 4, 6);
+
+  const hand = inventory.at(selSlot), cfg = hand ? ITEMS[hand.id] : null;
+  if (cfg) { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(cfg.ico, player.x + (player.facing > 0 ? 38 : -6), player.y + 24 + (player.swingT > 0 ? 10 : 0)); }
+
+  floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+syncCloud();
+</script>
+</body>
+</html>
