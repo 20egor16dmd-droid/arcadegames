@@ -29,6 +29,7 @@
 </style>
 </head>
 <body>
+
 <div class="hud">
   <button class="btn" onclick="location.href='index.html'">← В меню</button>
   <div class="pill" style="color:#fde047" id="coins-ui">🪙 Монеты: 0</div>
@@ -156,8 +157,7 @@ function saveSkin() {
 }
 
 if (!mySkin) openSkinModal();
-</script>
-<script>
+
 function shadeHex(hex, factor) {
   const c = parseInt(hex.replace('#', ''), 16);
   const r = Math.min(255, Math.max(0, Math.round(((c >> 16) & 255) * factor)));
@@ -196,35 +196,36 @@ function projectPt(pt, cam) {
   return { sx: cam.w * 0.5 + c.x * sc, sy: cam.h * 0.5 - c.y * sc, z: c.z };
 }
 
-const BOX_FACES = [
-  { a: 3, b: 2, c: 6, d: 7, shade: 1.0 },
+const BOX_FACES = new Array(
+  { a: 3, b: 7, c: 6, d: 2, shade: 1.0, isTop: true },
   { a: 4, b: 5, c: 6, d: 7, shade: 0.85 },
   { a: 1, b: 0, c: 3, d: 2, shade: 0.72 },
   { a: 0, b: 4, c: 7, d: 3, shade: 0.78 },
   { a: 5, b: 1, c: 2, d: 6, shade: 0.9 }
-];
+);
 
 function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
-  if (!rotY && (w > 8 || d > 8)) {
-    const nx = Math.max(1, Math.ceil(w / 7));
-    const nz = Math.max(1, Math.ceil(d / 7));
+  if (!rotY && (w > 6 || d > 6)) {
+    const nx = Math.max(1, Math.ceil(w / 4));
+    const nz = Math.max(1, Math.ceil(d / 4));
     const sw = w / nx, sd = d / nz;
     const x0 = cx - w / 2 + sw / 2;
     const z0 = cz - d / 2 + sd / 2;
     for (let ix = 0; ix < nx; ix++) {
       for (let iz = 0; iz < nz; iz++) {
-        const hw = sw / 2 + 0.02, hh = h / 2, hd = sd / 2 + 0.02;
+        const hw = sw / 2 + 0.03, hh = h / 2, hd = sd / 2 + 0.03;
         const px = x0 + ix * sw, pz = z0 + iz * sd;
         list.push({
-          pts: [
+          pts: new Array(
             { x: px - hw, y: cy + hh, z: pz - hd },
-            { x: px + hw, y: cy + hh, z: pz - hd },
+            { x: px - hw, y: cy + hh, z: pz + hd },
             { x: px + hw, y: cy + hh, z: pz + hd },
-            { x: px - hw, y: cy + hh, z: pz + hd }
-          ],
+            { x: px + hw, y: cy + hh, z: pz - hd }
+          ),
           color: color,
           noStroke: true,
-          bias: 0.4
+          isTop: true,
+          bias: 0.45
         });
       }
     }
@@ -233,28 +234,27 @@ function pushBoxFaces(list, cx, cy, cz, w, h, d, color, rotY) {
 
   const rY = rotY || 0;
   const hw = w / 2, hh = h / 2, hd = d / 2;
-  const local = [
-    [-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd],
-    [-hw, -hh, hd],  [hw, -hh, hd],  [hw, hh, hd],  [-hw, hh, hd]
-  ];
+  const local = new Array(
+    new Array(-hw, -hh, -hd), new Array(hw, -hh, -hd), new Array(hw, hh, -hd), new Array(-hw, hh, -hd),
+    new Array(-hw, -hh, hd),  new Array(hw, -hh, hd),  new Array(hw, hh, hd),  new Array(-hw, hh, hd)
+  );
   const s = Math.sin(rY), c = Math.cos(rY);
   const world = local.map(v => ({
-    x: cx + v[0] * c + v[2] * s,
-    y: cy + v[1],
-    z: cz - v[0] * s + v[2] * c
+    x: cx + v.at(0) * c + v.at(2) * s,
+    y: cy + v.at(1),
+    z: cz - v.at(0) * s + v.at(2) * c
   }));
   for (let i = 0; i < BOX_FACES.length; i++) {
-    const f = BOX_FACES[i];
+    const f = BOX_FACES.at(i);
     list.push({
-      pts: [world[f.a], world[f.b], world[f.c], world[f.d]],
+      pts: new Array(world.at(f.a), world.at(f.b), world.at(f.c), world.at(f.d)),
       color: shadeHex(color, f.shade),
       noStroke: (h < 0.2),
+      isTop: !!f.isTop,
       bias: (h < 0.2) ? -0.35 : 0
     });
   }
 }
-</script>
-<script>
 function pushCharacter(list, x, y, z, yaw, skin, walkPhase, nick) {
   const sk = Object.assign({ head: '#fcd34d', body: '#38bdf8', legs: '#1e293b', eyes: '#0f172a', hat: 'none' }, skin || {});
   const swing = Math.sin(walkPhase) * 0.22;
@@ -281,7 +281,7 @@ function pushCharacter(list, x, y, z, yaw, skin, walkPhase, nick) {
   pushBoxFaces(list, h2.x, h2.y, h2.z, 0.22, 0.2, 0.22, sk.head, yaw);
 
   pushBoxFaces(list, x, y + 1.94, z, 0.64, 0.64, 0.64, sk.head, yaw);
-  [-0.14, 0.14].forEach(ex => {
+  new Array(-0.14, 0.14).forEach(ex => {
     const ew = off(ex, 1.98, 0.33), ep = off(ex, 1.98, 0.34);
     pushBoxFaces(list, ew.x, ew.y, ew.z, 0.13, 0.13, 0.03, '#ffffff', yaw);
     pushBoxFaces(list, ep.x, ep.y, ep.z, 0.08, 0.09, 0.03, sk.eyes, yaw);
@@ -314,9 +314,9 @@ function pushCharacter(list, x, y, z, yaw, skin, walkPhase, nick) {
 }
 
 function renderList(ctx, cam, list) {
-  const projected = [];
+  const projected = new Array();
   for (let i = 0; i < list.length; i++) {
-    const item = list[i];
+    const item = list.at(i);
     if (item.label) {
       const p = projectPt(item.pt, cam);
       if (p) projected.push({ label: item.label, sx: p.sx, sy: p.sy, sortZ: p.z - 0.5 });
@@ -324,23 +324,28 @@ function renderList(ctx, cam, list) {
     }
 
     const cs = item.pts.map(pt => toCamSpace(pt, cam));
-    if (cs.some(c => c.z <= 0.35)) continue;
+    if (cs.every(c => c.z <= 0.2)) continue;
+    if (item.isTop && cam.y <= item.pts.at(0).y) continue;
 
     const p2d = cs.map(c => {
-      const sc = cam.fov / c.z;
+      const z = Math.max(0.2, c.z);
+      const sc = cam.fov / z;
       return { sx: cam.w * 0.5 + c.x * sc, sy: cam.h * 0.5 - c.y * sc };
     });
 
-    const cross = (p2d[1].sx - p2d[0].sx) * (p2d[2].sy - p2d[0].sy) - (p2d[1].sy - p2d[0].sy) * (p2d[2].sx - p2d[0].sx);
-    if (cross >= 0) continue;
+    if (!item.isTop && cs.every(c => c.z > 0.2)) {
+      const p0 = p2d.at(0), p1 = p2d.at(1), p2 = p2d.at(2);
+      const cross = (p1.sx - p0.sx) * (p2.sy - p0.sy) - (p1.sy - p0.sy) * (p2.sx - p0.sx);
+      if (cross >= 0) continue;
+    }
 
-    const avgZ = (cs[0].z + cs[1].z + cs[2].z + cs[3].z) * 0.25 + (item.bias || 0);
+    const avgZ = (Math.max(0.2, cs.at(0).z) + Math.max(0.2, cs.at(1).z) + Math.max(0.2, cs.at(2).z) + Math.max(0.2, cs.at(3).z)) * 0.25 + (item.bias || 0);
     projected.push({ p2d: p2d, color: item.color, noStroke: item.noStroke, sortZ: avgZ });
   }
   projected.sort((a, b) => b.sortZ - a.sortZ);
 
   for (let i = 0; i < projected.length; i++) {
-    const f = projected[i];
+    const f = projected.at(i);
     if (f.label) {
       ctx.font = '800 12px Segoe UI, sans-serif';
       const tw = ctx.measureText(f.label).width + 12;
@@ -352,10 +357,10 @@ function renderList(ctx, cam, list) {
       continue;
     }
     ctx.beginPath();
-    ctx.moveTo(f.p2d[0].sx, f.p2d[0].sy);
-    ctx.lineTo(f.p2d[1].sx, f.p2d[1].sy);
-    ctx.lineTo(f.p2d[2].sx, f.p2d[2].sy);
-    ctx.lineTo(f.p2d[3].sx, f.p2d[3].sy);
+    ctx.moveTo(f.p2d.at(0).sx, f.p2d.at(0).sy);
+    ctx.lineTo(f.p2d.at(1).sx, f.p2d.at(1).sy);
+    ctx.lineTo(f.p2d.at(2).sx, f.p2d.at(2).sy);
+    ctx.lineTo(f.p2d.at(3).sx, f.p2d.at(3).sy);
     ctx.closePath();
     ctx.fillStyle = f.color;
     ctx.fill();
@@ -366,15 +371,13 @@ function renderList(ctx, cam, list) {
     }
   }
 }
-</script>
-<script>
 const cv = document.getElementById('world-cv'), ctx = cv.getContext('2d');
 const pCv = document.getElementById('prev-cv'), pCtx = pCv.getContext('2d');
 function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
 window.addEventListener('resize', resize);
 resize();
 
-const basePlatforms = [
+const basePlatforms = new Array(
   { x: 0, y: -0.5, z: 0, w: 28, h: 1, d: 28, color: '#1e293b', reward: 0, kind: 'block' },
   { x: -9, y: 0.08, z: -9, w: 7, h: 0.08, d: 7, color: '#065f46', reward: 0, kind: 'block' },
   { x: 9, y: 0.08, z: -9, w: 7, h: 0.08, d: 7, color: '#065f46', reward: 0, kind: 'block' },
@@ -400,16 +403,16 @@ const basePlatforms = [
   { x: -32.5, y: 4.7, z: -2.5, w: 1.4, h: 0.6, d: 1.4, color: '#ef4444', reward: 0, kind: 'block' },
   { x: -38, y: 6.2, z: 1.5, w: 1.3, h: 0.6, d: 1.3, color: '#ef4444', reward: 0, kind: 'block' },
   { x: -44, y: 7.5, z: 0, w: 4.0, h: 0.7, d: 4.0, color: '#fbbf24', reward: 50, kind: 'finish' }
-];
+);
 
-let customBlocks = [];
-let customCoins = [];
+let customBlocks = new Array();
+let customCoins = new Array();
 try {
   const savedMap = JSON.parse(localStorage.getItem('gc_3d_map_v1'));
-  if (savedMap) { customBlocks = savedMap.blocks || []; customCoins = savedMap.coins || []; }
+  if (savedMap) { customBlocks = savedMap.blocks || new Array(); customCoins = savedMap.coins || new Array(); }
 } catch (e) {}
 
-const staticDeco = [];
+const staticDeco = new Array();
 function addTree(x, z) {
   staticDeco.push({ x: x, y: 0.9, z: z, w: 0.5, h: 1.8, d: 0.5, color: '#78350f' });
   staticDeco.push({ x: x, y: 2.2, z: z, w: 2.2, h: 1.2, d: 2.2, color: '#059669' });
@@ -429,15 +432,15 @@ addTree(-10.5, -10.5); addTree(10.5, -10.5); addTree(-10.5, 10.5); addTree(10.5,
 addLamp(-5.5, -5.5); addLamp(5.5, -5.5); addLamp(-5.5, 5.5); addLamp(5.5, 5.5);
 addArch(0, -12.5, 0, '#10b981'); addArch(12.5, 0, Math.PI / 2, '#f59e0b'); addArch(-12.5, 0, Math.PI / 2, '#ef4444');
 
-const baseCoins = [
-  [-6, 1, -9], [6, 1, -9], [-9, 1, 6], [9, 1, 6], [0, 1, 8], [-8, 1, -4], [8, 1, 4],
-  [0, 1.3, -16], [0, 2.7, -26], [21, 2.4, 2], [31, 4.3, 1], [-21.5, 2.9, -3], [-32.5, 5.6, -2.5]
-].map(p => ({ x: p[0], y: p[1], z: p[2], takenUntil: 0 }));
+const baseCoins = new Array(
+  new Array(-6, 1, -9), new Array(6, 1, -9), new Array(-9, 1, 6), new Array(9, 1, 6), new Array(0, 1, 8), new Array(-8, 1, -4), new Array(8, 1, 4),
+  new Array(0, 1.3, -16), new Array(0, 2.7, -26), new Array(21, 2.4, 2), new Array(31, 4.3, 1), new Array(-21.5, 2.9, -3), new Array(-32.5, 5.6, -2.5)
+).map(p => ({ x: p.at(0), y: p.at(1), z: p.at(2), takenUntil: 0 }));
 
 const stars = Array.from({ length: 120 }, () => ({ x: Math.random() * 2000, y: Math.random() * 600, r: 1 + Math.random() * 1.5 }));
 const pState = { x: 0, y: 0.5, z: 6, vy: 0, onGround: false, yaw: 0, pitch: 0.35, faceYaw: 0, walk: 0 };
 
-let buildHistory = [];
+let buildHistory = new Array();
 function toggleBuilderBar() {
   const b = document.getElementById('build-bar');
   b.style.display = (b.style.display === 'flex') ? 'none' : 'flex';
@@ -479,8 +482,6 @@ function undoBuildItem() {
   localStorage.setItem('gc_3d_map_v1', JSON.stringify({ blocks: customBlocks, coins: customCoins }));
   showToast('↩️ Последний объект удалён');
 }
-</script>
-<script>
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 
@@ -503,11 +504,12 @@ async function saveMapCloud() {
     const res = await fetch(SB_URL + '?player_id=eq.WORLD3D_MAP&select=save_data', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
     if (res.ok) {
       const rows = await res.json();
-      if (rows && rows.length && rows[0].save_data) {
-        const obj = JSON.parse(rows[0].save_data);
-        customBlocks = obj.blocks || [];
-        customCoins = obj.coins || [];
-        localStorage.setItem('gc_3d_map_v1', rows[0].save_data);
+      const first = Array.isArray(rows) ? rows.at(0) : null;
+      if (first && first.save_data) {
+        const obj = JSON.parse(first.save_data);
+        customBlocks = obj.blocks || new Array();
+        customCoins = obj.coins || new Array();
+        localStorage.setItem('gc_3d_map_v1', first.save_data);
       }
     }
   } catch (e) {}
@@ -535,7 +537,8 @@ if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1
   jz.addEventListener('touchmove', e => {
     e.preventDefault();
     const rect = jz.getBoundingClientRect();
-    const dx = e.touches[0].clientX - (rect.left + 55), dy = e.touches[0].clientY - (rect.top + 55);
+    const t0 = e.touches.item(0);
+    const dx = t0.clientX - (rect.left + 55), dy = t0.clientY - (rect.top + 55);
     const dist = Math.min(35, Math.hypot(dx, dy)), ang = Math.atan2(dy, dx);
     js.style.left = (35 + Math.cos(ang) * dist) + 'px'; js.style.top = (35 + Math.sin(ang) * dist) + 'px';
     joyVec.x = (Math.cos(ang) * dist) / 35; joyVec.z = (Math.sin(ang) * dist) / 35;
@@ -544,9 +547,10 @@ if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1
   jb.addEventListener('touchstart', e => { e.preventDefault(); jumpPressed = true; }, { passive: false });
 
   let camId = null, cx = 0, cy = 0;
-  cv.addEventListener('touchstart', e => { const t = e.changedTouches[0]; camId = t.identifier; cx = t.clientX; cy = t.clientY; }, { passive: true });
+  cv.addEventListener('touchstart', e => { const t = e.changedTouches.item(0); camId = t.identifier; cx = t.clientX; cy = t.clientY; }, { passive: true });
   cv.addEventListener('touchmove', e => {
-    for (const t of e.changedTouches) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches.item(i);
       if (t.identifier === camId) {
         pState.yaw -= (t.clientX - cx) * 0.008;
         pState.pitch = Math.max(0.1, Math.min(1.15, pState.pitch + (t.clientY - cy) * 0.006));
@@ -557,7 +561,7 @@ if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1
 }
 
 const myId = 'u3d_' + Math.random().toString(36).slice(2, 8);
-let others = [];
+let others = new Array();
 
 setInterval(async () => {
   try {
@@ -588,7 +592,7 @@ function loop(now) {
   if (document.getElementById('skin-modal').style.display !== 'none') {
     pCtx.clearRect(0, 0, pCv.width, pCv.height);
     const pCam = { x: 0, y: 1.5, z: 3.6, tx: 0, ty: 1.3, tz: 0, w: pCv.width, h: pCv.height, fov: 280 };
-    const pList = [];
+    const pList = new Array();
     pushCharacter(pList, 0, 0, 0, now * 0.002, readFormSkin(), 0, null);
     renderList(pCtx, pCam, pList);
   } else {
@@ -617,7 +621,7 @@ function loop(now) {
     pState.onGround = false;
 
     for (let i = 0; i < allPlatforms.length; i++) {
-      const pl = allPlatforms[i];
+      const pl = allPlatforms.at(i);
       const top = pl.y + pl.h / 2;
       if (Math.abs(pState.x - pl.x) <= pl.w / 2 + 0.3 && Math.abs(pState.z - pl.z) <= pl.d / 2 + 0.3) {
         if (prevY >= top - 0.15 && pState.y <= top && pState.vy <= 0) {
@@ -641,7 +645,7 @@ function loop(now) {
   }
 
   for (let i = 0; i < allCoins.length; i++) {
-    const c = allCoins[i];
+    const c = allCoins.at(i);
     if (c.takenUntil <= now && Math.hypot(pState.x - c.x, (pState.y + 1) - c.y, pState.z - c.z) < 1.25) {
       c.takenUntil = now + 15000;
       addCoins(1);
@@ -653,7 +657,7 @@ function loop(now) {
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.fillStyle = '#cbd5e1';
   for (let i = 0; i < stars.length; i++) {
-    const st = stars[i];
+    const st = stars.at(i);
     ctx.fillRect(st.x % cv.width, st.y % (cv.height * 0.65), st.r, st.r);
   }
 
@@ -666,27 +670,27 @@ function loop(now) {
   cam.y = cam.ty + Math.sin(pState.pitch) * camDist;
   cam.z = cam.tz + Math.cos(pState.yaw) * Math.cos(pState.pitch) * camDist;
 
-  const drawList = [];
+  const drawList = new Array();
   for (let i = 0; i < allPlatforms.length; i++) {
-    const pl = allPlatforms[i];
+    const pl = allPlatforms.at(i);
     pushBoxFaces(drawList, pl.x, pl.y, pl.z, pl.w, pl.h, pl.d, pl.color);
   }
   for (let i = 0; i < staticDeco.length; i++) {
-    const d = staticDeco[i];
+    const d = staticDeco.at(i);
     pushBoxFaces(drawList, d.x, d.y, d.z, d.w, d.h, d.d, d.color);
   }
 
   pushBoxFaces(drawList, 0, 1.9 + Math.sin(now * 0.003) * 0.25, 0, 0.7, 0.7, 0.7, '#38bdf8', now * 0.002);
 
   for (let i = 0; i < allCoins.length; i++) {
-    const c = allCoins[i];
+    const c = allCoins.at(i);
     if (c.takenUntil <= now) {
       pushBoxFaces(drawList, c.x, c.y + Math.sin(now * 0.004) * 0.15, c.z, 0.55, 0.55, 0.16, '#fde047', now * 0.003);
     }
   }
 
   for (let i = 0; i < others.length; i++) {
-    const o = others[i];
+    const o = others.at(i);
     pushCharacter(drawList, o.x, o.y, o.z, o.yaw || 0, o.skin, now * 0.008, o.nick);
   }
   pushCharacter(drawList, pState.x, pState.y, pState.z, pState.faceYaw, mySkin, pState.walk, myNick);
