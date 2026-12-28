@@ -3,54 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>UNDERTALE: FINAL SURVIVAL</title>
+<title>UNDERTALE — FINAL BATTLE</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Consolas, monospace; user-select: none; }
-  body { background: radial-gradient(circle at 50% 20%, #24040e 0%, #000 78%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 12px 16px; overflow: hidden; touch-action: none; }
-  .top-hud { width: 100%; max-width: 680px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 10; }
-  .ut-btn { background: #000; color: #fff; border: 2px solid #fff; padding: 6px 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
-  .ut-btn:hover { border-color: #facc15; color: #facc15; }
-  .boss-area { text-align: center; }
-  .boss-sprite { font-size: 72px; display: inline-block; filter: drop-shadow(0 0 22px rgba(239,68,68,0.8)); transition: transform 0.08s; }
-  .boss-hp-wrap { width: 280px; height: 15px; border: 2px solid #fff; margin: 4px auto; background: #1e293b; box-shadow: 0 0 15px rgba(239,68,68,0.45); }
-  #boss-hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ef4444, #facc15); transition: width 0.1s; }
-  .speech { background: #fff; color: #000; border-radius: 12px; padding: 6px 14px; font-weight: 900; font-size: 13px; max-width: 400px; margin: 4px auto; min-height: 30px; box-shadow: 0 0 16px rgba(255,255,255,0.35); }
-  canvas#arena { background: #000; border: 4px solid #fff; display: block; max-width: 96vw; box-shadow: 0 0 30px rgba(239,68,68,0.35); }
-  .stats-row { width: 100%; max-width: 620px; display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 15px; gap: 10px; flex-wrap: wrap; }
-  .hp-bar-outer { display: inline-block; width: 150px; height: 18px; background: #7f1d1d; border: 2px solid #fff; vertical-align: middle; margin: 0 6px; }
-  #player-hp-bar { width: 100%; height: 100%; background: #facc15; transition: width 0.1s; }
-  #finisher-btn { display: none; width: 100%; max-width: 540px; background: linear-gradient(90deg, #facc15, #f97316, #ef4444); border: 4px solid #fff; color: #000; padding: 16px; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 0 35px rgba(250, 204, 21, 0.85); animation: pulseFin 0.6s infinite alternate; }
-  @keyframes pulseFin { from { transform: scale(1); } to { transform: scale(1.03); } }
-  #mob-pad { display: none; width: 100%; max-width: 620px; justify-content: center; align-items: center; margin-top: 2px; }
-  .dpad { display: grid; grid-template-columns: repeat(3, 52px); gap: 5px; }
-  .dkey { height: 46px; background: #111; border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 18px; border-radius: 10px; }
-  #end-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; }
-  .modal-card { border: 4px solid #ef4444; background: #000; padding: 24px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 0 45px rgba(239,68,68,0.6); }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; user-select: none; image-rendering: pixelated; }
+  body { background: #000; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 10px 14px; overflow: hidden; touch-action: none; }
+  .top-bar { width: 100%; max-width: 640px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 900; }
+  .ut-link { background: #000; color: #fff; border: 2px solid #fff; padding: 4px 10px; font-weight: 900; font-size: 12px; cursor: pointer; text-transform: uppercase; }
+  .ut-link:hover { border-color: #ff0; color: #ff0; }
+
+  .stage { width: 100%; max-width: 640px; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 132px; position: relative; }
+  canvas#boss-cv { width: 128px; height: 128px; display: block; }
+  .bubble { position: relative; background: #fff; color: #000; padding: 10px 14px; font-size: 14px; font-weight: 900; line-height: 1.35; width: 250px; min-height: 68px; border: 3px solid #fff; }
+  .bubble::before { content: ''; position: absolute; left: -14px; top: 24px; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-right: 14px solid #fff; }
+
+  canvas#arena { background: #000; border: 5px solid #fff; display: block; max-width: 96vw; }
+
+  .ut-stats { width: 100%; max-width: 580px; display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 900; letter-spacing: 1px; }
+  .hp-tag { color: #ff0; font-size: 13px; margin-right: 4px; }
+  .hp-box { display: inline-block; width: 120px; height: 20px; background: #c00; vertical-align: middle; margin: 0 8px; }
+  #hp-fill { width: 100%; height: 100%; background: #ff0; }
+
+  .ut-btns { width: 100%; max-width: 580px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .u-btn { background: #000; border: 3px solid #f80; color: #f80; padding: 8px 2px; font-size: 15px; font-weight: 900; text-align: center; letter-spacing: 1px; cursor: pointer; }
+  .u-btn.fin { border-color: #ff0; color: #ff0; background: #221a00; animation: blinkFin 0.35s infinite alternate; }
+  @keyframes blinkFin { from { border-color: #ff0; color: #ff0; } to { border-color: #f00; color: #f00; } }
+
+  #mob-pad { display: none; width: 100%; max-width: 580px; justify-content: center; margin-top: 2px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 50px); gap: 4px; }
+  .dkey { height: 42px; background: #000; border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 16px; }
+
+  #over-box { position: fixed; inset: 0; background: #000; z-index: 30; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 18px; }
 </style>
 </head>
 <body>
-<div class="top-hud">
-  <button class="ut-btn" onclick="location.href='index.html'">← В МЕНЮ</button>
-  <div style="font-weight:900;color:#fde047" id="ui-coins">🪙 0</div>
-  <div style="font-weight:900;color:#38bdf8" id="ui-timer">⏱️ Выжить: 40.0с</div>
-  <div style="font-weight:900;color:#f87171" id="ui-wins">💀 Побед: 0</div>
+
+<div class="top-bar">
+  <button class="ut-link" onclick="location.href='index.html'">[ ESC ] В МЕНЮ</button>
+  <div style="color:#ff0" id="ui-gold">G: 0</div>
+  <div id="ui-time">SURVIVE: 40.0s</div>
+  <div style="color:#0ff" id="ui-wins">WINS: 0</div>
 </div>
 
-<div class="boss-area">
-  <div class="boss-sprite" id="boss-ico">👹</div>
-  <div style="font-weight:900;font-size:15px;color:#f87171" id="boss-name">АБСОЛЮТНЫЙ БОГ СМЕРТИ</div>
-  <div class="boss-hp-wrap"><div id="boss-hp-bar"></div></div>
-  <div class="speech" id="boss-speech">* НИКАКОЙ ПОЩАДЫ! УМРИ!</div>
+<div class="stage">
+  <canvas id="boss-cv" width="32" height="32"></canvas>
+  <div class="bubble" id="speech-txt">* ...</div>
 </div>
 
-<canvas id="arena" width="540" height="235"></canvas>
+<canvas id="arena" width="560" height="210"></canvas>
 
-<button id="finisher-btn" onclick="executeFinisher()">⚡ НАНЕСТИ РЕШАЮЩИЙ УДАР [Z / ENTER] ⚡</button>
+<div class="ut-stats">
+  <div id="p-name">CHARA &nbsp; LV 19</div>
+  <div><span class="hp-tag">HP</span><div class="hp-box"><div id="hp-fill"></div></div><span id="hp-num">92 / 92</span></div>
+</div>
 
-<div class="stats-row">
-  <div id="player-nick">FRISK • LV 20</div>
-  <div>HP <div class="hp-bar-outer"><div id="player-hp-bar"></div></div> <span id="hp-txt">99 / 99</span></div>
-  <div style="color:#ef4444" id="phase-txt">🔥 ФАЗА 1</div>
+<div class="ut-btns">
+  <div class="u-btn" id="act-fight" onclick="tryFinisher()">[X] FIGHT</div>
+  <div class="u-btn" style="opacity:0.45">[ ] ACT</div>
+  <div class="u-btn" style="opacity:0.45">[ ] ITEM</div>
+  <div class="u-btn" style="opacity:0.45">[ ] MERCY</div>
 </div>
 
 <div id="mob-pad">
@@ -60,38 +70,166 @@
   </div>
 </div>
 
-<div id="end-modal">
-  <div class="modal-card">
-    <div style="font-size:56px;margin-bottom:8px" id="end-ico">💔</div>
-    <h1 style="font-size:24px;margin-bottom:8px" id="end-title">ДУША РАСКОЛОЛАСЬ</h1>
-    <p id="end-desc" style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:16px"></p>
-    <button class="ut-btn" style="border-color:#facc15;color:#facc15;padding:12px 24px;width:100%" onclick="restartBattle()">🔥 ЗАНОВО!</button>
-  </div>
+<div id="over-box">
+  <div id="over-title" style="font-size:32px;font-weight:900;letter-spacing:3px">GAME OVER</div>
+  <div id="over-sub" style="font-size:15px;color:#ccc;max-width:420px;line-height:1.5"></div>
+  <button class="ut-link" style="font-size:16px;padding:10px 24px;border-color:#ff0;color:#ff0" onclick="resetGame()">[ Z ] STAY DETERMINED</button>
 </div>
 
 <script>
+const bCv = document.getElementById('boss-cv'), bCtx = bCv.getContext('2d');
 const cv = document.getElementById('arena'), ctx = cv.getContext('2d');
-const TOTAL_SURVIVE = 40.0;
-let elapsed = 0, state = 'fight', shake = 0, flashAlpha = 0;
-let player = { x: 270, y: 118, hp: 99, maxHp: 99, invuln: 0 };
-let bullets = new Array(), blasts = new Array(), particles = new Array();
+
+let actx = null;
+function sfx(freq, dur, type, slide) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, actx.currentTime + dur);
+    g.gain.setValueAtTime(0.09, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+
+let fullSpeech = '', shownChars = 0, speechTimer = 0;
+function sayBoss(txt) { fullSpeech = txt; shownChars = 0; speechTimer = 0; }
+const SANS_MAP = [
+  '..........WWWWWWWWWWWW..........',
+  '........WWWWWWWWWWWWWWWW........',
+  '.......WWWWWWWWWWWWWWWWWW.......',
+  '......WWWWWWWWWWWWWWWWWWWW......',
+  '......WWWWWWWWWWWWWWWWWWWW......',
+  '.....WWWWWWWWWWWWWWWWWWWWWW.....',
+  '.....WWWWBBBBWWWWWWBBBBWWWW.....',
+  '.....WWWBBBBBBWWWWBBBBBBWWW.....',
+  '.....WWWBBBBBBWWWWBBBBBBWWW.....',
+  '.....WWWWBBBBWWWWWWBBBBWWWW.....',
+  '......WWWWWWWWBWWBWWWWWWWW......',
+  '......WWWWWWWBBBBBBWWWWWWW......',
+  '.......WWWWWWWWWWWWWWWWWW.......',
+  '........WWBWWBWWBWWBWWBW........',
+  '........WWBBBBBBBBBBBBWW........',
+  '.........WWWWWWWWWWWWWW.........',
+  '.......BBBBBBBBBBBBBBBBBB.......',
+  '.....BBBBBBWWWWWWWWWWBBBBBB.....',
+  '....BBBBBBBWWWWWWWWWWBBBBBBB....',
+  '...BBBBBBBBWWWWWWWWWWBBBBBBBB...',
+  '...BBBBBBBBWWWWWWWWWWBBBBBBBB...',
+  '..BBBBBBBBBWWWWWWWWWWBBBBBBBBB..',
+  '..BBBBBBBBBWWWWWWWWWWBBBBBBBBB..',
+  '..........BBBBBBBBBBBB..........',
+  '.........BBBBBB..BBBBBB.........',
+  '.........BBBBBB..BBBBBB.........',
+  '........BBBBBBB..BBBBBBB........',
+  '.......WWWWWWWW..WWWWWWWW.......',
+  '......WWWWWWWWW..WWWWWWWWW......',
+  '................................',
+  '................................',
+  '................................'
+];
+
+function drawBossSprite(now, rage, dead) {
+  bCtx.clearRect(0, 0, 32, 32);
+  if (dead) return;
+  const bob = Math.round(Math.sin(now * 0.008));
+  for (let y = 0; y < 32; y++) {
+    const row = SANS_MAP[y] || '';
+    for (let x = 0; x < 32; x++) {
+      const ch = row[x];
+      if (ch === 'W') { bCtx.fillStyle = '#fff'; bCtx.fillRect(x, y + bob, 1, 1); }
+      else if (ch === 'B') { bCtx.fillStyle = '#1e293b'; bCtx.fillRect(x, y + bob, 1, 1); }
+    }
+  }
+  if (rage) {
+    bCtx.fillStyle = Math.floor(now / 80) % 2 === 0 ? '#00f0ff' : '#ff0';
+    bCtx.fillRect(19, 7 + bob, 4, 4);
+    bCtx.fillRect(21, 5 + bob, 2, 2);
+  } else {
+    bCtx.fillStyle = '#fff';
+    bCtx.fillRect(9, 8 + bob, 2, 2);
+    bCtx.fillRect(20, 8 + bob, 2, 2);
+  }
+}
+
+const HEART_MAP = [
+  '..RR..RR..',
+  '.RRRRRRRR.',
+  'RRRRRRRRRR',
+  'RRRRRRRRRR',
+  'RRRRRRRRRR',
+  '.RRRRRRRR.',
+  '..RRRRRR..',
+  '...RRRR...',
+  '....RR....'
+];
+
+function drawPixelHeart(x, y) {
+  const ox = Math.round(x - 10), oy = Math.round(y - 9);
+  ctx.fillStyle = '#f00';
+  for (let r = 0; r < HEART_MAP.length; r++) {
+    for (let c = 0; c < HEART_MAP[r].length; c++) {
+      if (HEART_MAP[r][c] === 'R') ctx.fillRect(ox + c * 2, oy + r * 2, 2, 2);
+    }
+  }
+}
+
+function drawPixelBone(x, y, w, h) {
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x - w / 2, y - h / 2, w, h);
+  if (h >= w) {
+    ctx.fillRect(x - w / 2 - 4, y - h / 2, w + 8, 5);
+    ctx.fillRect(x - w / 2 - 4, y + h / 2 - 5, w + 8, 5);
+  } else {
+    ctx.fillRect(x - w / 2, y - h / 2 - 4, 5, h + 8);
+    ctx.fillRect(x + w / 2 - 5, y - h / 2 - 4, 5, h + 8);
+  }
+}
+
+function drawGasterBlaster(x, y, horiz, firing) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (!horiz) ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(-16, -14, 26, 28);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(-6, -9, 7, 6);
+  ctx.fillRect(-6, 3, 7, 6);
+  ctx.fillStyle = firing ? '#0ff' : '#fff';
+  ctx.fillRect(2, -8, 3, 4);
+  ctx.fillRect(2, 4, 3, 4);
+  ctx.fillStyle = '#fff';
+  const jawOpen = firing ? 8 : 2;
+  ctx.fillRect(6, -12 - jawOpen, 14, 7);
+  ctx.fillRect(6, 5 + jawOpen, 14, 7);
+  ctx.restore();
+}
+
+const TOTAL_TIME = 40.0;
+const MELODY = [293.66, 293.66, 587.33, 440, 415.30, 392, 349.23, 293.66, 349.23, 392];
+let elapsed = 0, state = 'fight', shake = 0, slashT = 0, slashDmgShow = 0, beatStep = 0, beatCd = 0;
+let player = { x: 280, y: 105, hp: 92, maxHp: 92, invuln: 0 };
+let bones = new Array(), blasters = new Array(), dust = new Array();
 const keys = {};
-function updHud() {
-  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
-  const nick = localStorage.getItem('gc_active_user_v1') || 'FRISK';
-  document.getElementById('player-nick').textContent = nick.toUpperCase() + ' • LV 20';
+
+function updUI() {
+  document.getElementById('ui-gold').textContent = 'G: ' + (localStorage.getItem('gc_coins') || 0);
+  const nick = localStorage.getItem('gc_active_user_v1') || 'CHARA';
+  document.getElementById('p-name').innerHTML = nick.toUpperCase() + ' &nbsp; LV 19';
   try {
     const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
-    document.getElementById('ui-wins').textContent = '💀 Побед: ' + (r.undertale || 0);
+    document.getElementById('ui-wins').textContent = 'WINS: ' + (r.undertale || 0);
   } catch (e) {}
-  const left = Math.max(0, TOTAL_SURVIVE - elapsed);
-  document.getElementById('ui-timer').textContent = state === 'finisher' ? '⚡ ДОБЕЙ ЕГО!' : ('⏱️ Выжить: ' + left.toFixed(1) + 'с');
-  const bossPct = state === 'won' ? 0 : (state === 'finisher' ? 1 : Math.max(2, (left / TOTAL_SURVIVE) * 100));
-  document.getElementById('boss-hp-bar').style.width = bossPct + '%';
-  document.getElementById('player-hp-bar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
-  document.getElementById('hp-txt').textContent = Math.max(0, player.hp) + ' / ' + player.maxHp;
+  const left = Math.max(0, TOTAL_TIME - elapsed);
+  document.getElementById('ui-time').textContent = state === 'finisher' ? 'PRESS [X] FIGHT!' : ('SURVIVE: ' + left.toFixed(1) + 's');
+  document.getElementById('hp-fill').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+  document.getElementById('hp-num').textContent = Math.max(0, player.hp) + ' / ' + player.maxHp;
 }
-updHud();
+updUI();
 
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || localStorage.getItem('gc_mobile_mode_v1') === '1') {
   document.getElementById('mob-pad').style.display = 'flex';
@@ -104,46 +242,44 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || localStorage.get
 
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
-  if ((e.code === 'KeyZ' || e.code === 'Enter' || e.code === 'Space') && state === 'finisher') executeFinisher();
+  if ((e.code === 'KeyX' || e.code === 'KeyZ' || e.code === 'Enter') && state === 'finisher') tryFinisher();
+  if ((e.code === 'KeyZ' || e.code === 'Enter') && (state === 'dead' || state === 'won')) resetGame();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-function restartBattle() {
-  elapsed = 0; state = 'fight'; shake = 0; flashAlpha = 0;
-  player = { x: 270, y: 118, hp: 99, maxHp: 99, invuln: 0 };
-  bullets = new Array(); blasts = new Array(); particles = new Array();
-  document.getElementById('boss-ico').textContent = '👹';
-  document.getElementById('boss-name').textContent = 'АБСОЛЮТНЫЙ БОГ СМЕРТИ';
-  document.getElementById('boss-speech').textContent = '* НИКАКОЙ ПОЩАДЫ! УМРИ!';
-  document.getElementById('finisher-btn').style.display = 'none';
-  document.getElementById('end-modal').style.display = 'none';
-  updHud();
+sayBoss('* прекрасный денёк. птички поют, цветочки цветут...');
+
+function resetGame() {
+  elapsed = 0; state = 'fight'; shake = 0; slashT = 0; slashDmgShow = 0; beatStep = 0;
+  player = { x: 280, y: 105, hp: 92, maxHp: 92, invuln: 0 };
+  bones = new Array(); blasters = new Array(); dust = new Array();
+  document.getElementById('act-fight').classList.remove('fin');
+  document.getElementById('over-box').style.display = 'none';
+  sayBoss('* ты правда думал, что сможешь выжить?');
+  updUI();
 }
 
-function triggerFinisherMoment() {
+function enterFinisher() {
   state = 'finisher';
-  bullets = new Array(); blasts = new Array();
-  shake = 0.6; flashAlpha = 0.95;
-  document.getElementById('boss-ico').textContent = '😵';
-  document.getElementById('boss-name').textContent = '⚠️ АБСОЛЮТНЫЙ БОГ СМЕРТИ [1 HP]';
-  document.getElementById('boss-speech').textContent = '* Ч-ЧТО?! МОЯ СИЛА ИССЯКЛА?! НЕТ... НЕ МОЖЕТ БЫТЬ!';
-  document.getElementById('phase-txt').textContent = '⚡ ФИНАЛЬНЫЙ УДАР!';
-  document.getElementById('finisher-btn').style.display = 'block';
-  updHud();
+  bones = new Array(); blasters = new Array();
+  shake = 0.5;
+  sfx(120, 0.4, 'sawtooth', 40);
+  document.getElementById('act-fight').classList.add('fin');
+  sayBoss('* ха... ха... я устал. нажми [X] FIGHT...');
+  updUI();
 }
 
-function executeFinisher() {
+function tryFinisher() {
   if (state !== 'finisher') return;
   state = 'won';
-  shake = 1.2; flashAlpha = 1.0;
-  document.getElementById('finisher-btn').style.display = 'none';
-  document.getElementById('boss-ico').textContent = '💥';
-  document.getElementById('boss-speech').textContent = '⚡ 9 999 999 УРОНА! * АБСОЛЮТНЫЙ БОГ ПОВЕРЖЕН!';
-  for (let i = 0; i < 65; i++) {
-    const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 340;
-    particles.push({ x: 270, y: 118, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col: i % 2 === 0 ? '#facc15' : '#ef4444', life: 1.4 });
+  slashT = 0.45; slashDmgShow = 1.6; shake = 0.9;
+  document.getElementById('act-fight').classList.remove('fin');
+  sfx(920, 0.25, 'sawtooth', 110);
+  sayBoss('* ... ... ...');
+  for (let i = 0; i < 90; i++) {
+    dust.push({ x: 240 + Math.random() * 80, y: 60 + Math.random() * 90, vx: (Math.random() - 0.5) * 180, vy: -30 - Math.random() * 140, life: 1.5 });
   }
-  updHud();
+  updUI();
   setTimeout(() => {
     const rw = 500;
     localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + rw));
@@ -152,147 +288,143 @@ function executeFinisher() {
       r.undertale = (Number(r.undertale) || 0) + 1;
       localStorage.setItem('gc_records', JSON.stringify(r));
     } catch (e) {}
-    updHud();
-    document.getElementById('end-ico').textContent = '👑';
-    document.getElementById('end-title').textContent = 'АБСОЛЮТНАЯ ПОБЕДА!';
-    document.getElementById('end-desc').innerHTML = 'Ты пережил 40 секунд ада и нанёс <b>9 999 999</b> урона!<br>Награда: <b style="color:#fde047">+' + rw + ' 🪙</b>';
-    document.getElementById('end-modal').style.display = 'flex';
-  }, 1300);
+    updUI();
+    document.getElementById('over-title').style.color = '#ff0';
+    document.getElementById('over-title').textContent = 'YOU WON!';
+    document.getElementById('over-sub').textContent = '* Вы пережили финальную атаку и нанесли 9999999 урона. Получено +' + rw + ' G!';
+    document.getElementById('over-box').style.display = 'flex';
+  }, 1750);
 }
 
-function hitSoul(dmg) {
+function damageHeart(dmg) {
   if (player.invuln > 0 || state !== 'fight') return;
-  player.invuln = 0.6; shake = 0.28;
+  player.invuln = 0.55; shake = 0.25;
+  sfx(140, 0.14, 'square', 55);
   player.hp = Math.max(0, player.hp - dmg);
-  updHud();
+  updUI();
   if (player.hp <= 0) {
     state = 'dead';
-    document.getElementById('end-ico').textContent = '💔';
-    document.getElementById('end-title').textContent = 'ДУША РАСКОЛОЛАСЬ';
-    document.getElementById('end-desc').innerHTML = 'Ты продержался <b>' + elapsed.toFixed(1) + 'с</b> из 40.0с!<br>Попробуй ещё раз и дойди до финального удара!';
-    document.getElementById('end-modal').style.display = 'flex';
+    sfx(90, 0.55, 'sawtooth', 32);
+    document.getElementById('over-title').style.color = '#f00';
+    document.getElementById('over-title').textContent = 'GAME OVER';
+    document.getElementById('over-sub').textContent = '* Не теряй решимости! Вы продержались ' + elapsed.toFixed(1) + 's из 40.0s.';
+    document.getElementById('over-box').style.display = 'flex';
   }
 }
 
-let cdSpiral = 0, cdBlast = 0, cdRain = 0, spiralAng = 0, lastT = performance.now();
+let cdBone = 0, cdBlast = 0, lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-  ctx.save();
-  if (shake > 0) {
-    shake = Math.max(0, shake - dt);
-    ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+  const rage = elapsed >= 22 && state === 'fight';
+
+  if (shownChars < fullSpeech.length) {
+    speechTimer += dt;
+    if (speechTimer >= 0.03) {
+      speechTimer = 0; shownChars += 1;
+      document.getElementById('speech-txt').textContent = fullSpeech.slice(0, shownChars);
+      if (fullSpeech[shownChars - 1] !== ' ') sfx(210, 0.035, 'square');
+    }
   }
+
+  drawBossSprite(now, rage || state === 'finisher', state === 'won');
+
+  ctx.save();
+  if (shake > 0) { shake = Math.max(0, shake - dt); ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12); }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
 
   if (state === 'fight') {
     elapsed += dt;
-    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    beatCd -= dt;
+    if (beatCd <= 0) {
+      beatCd = rage ? 0.16 : 0.21;
+      sfx(MELODY[beatStep % MELODY.length], 0.11, 'triangle');
+      beatStep += 1;
+    }
 
-    const spd = 245;
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    const spd = 240;
     if (keys['ArrowLeft'] || keys['KeyA']) player.x -= spd * dt;
     if (keys['ArrowRight'] || keys['KeyD']) player.x += spd * dt;
     if (keys['ArrowUp'] || keys['KeyW']) player.y -= spd * dt;
     if (keys['ArrowDown'] || keys['KeyS']) player.y += spd * dt;
-    player.x = Math.max(14, Math.min(526, player.x));
-    player.y = Math.max(14, Math.min(221, player.y));
+    player.x = Math.max(14, Math.min(546, player.x));
+    player.y = Math.max(14, Math.min(196, player.y));
 
-    if (elapsed < 14) {
-      document.getElementById('phase-txt').textContent = '🔥 ФАЗА 1: ЗВЁЗДНЫЙ ШТОРМ';
-      cdSpiral -= dt;
-      if (cdSpiral <= 0) {
-        cdSpiral = 0.17; spiralAng += 0.48;
-        bullets.push({ x: 270, y: 118, vx: Math.cos(spiralAng) * 215, vy: Math.sin(spiralAng) * 215, r: 6, col: '#facc15' });
-        bullets.push({ x: 270, y: 118, vx: Math.cos(spiralAng + Math.PI) * 215, vy: Math.sin(spiralAng + Math.PI) * 215, r: 6, col: '#f43f5e' });
-      }
-    } else if (elapsed < 28) {
-      if (document.getElementById('phase-txt').textContent.indexOf('2') === -1) {
-        document.getElementById('phase-txt').textContent = '⚡ ФАЗА 2: ГАСТЕР-БЛАСТЕРЫ';
-        document.getElementById('boss-speech').textContent = '* ПОПРОБУЙ УВЕРНУТЬСЯ ОТ МОИХ ЛАЗЕРОВ!';
-      }
-      cdBlast -= dt; cdRain -= dt;
-      if (cdBlast <= 0) {
-        cdBlast = 0.68;
-        if (Math.random() < 0.5) blasts.push({ horiz: true, pos: 24 + Math.random() * 185, warn: 0.6, fire: 0.3 });
-        else blasts.push({ horiz: false, pos: 30 + Math.random() * 480, warn: 0.6, fire: 0.3 });
-      }
-      if (cdRain <= 0) {
-        cdRain = 0.22;
-        bullets.push({ x: 18 + Math.random() * 504, y: -10, vx: (Math.random() - 0.5) * 70, vy: 240, r: 6, col: '#38bdf8' });
-      }
-    } else {
-      if (document.getElementById('phase-txt').textContent.indexOf('3') === -1) {
-        document.getElementById('phase-txt').textContent = '👿 ФАЗА 3: АБСОЛЮТНЫЙ ХАОС';
-        document.getElementById('boss-ico').textContent = '👿';
-        document.getElementById('boss-speech').textContent = '* Я УНИЧТОЖУ ВСЁ! УМРИ! УМРИ! УМРИ!';
-      }
-      cdSpiral -= dt; cdBlast -= dt; cdRain -= dt;
-      if (cdSpiral <= 0) {
-        cdSpiral = 0.22; spiralAng -= 0.55;
-        bullets.push({ x: 270, y: 118, vx: Math.cos(spiralAng) * 250, vy: Math.sin(spiralAng) * 250, r: 6, col: '#c084fc' });
-      }
-      if (cdBlast <= 0) {
-        cdBlast = 0.72;
-        blasts.push({ horiz: Math.random() < 0.5, pos: 28 + Math.random() * 180, warn: 0.55, fire: 0.28 });
-      }
-      if (cdRain <= 0) {
-        cdRain = 0.24;
+    if (Math.abs(elapsed - 14) < 0.03) sayBoss('* ха-ха, неплохо двигаешься.');
+    if (Math.abs(elapsed - 22) < 0.03) sayBoss('* ладно. давай перейдём к настоящей атаке!');
+
+    cdBone -= dt; cdBlast -= dt;
+    if (cdBone <= 0) {
+      cdBone = rage ? 0.22 : 0.34;
+      if (elapsed < 14) {
         const left = Math.random() < 0.5;
-        bullets.push({ x: left ? -10 : 550, y: 18 + Math.random() * 200, vx: left ? 275 : -275, vy: 0, r: 6, col: '#ef4444' });
+        bones.push({ x: left ? -15 : 575, y: 24 + Math.random() * 162, w: 10, h: 48, vx: left ? 255 : -255, vy: 0 });
+             } else {
+        const top = Math.random() < 0.5;
+        if (top) bones.push({ x: 24 + Math.random() * 512, y: -15, w: 48, h: 10, vx: 0, vy: rage ? 250 : 205 });
+        else {
+          const left = Math.random() < 0.5;
+          bones.push({ x: left ? -15 : 575, y: 24 + Math.random() * 162, w: 10, h: 46, vx: left ? 290 : -290, vy: 0 });
+        }
       }
     }
 
-    updHud();
-    if (elapsed >= TOTAL_SURVIVE) triggerFinisherMoment();
+    if (elapsed >= 12 && cdBlast <= 0) {
+      cdBlast = rage ? 0.65 : 0.95;
+      const horiz = Math.random() < 0.5;
+      blasters.push({ horiz, pos: horiz ? (26 + Math.random() * 158) : (36 + Math.random() * 488), warn: 0.62, fire: 0.28 });
+    }
+
+    updUI();
+    if (elapsed >= TOTAL_TIME) enterFinisher();
   }
 
-  for (let i = bullets.length - 1; i >= 0; i--) {
-    const b = bullets.at(i); b.x += b.vx * dt; b.y += b.vy * dt;
-    ctx.save(); ctx.shadowColor = b.col; ctx.shadowBlur = 10; ctx.fillStyle = b.col;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    if (Math.hypot(player.x - b.x, player.y - b.y) < b.r + 7) hitSoul(14);
-    if (b.x < -40 || b.x > 580 || b.y < -40 || b.y > 275) bullets.splice(i, 1);
+  for (let i = bones.length - 1; i >= 0; i--) {
+    const b = bones.at(i); b.x += b.vx * dt; b.y += b.vy * dt;
+    drawPixelBone(b.x, b.y, b.w, b.h);
+    if (Math.abs(player.x - b.x) < b.w / 2 + 6 && Math.abs(player.y - b.y) < b.h / 2 + 6) damageHeart(15);
+    if (b.x < -40 || b.x > 600 || b.y < -40 || b.y > 250) bones.splice(i, 1);
   }
 
-  for (let i = blasts.length - 1; i >= 0; i--) {
-    const bl = blasts.at(i);
+  for (let i = blasters.length - 1; i >= 0; i--) {
+    const bl = blasters.at(i);
     if (bl.warn > 0) {
       bl.warn -= dt;
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
-      if (bl.horiz) ctx.strokeRect(0, bl.pos - 16, 540, 32);
-      else ctx.strokeRect(bl.pos - 18, 0, 36, 235);
+      drawGasterBlaster(bl.horiz ? 26 : bl.pos, bl.horiz ? bl.pos : 24, bl.horiz, false);
+      ctx.strokeStyle = '#f00'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      if (bl.horiz) { ctx.moveTo(42, bl.pos); ctx.lineTo(560, bl.pos); }
+      else { ctx.moveTo(bl.pos, 40); ctx.lineTo(bl.pos, 210); }
+      ctx.stroke(); ctx.setLineDash([]);
     } else {
+      if (!bl.sounded) { bl.sounded = true; sfx(260, 0.25, 'sawtooth', 65); }
       bl.fire -= dt;
+      drawGasterBlaster(bl.horiz ? 26 : bl.pos, bl.horiz ? bl.pos : 24, bl.horiz, true);
       ctx.fillStyle = '#fff';
-      if (bl.horiz) { ctx.fillRect(0, bl.pos - 18, 540, 36); if (Math.abs(player.y - bl.pos) < 22) hitSoul(20); }
-      else { ctx.fillRect(bl.pos - 20, 0, 40, 235); if (Math.abs(player.x - bl.pos) < 24) hitSoul(20); }
-      if (bl.fire <= 0) blasts.splice(i, 1);
+      if (bl.horiz) { ctx.fillRect(40, bl.pos - 16, 520, 32); if (Math.abs(player.y - bl.pos) < 20) damageHeart(22); }
+      else { ctx.fillRect(bl.pos - 16, 38, 32, 172); if (Math.abs(player.x - bl.pos) < 20) damageHeart(22); }
+      if (bl.fire <= 0) blasters.splice(i, 1);
     }
   }
 
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const pt = particles.at(i); pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
-    if (pt.life <= 0) particles.splice(i, 1);
-    else { ctx.fillStyle = pt.col; ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6); }
+  for (let i = dust.length - 1; i >= 0; i--) {
+    const d = dust.at(i); d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt;
+    if (d.life <= 0) dust.splice(i, 1);
+    else { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(d.x), Math.round(d.y), 3, 3); }
   }
 
-  if (state !== 'dead' && (player.invuln <= 0 || Math.floor(now / 55) % 2 === 0)) {
-    ctx.save(); ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14; ctx.fillStyle = '#ef4444';
-    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('❤', player.x, player.y); ctx.restore();
-  }
+  if (state !== 'dead' && (player.invuln <= 0 || Math.floor(now / 50) % 2 === 0)) drawPixelHeart(player.x, player.y);
 
-  if (state === 'finisher') {
-       ctx.fillStyle = '#facc15'; ctx.font = '900 18px Courier New, monospace'; ctx.textAlign = 'center';
-    ctx.fillText('⚡ ОН БЕЗЗАЩИТЕН! НАЖМИ КНОПКУ УДАРА! ⚡', 270, 34);
-  } else if (state === 'won') {
-    ctx.fillStyle = '#ef4444'; ctx.font = '900 34px Courier New, monospace'; ctx.textAlign = 'center';
-    ctx.fillText('9 999 999', 270, 118);
+  if (slashT > 0) {
+    slashT -= dt;
+    const p = 1 - slashT / 0.45;
+    ctx.strokeStyle = '#f00'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(190, 30); ctx.lineTo(190 + 180 * p, 30 + 150 * p); ctx.stroke();
   }
-
-  if (flashAlpha > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,' + flashAlpha + ')';
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    flashAlpha = Math.max(0, flashAlpha - dt * 1.4);
+  if (slashDmgShow > 0) {
+    slashDmgShow -= dt;
+    ctx.fillStyle = '#f00'; ctx.font = '900 38px Courier New, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('9999999', 280, 115);
   }
 
   ctx.restore();
@@ -302,3 +434,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
