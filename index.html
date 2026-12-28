@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Игровой Центр — 14 в 1</title>
+<title>Игровой Центр — 15 в 1</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body {
@@ -246,13 +246,23 @@
   </div>
   <div class="grid">
     <div class="card" style="--accent:#f59e0b;--glow:rgba(245,158,11,0.25)" onclick="goGame('brawl.html')">
-      <span class="badge">SHOWDOWN</span>
+      <span class="badge">3D ONLINE</span>
       <div>
         <div class="ico">⚔️</div>
-        <h3>Brawl Arena</h3>
-        <p>9 бойцов с редкостями, суператаки, гиперзаряды и конструктор карт</p>
+        <h3>Brawl Arena 3D</h3>
+        <p>14 бойцов, 3D-скины, акции дня, гиперзаряды и живой онлайн с чатом</p>
       </div>
       <div class="rec">🏆 <span id="r-brawl">0</span></div>
+    </div>
+
+    <div class="card" style="--accent:#ec4899;--glow:rgba(236,72,153,0.28)" onclick="goGame('osu.html')">
+      <span class="badge">RHYTHM</span>
+      <div>
+        <div class="ico">🎵</div>
+        <h3>Neon Beat (osu!)</h3>
+        <p>Ритм-арена с бит-музыкой, комбо-кольцами и 3 уровнями сложности</p>
+      </div>
+      <div class="rec">🏆 <span id="r-osu">0</span></div>
     </div>
 
     <div class="card" style="--accent:#facc15;--glow:rgba(250,204,21,0.25)" onclick="goGame('mario.html')">
@@ -295,16 +305,6 @@
       <div class="rec">🏆 <span id="r-pong">0</span></div>
     </div>
   </div>
-
-    <div class="card" style="--accent:#ec4899;--glow:rgba(236,72,153,0.28)" onclick="goGame('osu.html')">
-      <span class="badge">RHYTHM</span>
-      <div>
-        <div class="ico">🎵</div>
-        <h3>Neon Beat (osu!)</h3>
-        <p>Ритм-арена с бит-музыкой, комбо-кольцами и 3 уровнями сложности</p>
-      </div>
-      <div class="rec"><span id="r-osu"></span></div>
-    </div>
 
   <div class="sec-head">
     <div class="sec-title">🕹️ Классика, Аркады и Головоломки</div>
@@ -435,6 +435,11 @@ async function updatePortalBadges() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    const osuEl = document.getElementById('r-osu');
+    if (osuEl && recs.osu) osuEl.textContent = recs.osu;
+  } catch (e) {}
   updatePortalBadges();
   setInterval(updatePortalBadges, 4000);
 });
