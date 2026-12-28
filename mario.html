@@ -92,6 +92,7 @@
   <button class="m-btn" id="m-left" style="bottom:82px;left:18px">◀</button>
   <button class="m-btn" id="m-right" style="bottom:82px;left:94px">▶</button>
   <button class="m-btn" id="m-jump" style="bottom:82px;right:18px;border-color:#4ade80">⬆️</button>
+  <button class="m-btn" id="m-down" style="bottom:156px;right:94px;border-color:#38bdf8">⬇️</button>
   <button class="m-btn" id="m-act" style="bottom:156px;right:18px;border-color:#fde047">💥</button>
   <button class="m-btn" id="m-brk" style="bottom:82px;right:94px;border-color:#f87171">⛏️</button>
 </div>
@@ -100,7 +101,6 @@
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 const INV_KEY = 'gc_mario_inv_v1', COL_KEY = 'gc_mario_col_v1';
-
 const MARIO_COLORS = new Array(
   { name: '🔴 Красный', body: '#ef4444', cap: '#dc2626', pants: '#2563eb' },
   { name: '🟢 Зелёный', body: '#22c55e', cap: '#16a34a', pants: '#1d4ed8' },
@@ -147,7 +147,8 @@ const ITEMS = {
   pick:    { id: 'pick',    ico: '⛏️', name: 'Супер-кирка',     type: 'tool',  dmg: 1 },
   flower:  { id: 'flower',  ico: '🔥', name: 'Огненный цветок', type: 'fire',  dmg: 2 },
   feather: { id: 'feather', ico: '🪶', name: 'Перо полёта',     type: 'buff' },
-  star:    { id: 'star',    ico: '⭐', name: 'Супер-звезда',    type: 'buff' }
+  star:    { id: 'star',    ico: '⭐', name: 'Супер-звезда',    type: 'buff' },
+  wings:   { id: 'wings',   ico: '🪽', name: 'Крылья Админа',   type: 'admin_fly', adminOnly: true }
 };
 
 function cleanInventory(arr) {
@@ -182,11 +183,8 @@ function sendChat() {
   const txt = (inp.value || '').trim();
   if (!txt) return;
   inp.value = '';
-  myChatMsg = txt;
-  myChatUntil = Date.now() + 5000;
-  lastChatId = Date.now();
-  pushChatLine(myNick, txt);
-  syncLive();
+  myChatMsg = txt; myChatUntil = Date.now() + 5000; lastChatId = Date.now();
+  pushChatLine(myNick, txt); syncLive();
 }
 
 function pushChatLine(nick, txt, sysColor) {
@@ -194,13 +192,8 @@ function pushChatLine(nick, txt, sysColor) {
   if (!log) return;
   const div = document.createElement('div');
   div.className = 'chat-msg';
-  if (sysColor) {
-    div.style.borderLeftColor = sysColor;
-    div.style.color = sysColor;
-    div.textContent = txt;
-  } else {
-    div.textContent = nick + ': ' + txt;
-  }
+  if (sysColor) { div.style.borderLeftColor = sysColor; div.style.color = sysColor; div.textContent = txt; }
+  else { div.textContent = nick + ': ' + txt; }
   log.appendChild(div);
   while (log.children.length > 5) log.removeChild(log.firstChild);
 }
@@ -208,25 +201,23 @@ function pushChatLine(nick, txt, sysColor) {
 function openDevConsole() {
   if (!devUnlocked) {
     const pass = prompt('Введите пароль разработчика:');
-    if (pass !== '44211') {
-      if (pass !== null) alert('❌ Неверный пароль!');
-      return;
-    }
+    if (pass !== '44211') { if (pass !== null) alert('❌ Неверный пароль!'); return; }
     devUnlocked = true;
   }
   document.getElementById('dev-nick').value = myNick;
   const selOnline = document.getElementById('dev-online-sel');
   selOnline.innerHTML = '<option value="' + myNick + '">' + myNick + ' (Вы)</option>';
   Object.keys(remotePlayers).forEach(n => {
-    const opt = document.createElement('option');
-    opt.value = n; opt.textContent = n;
+    const opt = document.createElement('option'); opt.value = n; opt.textContent = n;
     selOnline.appendChild(opt);
   });
   const selItem = document.getElementById('dev-item');
   selItem.innerHTML = '';
-  Object.values(ITEMS).forEach(it => {
-    const opt = document.createElement('option');
-    opt.value = it.id; opt.textContent = it.ico + ' ' + it.name;
+  const wingOpt = document.createElement('option');
+  wingOpt.value = 'wings'; wingOpt.textContent = '🪽 Крылья Админа (Полёт — Только Dev)';
+  selItem.appendChild(wingOpt);
+  Object.values(ITEMS).filter(it => !it.adminOnly).forEach(it => {
+    const opt = document.createElement('option'); opt.value = it.id; opt.textContent = it.ico + ' ' + it.name;
     selItem.appendChild(opt);
   });
   const coinOpt = document.createElement('option');
@@ -235,7 +226,6 @@ function openDevConsole() {
   document.getElementById('dev-modal').style.display = 'flex';
 }
 function closeDevConsole() { document.getElementById('dev-modal').style.display = 'none'; }
-
 async function devGiveItem() {
   const target = (document.getElementById('dev-nick').value || '').trim();
   const selEl = document.getElementById('dev-item');
@@ -284,6 +274,7 @@ async function devResetWorld() {
   pushChatLine('', '🔄 ' + myNick + ' сбросил карту мира!', '#38bdf8');
   closeDevConsole();
 }
+
 function dropSelectedItem() {
   const item = inventory.at(selSlot);
   if (!item || !ITEMS[item.id]) return;
@@ -401,20 +392,12 @@ async function upsertSave(rawId, dataObj) {
   const enc = encodeURIComponent(rawId);
   const str = JSON.stringify(dataObj);
   const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
-  const pRes = await fetch(SB_URL + '?player_id=eq.' + enc, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ save_data: str })
-  });
+  const pRes = await fetch(SB_URL + '?player_id=eq.' + enc, { method: 'PATCH', headers, body: JSON.stringify({ save_data: str }) });
   if (pRes.ok) {
     const updated = await pRes.json();
     if (Array.isArray(updated) && updated.length > 0) return true;
   }
-  const cRes = await fetch(SB_URL, {
-    method: 'POST',
-    headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }),
-    body: JSON.stringify({ player_id: rawId, save_data: str })
-  });
+  const cRes = await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: rawId, save_data: str }) });
   return cRes.ok;
 }
 
@@ -456,6 +439,7 @@ async function sendWorldBlock(r, c, blk) {
 async function sendPvpHit(targetNick, dmg, dir) {
   try { await upsertSave('mario_hit_' + targetNick, { id: Date.now(), from: myNick, dmg, dir }); } catch (e) {}
 }
+
 async function syncLive() {
   if (liveBusy) return;
   liveBusy = true;
@@ -463,24 +447,22 @@ async function syncLive() {
   const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
   netSeq += 1;
   const mePayload = {
-    nick: myNick,
-    x: Math.round(player.x), y: Math.round(player.y),
+    nick: myNick, x: Math.round(player.x), y: Math.round(player.y),
     vx: Math.round(player.vx), vy: Math.round(player.vy),
     seq: netSeq, facing: player.facing, colorIdx, handIco,
+    dead: player.deadT > 0, fly: player.flyMode && hand && hand.id === 'wings',
     fire: myLastFire,
-    chat: Date.now() < myChatUntil ? myChatMsg : '', chatUntil: myChatUntil, chatId: lastChatId,
-    t: Date.now()
+    chat: Date.now() < myChatUntil ? myChatMsg : '', chatUntil: myChatUntil, chatId: lastChatId, t: Date.now()
   };
   try {
     await upsertSave('mario_live_' + myNick, mePayload);
-
     const res = await fetch(SB_URL + '?player_id=like.mario_live_*&select=save_data', { headers });
     if (res.ok) {
       const rows = await res.json(), now = Date.now(), seen = new Set([myNick]);
       rows.forEach(r => {
         try {
           const p = JSON.parse(r.save_data);
-          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
+                   if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
           seen.add(p.nick);
           const prev = remotePlayers[p.nick];
           if (prev && p.seq && prev.seq && p.seq < prev.seq) return;
@@ -492,17 +474,13 @@ async function syncLive() {
           const nx = Number(p.x) || 0, ny = Number(p.y) || 0;
           if (prev) { p.x = prev.x; p.y = prev.y; p.tx = nx; p.ty = ny; }
           else { p.tx = nx; p.ty = ny; }
-          p.missCount = 0;
-          remotePlayers[p.nick] = p;
+          p.missCount = 0; remotePlayers[p.nick] = p;
         } catch (e) {}
       });
       Object.keys(remotePlayers).forEach(k => {
         if (!seen.has(k)) {
           remotePlayers[k].missCount = (remotePlayers[k].missCount || 0) + 1;
-          if (remotePlayers[k].missCount >= 12) {
-            pushChatLine('', '🔴 ' + k + ' вышел с сервера', '#f87171');
-            delete remotePlayers[k];
-          }
+          if (remotePlayers[k].missCount >= 12) { pushChatLine('', '🔴 ' + k + ' вышел с сервера', '#f87171'); delete remotePlayers[k]; }
         }
       });
       document.getElementById('ui-online').textContent = '👥 Игроков: ' + (Object.keys(remotePlayers).length + 1);
@@ -515,7 +493,6 @@ async function syncLive() {
         fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick) + '&select=save_data', { headers }),
         fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick) + '&select=save_data', { headers })
       ]);
-
       if (wRes.ok) {
         const wRows = await wRes.json(), wFirst = Array.isArray(wRows) ? wRows.at(0) : null;
         if (wFirst && wFirst.save_data && wFirst.save_data !== lastWorldSig) {
@@ -524,8 +501,7 @@ async function syncLive() {
           if (parsed._resetAt && parsed._resetAt !== worldEdits._resetAt) {
             Object.keys(worldEdits).forEach(k => delete worldEdits[k]);
             worldEdits._resetAt = parsed._resetAt;
-            buildBaseMap();
-            pushChatLine('', '🔄 Карта мира была сброшена!', '#38bdf8');
+            buildBaseMap(); pushChatLine('', '🔄 Карта мира была сброшена!', '#38bdf8');
           }
           Object.keys(parsed).forEach(k => {
             if (k === '_resetAt') return;
@@ -537,23 +513,22 @@ async function syncLive() {
           });
         }
       }
-
       if (hRes.ok) {
         const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
         if (hFirst && hFirst.save_data) {
           const hit = JSON.parse(hFirst.save_data);
-          if (hit && hit.id && hit.id !== lastHitId) {
+          if (hit && hit.id && hit.id !== lastHitId && player.deadT <= 0 && player.invulnT <= 0) {
             lastHitId = hit.id;
             await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
             player.vy = -380; player.vx = (hit.dir || 1) * 320;
-            player.hp = Math.max(1, player.hp - (hit.dmg || 1));
-            document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp);
+            player.hp = Math.max(0, player.hp - (hit.dmg || 1));
+            document.getElementById('ui-hp').textContent = player.hp > 0 ? '❤️'.repeat(player.hp) : '💀 ПОГИБ';
             addFloat(player.x, player.y - 24, '-' + hit.dmg + ' ❤️ от ' + hit.from, '#f87171');
             playSfx('sword');
+            if (player.hp <= 0) killPlayer(hit.from);
           }
         }
       }
-
       if (gRes.ok) {
         const gRows = await gRes.json(), gFirst = Array.isArray(gRows) ? gRows.at(0) : null;
         if (gFirst && gFirst.save_data) {
@@ -575,32 +550,45 @@ async function syncLive() {
   liveBusy = false;
 }
 
-const TILE = 48, COLS = 90, ROWS = 24;
+const TILE = 48, COLS = 220, ROWS = 34;
 const map = new Array();
 function buildBaseMap() {
   map.length = 0;
   for (let r = 0; r < ROWS; r++) {
     const row = new Array();
     for (let c = 0; c < COLS; c++) {
-      const hill = Math.round(Math.sin(c * 0.16) * 2), groundR = 17 + hill;
+      const hill = Math.round(Math.sin(c * 0.11) * 3 + Math.cos(c * 0.05) * 2), groundR = 24 + hill;
       if (r === groundR) row.push('grass');
       else if (r > groundR) row.push('stone');
       else row.push(null);
     }
     map.push(row);
   }
-  for (let c = 14; c < COLS - 12; c += 18) {
-    for (let h = 0; h < 4; h++) { map[13 - h][c] = 'brick'; map[13 - h][c + 4] = 'brick'; }
-    for (let w = 0; w <= 4; w++) map[9][c + w] = 'brick';
-    map[11][c + 2] = 'lucky';
+  for (let c = 8; c < 46; c += 7) { map[19][c] = 'lucky'; map[19][c + 1] = 'brick'; map[19][c + 2] = 'lucky'; }
+  for (let i = 0; i < 9; i++) {
+    const sc = 50 + i * 5, sr = 20 - (i % 4) * 3;
+    for (let w = 0; w < 3; w++) map[sr][sc + w] = i % 2 === 0 ? 'brick' : 'grass';
+    map[sr - 3][sc + 1] = 'lucky';
   }
-  for (let c = 6; c < COLS - 6; c += 6) { map[12][c] = 'lucky'; map[12][c + 1] = 'brick'; map[12][c + 2] = 'lucky'; }
+  for (let r = 27; r <= 31; r++) for (let c = 96; c <= 124; c++) map[r][c] = null;
+  for (let c = 100; c <= 120; c += 5) { map[28][c] = 'lucky'; map[30][c + 2] = 'tnt'; }
+  for (let step = 0; step < 7; step++) {
+    for (let c = 132 + step; c <= 146 - step; c++) map[23 - step][c] = 'brick';
+  }
+  map[15][139] = 'lucky';
+  for (let c = 154; c < 185; c += 12) {
+    for (let h = 0; h < 6; h++) { map[22 - h][c] = 'brick'; map[22 - h][c + 5] = 'brick'; }
+    for (let w = 0; w <= 5; w++) map[16][c + w] = 'brick';
+    map[19][c + 2] = 'lucky'; map[19][c + 3] = 'lucky';
+  }
+  for (let h = 0; h < 10; h++) { map[22 - h][198] = 'brick'; map[22 - h][208] = 'brick'; }
+  for (let w = 0; w <= 10; w++) { map[12][198 + w] = 'lucky'; map[17][198 + w] = 'brick'; }
 }
 buildBaseMap();
 
 function spawnLuckyRow() {
-  for (let i = 0; i < 10; i++) {
-    const c = 4 + Math.floor(Math.random() * (COLS - 8)), r = 8 + Math.floor(Math.random() * 5);
+  for (let i = 0; i < 16; i++) {
+    const c = 4 + Math.floor(Math.random() * (COLS - 8)), r = 8 + Math.floor(Math.random() * 11);
     if (!map[r][c]) { map[r][c] = 'lucky'; sendWorldBlock(r, c, 'lucky'); }
   }
   playSfx('lucky');
@@ -611,13 +599,28 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
 window.addEventListener('resize', resize); resize();
 
-const player = { x: 200, y: 500, w: 32, h: 42, vx: 0, vy: 0, onGround: false, jumpsLeft: 1, facing: 1, hp: 5, starT: 0, featherT: 0, swingT: 0 };
+const player = { x: 200, y: 760, w: 32, h: 42, vx: 0, vy: 0, onGround: false, jumpsLeft: 1, facing: 1, hp: 5, starT: 0, featherT: 0, swingT: 0, deadT: 0, invulnT: 0, flyMode: false };
 const drops = new Array(), floatTexts = new Array(), bumps = new Array(), mobs = new Array(), fireballs = new Array();
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < 28; i++) {
   const kind = i % 3 === 0 ? 'turtle' : (i % 3 === 1 ? 'bat' : 'slime');
-  mobs.push({ kind, x: 480 + i * 280, y: kind === 'bat' ? 440 : 620, vx: -80, hp: kind === 'turtle' ? 4 : 3 });
+  mobs.push({ kind, x: 480 + i * 330, y: kind === 'bat' ? 680 : 920, vx: -85, hp: kind === 'turtle' ? 4 : 3 });
 }
 function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', life: 0.95 }); }
+
+function killPlayer(killerName) {
+  if (player.deadT > 0) return;
+  player.deadT = 1.6;
+  player.flyMode = false;
+  playSfx('break');
+  const msg = killerName ? ('💀 ' + killerName + ' убил ' + myNick + '!') : ('💀 ' + myNick + ' погиб!');
+  addFloat(player.x + 16, player.y - 20, msg, '#ef4444');
+  myChatMsg = msg; myChatUntil = Date.now() + 4500; lastChatId = Date.now();
+  pushChatLine('', msg, '#f87171');
+  for (let i = 0; i < 4; i++) {
+    drops.push({ x: player.x + 16, y: player.y + 10, vx: (Math.random() - 0.5) * 320, vy: -260 - Math.random() * 140, pickupDelay: 1.5, id: 'coin', cnt: 10, label: '🪙 +10' });
+  }
+}
+
 function triggerLuckyBlock(r, c) {
   map[r][c] = 'stone';
   sendWorldBlock(r, c, 'stone');
@@ -645,14 +648,35 @@ function isSolid(r, c) {
 }
 
 function movePlayer(dt) {
-  const spd = player.starT > 0 ? 400 : 270;
+  if (player.deadT > 0) {
+    player.deadT = Math.max(0, player.deadT - dt);
+    if (player.deadT === 0) {
+      player.x = 200; player.y = 760; player.vx = 0; player.vy = 0;
+      player.hp = 5; player.invulnT = 2.0;
+      document.getElementById('ui-hp').textContent = '❤️❤️❤️❤️❤️';
+      addFloat(player.x + 16, player.y - 20, '✨ Возрождение!', '#4ade80');
+    }
+    return;
+  }
+
+  const hand = inventory.at(selSlot), hasWings = hand && hand.id === 'wings';
+  const flying = player.flyMode && hasWings;
+  const spd = flying ? 460 : (player.starT > 0 ? 400 : 270);
   let dir = 0;
   if (keys['KeyA'] || keys['ArrowLeft']) dir -= 1;
   if (keys['KeyD'] || keys['ArrowRight']) dir += 1;
   player.vx = dir * spd;
   if (dir !== 0) player.facing = dir;
 
-  player.vy = Math.min(950, player.vy + 1550 * dt);
+  if (flying) {
+    let vDir = 0;
+    if (keys['KeyW'] || keys['ArrowUp'] || keys['Space']) vDir -= 1;
+    if (keys['KeyS'] || keys['ArrowDown'] || keys['ShiftLeft']) vDir += 1;
+    player.vy = vDir * spd;
+  } else {
+    player.vy = Math.min(950, player.vy + 1550 * dt);
+  }
+
   player.x += player.vx * dt;
   const leftC = Math.floor(player.x / TILE), rightC = Math.floor((player.x + player.w - 1) / TILE);
   const topR = Math.floor(player.y / TILE), botR = Math.floor((player.y + player.h - 1) / TILE);
@@ -679,7 +703,7 @@ function movePlayer(dt) {
       if (isSolid(nTopR, c)) {
         if (map[nTopR][c] === 'lucky') triggerLuckyBlock(nTopR, c);
         player.y = (nTopR + 1) * TILE;
-        player.vy = 40;
+        player.vy = flying ? 0 : 40;
         break;
       }
     }
@@ -696,10 +720,13 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyE') toggleInv();
   if (e.code === 'KeyQ') dropSelectedItem();
   if ((e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') && player.jumpsLeft > 0) {
-    player.vy = player.starT > 0 ? -740 : -610;
-    player.onGround = false;
-    player.jumpsLeft -= 1;
-    playSfx('jump');
+    const hand = inventory.at(selSlot);
+    if (!(player.flyMode && hand && hand.id === 'wings')) {
+      player.vy = player.starT > 0 ? -740 : -610;
+      player.onGround = false;
+      player.jumpsLeft -= 1;
+      playSfx('jump');
+    }
   }
   if (e.code.startsWith('Digit')) {
     const idx = Number(e.code.replace('Digit', '')) - 1;
@@ -725,21 +752,24 @@ if (isMobileMode) {
   window.addEventListener('click', enterFullscreenIfMobile);
   const bindHold = (id, code) => {
     const el = document.getElementById(id);
+    if (!el) return;
     el.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; }, { passive: false });
     el.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; }, { passive: false });
   };
   bindHold('m-left', 'KeyA');
   bindHold('m-right', 'KeyD');
+  bindHold('m-down', 'KeyS');
   document.getElementById('m-jump').addEventListener('touchstart', e => {
     e.preventDefault();
-    if (player.jumpsLeft > 0) { player.vy = player.starT > 0 ? -740 : -610; player.onGround = false; player.jumpsLeft -= 1; playSfx('jump'); }
+    keys['KeyW'] = true;
+    const hand = inventory.at(selSlot);
+    if (!(player.flyMode && hand && hand.id === 'wings') && player.jumpsLeft > 0) {
+      player.vy = player.starT > 0 ? -740 : -610; player.onGround = false; player.jumpsLeft -= 1; playSfx('jump');
+    }
   }, { passive: false });
-  document.getElementById('m-act').addEventListener('touchstart', e => {
-    e.preventDefault(); actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, false);
-  }, { passive: false });
-  document.getElementById('m-brk').addEventListener('touchstart', e => {
-    e.preventDefault(); actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, true);
-  }, { passive: false });
+  document.getElementById('m-jump').addEventListener('touchend', e => { e.preventDefault(); keys['KeyW'] = false; }, { passive: false });
+  document.getElementById('m-act').addEventListener('touchstart', e => { e.preventDefault(); actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, false); }, { passive: false });
+  document.getElementById('m-brk').addEventListener('touchstart', e => { e.preventDefault(); actAt(player.x + player.w / 2 + player.facing * 44, player.y + player.h / 2, true); }, { passive: false });
 }
 
 function explodeAt(r, c) {
@@ -758,9 +788,17 @@ function explodeAt(r, c) {
 }
 
 function actAt(wx, wy, isBreak) {
-  if (invOpen) return;
+  if (invOpen || player.deadT > 0) return;
   const hand = inventory.at(selSlot), cfg = hand ? ITEMS[hand.id] : null;
   player.swingT = 0.2;
+
+  if (!isBreak && cfg && cfg.type === 'admin_fly') {
+    player.flyMode = !player.flyMode;
+    player.vy = 0;
+    playSfx('lucky');
+    addFloat(player.x + 16, player.y - 22, player.flyMode ? '🪽 ПОЛЁТ ВКЛЮЧЁН!' : '🪽 Полёт выключен', '#38bdf8');
+    return;
+  }
 
   if (!isBreak && cfg && cfg.type === 'fire') {
     const fb = { id: Date.now() + Math.random(), x: Math.round(player.x + 16), y: Math.round(player.y + 20), vx: player.facing * 560, vy: 80 };
@@ -790,7 +828,7 @@ function actAt(wx, wy, isBreak) {
   let hitAny = false;
 
   Object.values(remotePlayers).forEach(rp => {
-    if (Math.hypot((rp.x + 16) - wx, (rp.y + 21) - wy) < 62) {
+    if (!rp.dead && Math.hypot((rp.x + 16) - wx, (rp.y + 21) - wy) < 62) {
       hitAny = true; playSfx('sword');
       addFloat(rp.x + 16, rp.y - 18, '-' + dmg + ' ❤️ PvP!', '#f87171');
       sendPvpHit(rp.nick, dmg, player.facing);
@@ -845,7 +883,13 @@ cv.addEventListener('mousedown', e => {
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, chatTxt) {
+function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, chatTxt, flyOn) {
+  if (flyOn) {
+    ctx.save();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(x + 16, y + 21, 28, 28, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = starOn ? '#fde047' : colCfg.body;
   ctx.beginPath(); ctx.roundRect(x, y, 32, 42, 8); ctx.fill();
   ctx.fillStyle = colCfg.pants; ctx.fillRect(x + 4, y + 20, 24, 14);
@@ -856,7 +900,7 @@ function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, cha
     ctx.fillText(handIco, x + (facing > 0 ? 38 : -6), y + 24 + (swingOn ? 10 : 0));
   }
   if (nick) {
-    ctx.fillStyle = '#fff'; ctx.font = '800 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = flyOn ? '#fde047' : '#fff'; ctx.font = '800 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(nick, x + 16, y - 8);
   }
   if (chatTxt) {
@@ -868,7 +912,6 @@ function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, cha
     ctx.fillText(chatTxt, x + 16, y - 32);
   }
 }
-
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -876,6 +919,7 @@ function loop(now) {
   if (player.starT > 0) player.starT = Math.max(0, player.starT - dt);
   if (player.featherT > 0) player.featherT = Math.max(0, player.featherT - dt);
   if (player.swingT > 0) player.swingT = Math.max(0, player.swingT - dt);
+  if (player.invulnT > 0) player.invulnT = Math.max(0, player.invulnT - dt);
 
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const fb = fireballs.at(i);
@@ -884,7 +928,7 @@ function loop(now) {
     if (isSolid(fr, fc)) { fb.y = fr * TILE - 6; fb.vy = -340; }
     if (!fb.remote) {
       mobs.forEach(m => { if (m.hp > 0 && Math.hypot(m.x - fb.x, m.y - fb.y) < 32) { m.hp -= 2; fb.life = 0; addFloat(m.x, m.y - 16, '-2 🔥', '#f97316'); } });
-      Object.values(remotePlayers).forEach(rp => { if (Math.hypot((rp.x + 16) - fb.x, (rp.y + 21) - fb.y) < 34) { fb.life = 0; addFloat(rp.x + 16, rp.y - 16, '-2 🔥 PvP!', '#f97316'); sendPvpHit(rp.nick, 2, Math.sign(fb.vx)); } });
+      Object.values(remotePlayers).forEach(rp => { if (!rp.dead && Math.hypot((rp.x + 16) - fb.x, (rp.y + 21) - fb.y) < 34) { fb.life = 0; addFloat(rp.x + 16, rp.y - 16, '-2 🔥 PvP!', '#f87171'); sendPvpHit(rp.nick, 2, Math.sign(fb.vx)); } });
     }
     if (fb.life <= 0) fireballs.splice(i, 1);
   }
@@ -896,7 +940,7 @@ function loop(now) {
     d.vy += 650 * dt; d.y += d.vy * dt;
     const dr = Math.floor((d.y + 14) / TILE), dc = Math.floor(d.x / TILE);
     if (isSolid(dr, dc)) { d.y = dr * TILE - 14; d.vy = 0; }
-    if (d.pickupDelay <= 0 && Math.hypot((player.x + 16) - d.x, (player.y + 21) - d.y) < 38) {
+    if (d.pickupDelay <= 0 && player.deadT <= 0 && Math.hypot((player.x + 16) - d.x, (player.y + 21) - d.y) < 38) {
       if (d.id === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + d.cnt)); saveInv(); }
       else addItem(d.id, d.cnt);
       playSfx('lucky'); addFloat(d.x, d.y - 16, d.label, '#4ade80');
@@ -910,9 +954,14 @@ function loop(now) {
     if (m.kind === 'bat') m.y += Math.sin(now * 0.005 + m.x * 0.02) * 55 * dt;
     const sc = Math.floor((m.x + (m.vx > 0 ? 18 : -18)) / TILE), sr = Math.floor(m.y / TILE);
     if (isSolid(sr, sc) || (m.kind !== 'bat' && !isSolid(sr + 1, sc))) m.vx *= -1;
-    if (Math.hypot((player.x + 16) - m.x, (player.y + 21) - m.y) < 34) {
+    if (player.deadT <= 0 && Math.hypot((player.x + 16) - m.x, (player.y + 21) - m.y) < 34) {
       if (player.vy > 80 || player.starT > 0) { m.hp = 0; player.vy = -420; playSfx('sword'); addFloat(m.x, m.y - 20, '💥 ПРЫЖОК!', '#fde047'); }
-      else { player.vy = -340; player.x -= Math.sign(m.x - player.x) * 45; player.hp = Math.max(1, player.hp - 1); document.getElementById('ui-hp').textContent = '❤️'.repeat(player.hp); }
+      else if (player.invulnT <= 0) {
+        player.vy = -340; player.x -= Math.sign(m.x - player.x) * 45;
+        player.hp = Math.max(0, player.hp - 1); player.invulnT = 0.8;
+        document.getElementById('ui-hp').textContent = player.hp > 0 ? '❤️'.repeat(player.hp) : '💀 ПОГИБ';
+        if (player.hp <= 0) killPlayer(null);
+      }
     }
   });
 
@@ -946,10 +995,8 @@ function loop(now) {
   });
 
   fireballs.forEach(fb => {
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath(); ctx.arc(fb.x, fb.y, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath(); ctx.arc(fb.x, fb.y, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(fb.x, fb.y, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(fb.x, fb.y, 4, 0, Math.PI * 2); ctx.fill();
   });
 
   mobs.forEach(m => {
@@ -959,24 +1006,25 @@ function loop(now) {
   });
 
   Object.values(remotePlayers).forEach(rp => {
+    if (rp.dead) return;
     if (typeof rp.tx === 'number') {
       rp.tx += (Number(rp.vx) || 0) * dt * 0.65;
       rp.ty += (Number(rp.vy) || 0) * dt * 0.45;
       const dist = Math.hypot(rp.tx - rp.x, rp.ty - rp.y);
       if (dist > 260) { rp.x = rp.tx; rp.y = rp.ty; }
-      else {
-        rp.x += (rp.tx - rp.x) * Math.min(1, dt * 16);
-        rp.y += (rp.ty - rp.y) * Math.min(1, dt * 16);
-      }
+      else { rp.x += (rp.tx - rp.x) * Math.min(1, dt * 16); rp.y += (rp.ty - rp.y) * Math.min(1, dt * 16); }
     }
     const rCol = MARIO_COLORS.at((rp.colorIdx || 0) % MARIO_COLORS.length);
     const rChat = (rp.chat && rp.chatUntil > Date.now()) ? rp.chat : '';
-    drawMarioChar(rp.x, rp.y, rp.facing || 1, rCol, false, false, rp.handIco, rp.nick, rChat);
+    drawMarioChar(rp.x, rp.y, rp.facing || 1, rCol, false, false, rp.handIco, rp.nick, rChat, !!rp.fly);
   });
 
-  const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
-  const activeChat = Date.now() < myChatUntil ? myChatMsg : '';
-  drawMarioChar(player.x, player.y, player.facing, MARIO_COLORS.at(colorIdx), player.starT > 0, player.swingT > 0, handIco, myNick, activeChat);
+  if (player.deadT <= 0) {
+    const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
+    const activeChat = Date.now() < myChatUntil ? myChatMsg : '';
+    const isFlyingNow = player.flyMode && hand && hand.id === 'wings';
+    drawMarioChar(player.x, player.y, player.facing, MARIO_COLORS.at(colorIdx), player.starT > 0, player.swingT > 0, handIco, myNick, activeChat, isFlyingNow);
+  }
 
   floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
   ctx.restore();
@@ -988,3 +1036,4 @@ syncCloud(false); syncLive(); setInterval(syncLive, 60);
 </script>
 </body>
 </html>
+
