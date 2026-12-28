@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Undertale Boss Arena — Soul Battle</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Consolas, monospace; user-select: none; }
+  body { background: #000; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 12px 16px; overflow: hidden; touch-action: none; }
+  .top-hud { width: 100%; max-width: 680px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 10; }
+  .ut-btn { background: #000; color: #fff; border: 2px solid #fff; padding: 6px 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
+  .ut-btn:hover { border-color: #facc15; color: #facc15; }
+  .boss-area { text-align: center; margin-top: 2px; }
+  .boss-sprite { font-size: 64px; display: inline-block; filter: drop-shadow(0 0 12px rgba(255,255,255,0.25)); transition: transform 0.1s; }
+  .boss-hp-wrap { width: 220px; height: 14px; border: 2px solid #fff; margin: 4px auto; background: #1e293b; }
+  #boss-hp-bar { width: 100%; height: 100%; background: #22c55e; transition: width 0.2s; }
+  .speech { background: #fff; color: #000; border-radius: 12px; padding: 6px 14px; font-weight: 900; font-size: 13px; max-width: 340px; margin: 4px auto; min-height: 30px; }
+  canvas#arena { background: #000; border: 4px solid #fff; display: block; max-width: 96vw; }
+  .stats-row { width: 100%; max-width: 620px; display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 15px; gap: 10px; flex-wrap: wrap; }
+  .hp-bar-outer { display: inline-block; width: 140px; height: 18px; background: #dc2626; border: 2px solid #fff; vertical-align: middle; margin: 0 6px; }
+  #player-hp-bar { width: 100%; height: 100%; background: #facc15; transition: width 0.15s; }
+  .actions { width: 100%; max-width: 620px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .act-btn { background: #000; border: 3px solid #f97316; color: #f97316; padding: 10px 4px; font-size: 15px; font-weight: 900; cursor: pointer; text-align: center; }
+  .act-btn:hover, .act-btn.active { border-color: #facc15; color: #facc15; background: rgba(250, 204, 21, 0.12); }
+  .act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #sub-menu { width: 100%; max-width: 620px; border: 3px solid #fff; padding: 10px; display: none; gap: 8px; flex-wrap: wrap; justify-content: center; background: #000; }
+  #mob-pad { display: none; width: 100%; max-width: 620px; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 46px); gap: 4px; }
+  .dkey { height: 42px; background: #111; border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 16px; border-radius: 8px; }
+  #start-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-card { border: 4px solid #fff; background: #000; padding: 24px; max-width: 440px; width: 100%; text-align: center; }
+</style>
+</head>
+<body>
+<div class="top-hud">
+  <button class="ut-btn" onclick="location.href='index.html'">← В МЕНЮ</button>
+  <div style="font-weight:900;color:#fde047" id="ui-coins">🪙 0</div>
+  <div style="font-weight:900;color:#38bdf8" id="ui-wins">💀 Побед: 0</div>
+</div>
+
+<div class="boss-area">
+  <div class="boss-sprite" id="boss-ico">💀</div>
+  <div style="font-weight:900;font-size:14px" id="boss-name">СКЕЛЕТ-КОМИК</div>
+  <div class="boss-hp-wrap"><div id="boss-hp-bar"></div></div>
+  <div class="speech" id="boss-speech">* ты готов хорошо провести время?</div>
+</div>
+
+<canvas id="arena" width="540" height="210"></canvas>
+
+<div id="sub-menu"></div>
+
+<div class="stats-row">
+  <div id="player-nick">FRISK • LV 19</div>
+  <div>HP <div class="hp-bar-outer"><div id="player-hp-bar"></div></div> <span id="hp-txt">92 / 92</span></div>
+  <div id="soul-mode-txt" style="color:#ef4444">❤️ ДУША</div>
+</div>
+
+<div class="actions">
+  <button class="act-btn" id="btn-fight" onclick="chooseFight()">⚔️ FIGHT</button>
+  <button class="act-btn" id="btn-act" onclick="openSubMenu('act')">🔊 ACT</button>
+  <button class="act-btn" id="btn-item" onclick="openSubMenu('item')">🎒 ITEM</button>
+  <button class="act-btn" id="btn-mercy" onclick="chooseMercy()">💛 MERCY</button>
+</div>
+
+<div id="mob-pad">
+  <div class="dpad">
+    <div></div><button class="dkey" data-k="ArrowUp">▲</button><div></div>
+    <button class="dkey" data-k="ArrowLeft">◀</button><button class="dkey" data-k="ArrowDown">▼</button><button class="dkey" data-k="ArrowRight">▶</button>
+  </div>
+  <button class="ut-btn" style="padding:14px 20px;border-color:#facc15;color:#facc15" onclick="hitAttackBar()">⚡ УДАР (Z)</button>
+</div>
+
+<div id="start-modal">
+  <div class="modal-card">
+    <div style="font-size:52px;margin-bottom:8px">❤️</div>
+    <h1 style="font-size:24px;margin-bottom:8px">UNDERTALE ARENA</h1>
+    <p id="modal-desc" style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:14px">Выбери режим: пройди <b>Сюжет Подземелья</b> или отработай бой с любым боссом в <b>Тренировке</b>!</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="ut-btn" style="border-color:#facc15;color:#facc15;padding:12px" onclick="startStory()">📖 СЮЖЕТ (Глава 1 → Финал)</button>
+      <button class="ut-btn" style="border-color:#4ade80;color:#4ade80;padding:12px" onclick="startTraining(0)">🛡️ ТРЕНИРОВКА: Скелет-Комик</button>
+      <button class="ut-btn" style="border-color:#38bdf8;color:#38bdf8;padding:12px" onclick="startTraining(1)">🛡️ ТРЕНИРОВКА: Король Подземелья</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('arena'), ctx = cv.getContext('2d');
+const BOSSES = new Array(
+  { name: 'СКЕЛЕТ-КОМИК', ico: '💀', hp: 1200, maxHp: 1200, spareNeed: 3, reward: 120, intro: '* ты прошёл через Сноудин... готов к испытанию?', lines: new Array('* хе-хе, промахнулся!', '* синяя душа тяжелее, да?', '* тебе стоит просто сдаться.', '* у меня тонна костей в запасе!') },
+  { name: 'КОРОЛЬ ПОДЗЕМЕЛЬЯ', ico: '👑', hp: 1800, maxHp: 1800, spareNeed: 4, reward: 220, intro: '* Тронный зал. Барьер совсем рядом...', lines: new Array('* прощай, дитя человеческое...', '* трезубец не знает пощады!', '* твоя решимость впечатляет.', '* битва подходит к концу!') }
+);
+
+let gameMode = 'story', storyStage = 0, bossIdx = 0, boss = null;
+let phase = 'menu', turnTimer = 0, turnCount = 0, sparePoints = 0;
+let player = { x: 270, y: 120, vy: 0, hp: 92, maxHp: 92, invuln: 0, blue: false, grounded: false };
+let items = new Array({ name: '🥧 Ирисковый пирог', heal: 92 }, { name: '⛄ Кусок снеговика', heal: 45 }, { name: '🍔 Легенд-герой', heal: 40 });
+let hazards = new Array(), blasts = new Array(), atkCursor = 0, atkDir = 1, atkActive = false;
+const keys = {};
+function updHud() {
+  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
+  const nick = localStorage.getItem('gc_active_user_v1') || 'FRISK';
+  document.getElementById('player-nick').textContent = nick.toUpperCase() + (gameMode === 'training' ? ' • ТРЕНИРОВКА' : ' • LV 19');
+  try {
+    const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    document.getElementById('ui-wins').textContent = '💀 Побед: ' + (r.undertale || 0);
+  } catch (e) {}
+  if (boss) {
+    document.getElementById('boss-ico').textContent = boss.ico;
+    document.getElementById('boss-name').textContent = boss.name + (gameMode === 'story' ? ' [Этап ' + (storyStage + 1) + '/2]' : ' [Тренировка]');
+    document.getElementById('boss-hp-bar').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+  }
+  document.getElementById('player-hp-bar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+  document.getElementById('hp-txt').textContent = Math.max(0, player.hp) + ' / ' + player.maxHp;
+  const sm = document.getElementById('soul-mode-txt');
+  sm.textContent = player.blue ? '💙 СИНЯЯ ДУША (Прыжок)' : '❤️ КРАСНАЯ ДУША';
+  sm.style.color = player.blue ? '#38bdf8' : '#ef4444';
+  const mBtn = document.getElementById('btn-mercy');
+  mBtn.style.borderColor = sparePoints >= (boss ? boss.spareNeed : 3) ? '#facc15' : '#f97316';
+  mBtn.style.color = sparePoints >= (boss ? boss.spareNeed : 3) ? '#facc15' : '#f97316';
+}
+updHud();
+
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+  document.getElementById('mob-pad').style.display = 'flex';
+  document.querySelectorAll('.dkey').forEach(b => {
+    const k = b.getAttribute('data-k');
+    b.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; }, { passive: false });
+    b.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; }, { passive: false });
+  });
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyZ' || e.code === 'Enter') { if (atkActive) hitAttackBar(); }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function startStory() {
+  gameMode = 'story'; storyStage = 0;
+  initBattle(0);
+}
+function startTraining(idx) {
+  gameMode = 'training'; storyStage = idx;
+  initBattle(idx);
+}
+function initBattle(idx) {
+  bossIdx = idx;
+  boss = Object.assign({}, BOSSES.at(idx));
+  player.hp = 92; player.x = 270; player.y = 120; player.vy = 0; player.blue = false; player.invuln = 0;
+  items = new Array({ name: '🥧 Ирисковый пирог', heal: 92 }, { name: '⛄ Кусок снеговика', heal: 45 }, { name: '🍔 Легенд-герой', heal: 40 });
+  turnCount = 0; sparePoints = 0; hazards = new Array(); blasts = new Array(); atkActive = false;
+  document.getElementById('start-modal').style.display = 'none';
+  document.getElementById('boss-speech').textContent = boss.intro;
+  setPlayerTurn();
+  updHud();
+}
+
+function setButtonsEnabled(en) {
+  ['btn-fight', 'btn-act', 'btn-item', 'btn-mercy'].forEach(id => { document.getElementById(id).disabled = !en; });
+}
+
+function setPlayerTurn() {
+  phase = 'player'; atkActive = false; hazards = new Array(); blasts = new Array();
+  document.getElementById('sub-menu').style.display = 'none';
+  setButtonsEnabled(true);
+  updHud();
+}
+
+function chooseFight() {
+  if (phase !== 'player') return;
+  document.getElementById('sub-menu').style.display = 'none';
+  setButtonsEnabled(false);
+  phase = 'attack_bar'; atkCursor = 0; atkDir = 1; atkActive = true;
+}
+
+function hitAttackBar() {
+  if (!atkActive) return;
+  atkActive = false;
+  const dist = Math.abs(atkCursor - 270);
+  const dmg = Math.max(80, Math.round(420 - dist * 1.35));
+  boss.hp = Math.max(0, boss.hp - dmg);
+  document.getElementById('boss-ico').style.transform = 'translateX(14px)';
+  setTimeout(() => { document.getElementById('boss-ico').style.transform = 'translateX(0)'; }, 120);
+  document.getElementById('boss-speech').textContent = '* ВЫ НАНЕСЛИ ' + dmg + ' УРОНА!';
+  updHud();
+  if (boss.hp <= 0) { setTimeout(() => finishBattle(true, false), 700); return; }
+  setTimeout(startBossTurn, 750);
+}
+
+function openSubMenu(type) {
+  if (phase !== 'player') return;
+  const sm = document.getElementById('sub-menu');
+  sm.innerHTML = ''; sm.style.display = 'flex';
+  if (type === 'act') {
+    const acts = new Array(
+      { label: '🔍 Оценить', msg: '* ' + boss.name + ' — ATK ' + (bossIdx === 0 ? 12 : 18) + ' DEF ' + (bossIdx === 0 ? 10 : 20), spare: 0 },
+      { label: '😄 Пошутить', msg: '* Вы рассказали шутку! Враг улыбнулся (+1 к пощаде).', spare: 1 },
+      { label: '🕊️ Убедить', msg: '* Вы говорите о мире. Враг колеблется (+1 к пощаде).', spare: 1 }
+    );
+    acts.forEach(a => {
+      const b = document.createElement('button'); b.className = 'ut-btn'; b.textContent = a.label;
+      b.onclick = () => {
+        sparePoints += a.spare;
+        document.getElementById('boss-speech').textContent = a.msg;
+        sm.style.display = 'none'; setButtonsEnabled(false); updHud();
+        setTimeout(startBossTurn, 850);
+      };
+      sm.appendChild(b);
+    });
+  } else if (type === 'item') {
+    if (!items.length) { sm.innerHTML = '<span style="color:#94a3b8">* Рюкзак пуст!</span>'; return; }
+    items.forEach((it, idx) => {
+      const b = document.createElement('button'); b.className = 'ut-btn'; b.textContent = it.name + ' (+' + it.heal + ' HP)';
+      b.onclick = () => {
+        player.hp = Math.min(player.maxHp, player.hp + it.heal);
+        items.splice(idx, 1);
+        document.getElementById('boss-speech').textContent = '* Вы съели ' + it.name + '! HP восстановлено.';
+        sm.style.display = 'none'; setButtonsEnabled(false); updHud();
+        setTimeout(startBossTurn, 800);
+      };
+      sm.appendChild(b);
+    });
+  }
+}
+
+function chooseMercy() {
+  if (phase !== 'player') return;
+  document.getElementById('sub-menu').style.display = 'none';
+  setButtonsEnabled(false);
+  if (sparePoints >= boss.spareNeed) {
+    document.getElementById('boss-speech').textContent = '* ' + boss.name + ' принимает вашу пощаду!';
+    setTimeout(() => finishBattle(true, true), 750);
+  } else {
+    document.getElementById('boss-speech').textContent = '* Имя врага ещё не жёлтое! Используйте ACT (' + sparePoints + '/' + boss.spareNeed + ').';
+    setTimeout(startBossTurn, 850);
+  }
+}
+
+function startBossTurn() {
+  phase = 'dodge'; turnCount += 1;
+  turnTimer = 5.5 + bossIdx * 1.2;
+  player.x = 270; player.y = 140; player.vy = 0;
+  player.blue = (turnCount % 2 === 0);
+  hazards = new Array(); blasts = new Array();
+  document.getElementById('boss-speech').textContent = boss.lines.at(turnCount % boss.lines.length);
+  updHud();
+}
+
+function finishBattle(won, spared) {
+  phase = 'menu'; hazards = new Array(); blasts = new Array();
+  if (won && gameMode === 'story' && storyStage === 0) {
+    storyStage = 1;
+    document.getElementById('boss-speech').textContent = '* Глава 1 пройдена! Впереди Тронный Зал...';
+    setTimeout(() => initBattle(1), 1100);
+    return;
+  }
+  document.getElementById('start-modal').style.display = 'flex';
+  if (won) {
+    const rw = gameMode === 'training' ? 35 : (boss.reward + (spared ? 60 : 0));
+    localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + rw));
+    if (gameMode === 'story') {
+      try {
+        const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
+        r.undertale = (Number(r.undertale) || 0) + 1;
+        localStorage.setItem('gc_records', JSON.stringify(r));
+      } catch (e) {}
+    }
+    updHud();
+    document.getElementById('modal-desc').innerHTML = (gameMode === 'training' ? '🛡️ <b>ТРЕНИРОВКА ПРОЙДЕНА!</b>' : (spared ? '💛 <b>ПАЦИФИСТСКАЯ ПОБЕДА!</b>' : '⚔️ <b>СЮЖЕТ ПРОЙДЕН!</b>')) + '<br>Награда: <b>+' + rw + ' 🪙</b>';
+  } else {
+    document.getElementById('modal-desc').innerHTML = '💔 <b>ВАША ДУША РАСКОЛОЛАСЬ...</b><br>Не сдавайтесь! Сохраняйте решимость!';
+  }
+}
+
+let spawnCd = 0, lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+
+  if (phase === 'attack_bar' && atkActive) {
+    atkCursor += atkDir * 420 * dt;
+    if (atkCursor >= 530) { atkCursor = 530; atkDir = -1; }
+    if (atkCursor <= 10) { atkCursor = 10; atkDir = 1; }
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(20, 45, 500, 120);
+    ctx.fillStyle = '#22c55e'; ctx.fillRect(256, 45, 28, 120);
+    ctx.fillStyle = '#fff'; ctx.fillRect(atkCursor - 4, 38, 8, 134);
+    ctx.font = '900 14px Courier New, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('НАЖМИ [Z] / [ENTER] / [УДАР] В ЦЕНТРЕ!', 270, 26);
+  } else if (phase === 'dodge') {
+    turnTimer -= dt;
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+    const spd = 210;
+    if (keys['ArrowLeft'] || keys['KeyA']) player.x -= spd * dt;
+    if (keys['ArrowRight'] || keys['KeyD']) player.x += spd * dt;
+
+    if (player.blue) {
+      if ((keys['ArrowUp'] || keys['KeyW'] || keys['Space']) && player.grounded) { player.vy = -360; player.grounded = false; }
+      player.vy += 880 * dt; player.y += player.vy * dt;
+      if (player.y >= 194) { player.y = 194; player.vy = 0; player.grounded = true; }
+      if (player.y <= 16) { player.y = 16; player.vy = 0; }
+    } else {
+      if (keys['ArrowUp'] || keys['KeyW']) player.y -= spd * dt;
+      if (keys['ArrowDown'] || keys['KeyS']) player.y += spd * dt;
+      player.y = Math.max(16, Math.min(194, player.y));
+    }
+    player.x = Math.max(16, Math.min(524, player.x));
+
+    spawnCd -= dt;
+    if (spawnCd <= 0) {
+      spawnCd = bossIdx === 0 ? 0.58 : 0.44;
+      if (player.blue) {
+        const fromLeft = Math.random() < 0.5;
+        hazards.push({ x: fromLeft ? -20 : 560, y: 162, w: 16, h: 46, vx: fromLeft ? 240 : -240, vy: 0 });
+              } else if (Math.random() < 0.65) {
+        const fromLeft = Math.random() < 0.5;
+        hazards.push({ x: fromLeft ? -20 : 560, y: 20 + Math.random() * 150, w: 14, h: 42, vx: fromLeft ? 230 : -230, vy: 0 });
+      } else {
+        blasts.push({ y: 25 + Math.random() * 155, warn: 0.65, fire: 0.35 });
+      }
+    }
+
+    ctx.fillStyle = '#fff';
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const h = hazards.at(i); h.x += h.vx * dt; h.y += h.vy * dt;
+      ctx.fillRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+      if (Math.abs(player.x - h.x) < h.w / 2 + 8 && Math.abs(player.y - h.y) < h.h / 2 + 8) hitSoul(12);
+      if (h.x < -50 || h.x > 590) hazards.splice(i, 1);
+    }
+
+    for (let i = blasts.length - 1; i >= 0; i--) {
+      const b = blasts.at(i);
+      if (b.warn > 0) {
+        b.warn -= dt;
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.strokeRect(0, b.y - 16, 540, 32);
+      } else {
+        b.fire -= dt;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, b.y - 18, 540, 36);
+        if (Math.abs(player.y - b.y) < 22) hitSoul(16);
+        if (b.fire <= 0) blasts.splice(i, 1);
+      }
+    }
+
+    if (player.invuln <= 0 || Math.floor(now / 60) % 2 === 0) {
+      ctx.fillStyle = player.blue ? '#38bdf8' : '#ef4444';
+      ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('❤', player.x, player.y);
+    }
+
+    if (turnTimer <= 0) setPlayerTurn();
+  } else {
+    ctx.fillStyle = '#fff'; ctx.font = '15px Courier New, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('* Выберите действие: FIGHT, ACT, ITEM или MERCY.', 22, 42);
+  }
+  requestAnimationFrame(loop);
+}
+
+function hitSoul(dmg) {
+  if (player.invuln > 0) return;
+  player.invuln = 0.75;
+  player.hp = Math.max(0, player.hp - dmg);
+  updHud();
+  if (player.hp <= 0) finishBattle(false, false);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
