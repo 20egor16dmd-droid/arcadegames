@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Beat — osu! Rhythm Arena</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at 50% 40%, #1e1b4b 0%, #050711 100%); color: #f8fafc; overflow: hidden; touch-action: none; }
+  canvas#cv { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  .hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 20; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .pill { background: rgba(15, 23, 42, 0.88); border: 2px solid rgba(236, 72, 153, 0.45); padding: 7px 14px; border-radius: 14px; font-weight: 900; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,0.55); backdrop-filter: blur(8px); }
+  .btn { background: linear-gradient(180deg, #334155, #1e293b); color: #f8fafc; border: 2px solid #475569; padding: 8px 14px; border-radius: 14px; cursor: pointer; font-weight: 900; font-size: 12px; box-shadow: 0 4px 0 #0f172a; }
+  .btn:hover { border-color: #f472b6; transform: translateY(-1px); }
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 15, 0.86); z-index: 30; padding: 16px; backdrop-filter: blur(10px); }
+  .card { background: linear-gradient(180deg, #1e1b4b, #090d16); border: 2px solid #ec4899; border-radius: 26px; padding: 24px; width: 100%; max-width: 480px; text-align: center; box-shadow: 0 0 45px rgba(236, 72, 153, 0.35); }
+  .card h1 { font-size: 28px; font-weight: 900; background: linear-gradient(90deg, #f472b6, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+  .diff-btn { background: #0f172a; border: 2px solid #334155; color: #cbd5e1; padding: 10px 6px; border-radius: 14px; font-weight: 900; font-size: 12px; cursor: pointer; }
+  .diff-btn.active { border-color: #f472b6; background: rgba(236, 72, 153, 0.22); color: #fff; box-shadow: 0 0 16px rgba(236, 72, 153, 0.4); }
+  .play-btn { width: 100%; background: linear-gradient(180deg, #f472b6, #db2777); border: 3px solid #fbcfe8; color: #fff; padding: 15px; border-radius: 18px; font-size: 19px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 0 #831843; }
+  .play-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #831843; }
+  #hp-wrap { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); width: min(420px, 86vw); height: 10px; background: #0f172a; border: 2px solid #334155; border-radius: 999px; overflow: hidden; z-index: 18; display: none; }
+  #hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ec4899, #38bdf8); transition: width 0.12s; }
+</style>
+</head>
+<body>
+<div class="hud">
+  <button class="btn" onclick="location.href='index.html'">← В меню</button>
+  <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
+  <div class="pill" style="color:#f472b6" id="ui-score">Очки: 0</div>
+  <div class="pill" style="color:#38bdf8" id="ui-combo">Комбо: 0x</div>
+  <div class="pill" style="color:#4ade80" id="ui-acc">Точность: 100%</div>
+</div>
+<div id="hp-wrap"><div id="hp-bar"></div></div>
+
+<div id="menu">
+  <div class="card">
+    <div style="font-size:48px;margin-bottom:4px">🎵</div>
+    <h1>NEON BEAT (osu!)</h1>
+    <p id="menu-sub" style="font-size:13px;color:#cbd5e1;margin-top:6px">Кликай по кругам (или жми <b>Z / X</b>), когда кольцо сходится с кругом!</p>
+    <div id="best-txt" style="font-size:12px;color:#fde047;margin-top:8px;font-weight:800">Рекорд: 0</div>
+    <div class="diff-grid">
+      <button class="diff-btn active" onclick="setDiff('easy', this)">🟢 EASY<br><span style="font-size:10px;color:#94a3b8">115 BPM</span></button>
+      <button class="diff-btn" onclick="setDiff('normal', this)">🟡 NORMAL<br><span style="font-size:10px;color:#94a3b8">140 BPM</span></button>
+      <button class="diff-btn" onclick="setDiff('insane', this)">🔴 INSANE<br><span style="font-size:10px;color:#94a3b8">175 BPM</span></button>
+    </div>
+    <button class="play-btn" onclick="startGame()">ИГРАТЬ В РИТМ</button>
+  </div>
+</div>
+
+<canvas id="cv"></canvas>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+const DIFFS = {
+  easy: { bpm: 115, approach: 1.35, radius: 52, total: 36, mult: 1 },
+  normal: { bpm: 140, approach: 1.05, radius: 44, total: 52, mult: 1.5 },
+  insane: { bpm: 175, approach: 0.82, radius: 38, total: 72, mult: 2.2 }
+};
+let curDiff = 'easy';
+function setDiff(d, btn) {
+  curDiff = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function updHud() {
+  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
+  try {
+    const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    document.getElementById('best-txt').textContent = '🏆 Лучший рекорд: ' + (r.osu || 0);
+  } catch (e) {}
+}
+updHud();
+let audioCtx = null;
+function playBeatNote(freq, isHit) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = isHit ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (!isHit) osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.14);
+    gain.gain.setValueAtTime(isHit ? 0.22 : 0.16, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (isHit ? 0.16 : 0.18));
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.19);
+  } catch (e) {}
+}
+
+const SCALE = new Array(261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25);
+const COLORS = new Array('#ec4899', '#38bdf8', '#a855f7', '#22c55e', '#f59e0b');
+let notes = new Array(), particles = new Array(), popups = new Array(), trail = new Array();
+let running = false, startTime = 0, score = 0, combo = 0, maxCombo = 0, hp = 100, hits300 = 0, hits100 = 0, hits50 = 0, misses = 0, beatIdx = 0, beatStep = 0.45;
+let cursorX = cv.width / 2, cursorY = cv.height / 2;
+
+function buildBeatmap(cfg) {
+  const list = new Array(), step = 60 / cfg.bpm;
+  beatStep = step;
+  const padX = Math.max(90, cv.width * 0.14), padY = Math.max(110, cv.height * 0.18);
+  let lx = cv.width / 2, ly = cv.height / 2, num = 1, colIdx = 0;
+  for (let i = 0; i < cfg.total; i++) {
+    const t = 1.6 + i * step;
+    const ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 150;
+    let nx = lx + Math.cos(ang) * dist, ny = ly + Math.sin(ang) * dist;
+    if (nx < padX || nx > cv.width - padX) nx = cv.width / 2 + (Math.random() - 0.5) * 240;
+    if (ny < padY || ny > cv.height - padY) ny = cv.height / 2 + (Math.random() - 0.5) * 200;
+    lx = nx; ly = ny;
+    if (num > 4) { num = 1; colIdx = (colIdx + 1) % COLORS.length; }
+    list.push({ x: nx, y: ny, time: t, num: num++, color: COLORS.at(colIdx), freq: SCALE.at((i * 3 + colIdx) % SCALE.length), done: false });
+  }
+  return list;
+}
+
+function startGame() {
+  const cfg = DIFFS[curDiff];
+  notes = buildBeatmap(cfg);
+  particles = new Array(); popups = new Array(); trail = new Array();
+  score = 0; combo = 0; maxCombo = 0; hp = 100; hits300 = 0; hits100 = 0; hits50 = 0; misses = 0; beatIdx = 0;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('hp-wrap').style.display = 'block';
+  startTime = performance.now() / 1000;
+  running = true;
+}
+
+function endGame(won) {
+  running = false;
+  document.getElementById('hp-wrap').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  const totalHits = hits300 + hits100 + hits50 + misses;
+  const acc = totalHits ? Math.round(((hits300 * 300 + hits100 * 100 + hits50 * 50) / (totalHits * 300)) * 100) : 100;
+  const coinsEarned = Math.max(10, Math.round(score / 250));
+  localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + coinsEarned));
+  try {
+    const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
+    if (score > (Number(r.osu) || 0)) { r.osu = score; localStorage.setItem('gc_records', JSON.stringify(r)); }
+  } catch (e) {}
+  updHud();
+  document.getElementById('menu-sub').innerHTML = (won ? '🏆 <b>ТРЕК ПРОЙДЕН!</b>' : '💥 <b>HP ЗАКОНЧИЛОСЬ!</b>') + '<br>Очки: <b>' + score + '</b> • Макс комбо: <b>' + maxCombo + 'x</b> • Точность: <b>' + acc + '%</b> • +' + coinsEarned + ' 🪙';
+}
+
+function addBurst(x, y, col) {
+  for (let i = 0; i < 14; i++) {
+    const a = (Math.PI * 2 * i) / 14, sp = 90 + Math.random() * 140;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, color: col, life: 0.42 });
+  }
+}
+
+function triggerHit(x, y) {
+  if (!running) return;
+  const now = performance.now() / 1000 - startTime, cfg = DIFFS[curDiff];
+  for (let i = 0; i < notes.length; i++) {
+    const n = notes.at(i);
+    if (n.done) continue;
+    const diff = Math.abs(n.time - now);
+    if (diff <= 0.32 && Math.hypot(x - n.x, y - n.y) <= cfg.radius + 18) {
+      n.done = true;
+      let pts = 50, label = '50', col = '#facc15';
+      if (diff <= 0.11) { pts = 300; label = '300!'; col = '#38bdf8'; hits300 += 1; }
+      else if (diff <= 0.21) { pts = 100; label = '100'; col = '#4ade80'; hits100 += 1; }
+      else { hits50 += 1; }
+      combo += 1; if (combo > maxCombo) maxCombo = combo;
+      score += Math.round(pts * (1 + combo * 0.05) * cfg.mult);
+      hp = Math.min(100, hp + 5);
+      playBeatNote(n.freq, true);
+      addBurst(n.x, n.y, n.color);
+      popups.push({ x: n.x, y: n.y, txt: label, color: col, life: 0.55 });
+      break;
+    }
+  }
+}
+
+cv.addEventListener('mousemove', e => { cursorX = e.clientX; cursorY = e.clientY; trail.push({ x: cursorX, y: cursorY, life: 0.22 }); });
+cv.addEventListener('mousedown', e => { cursorX = e.clientX; cursorY = e.clientY; triggerHit(cursorX, cursorY); });
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    cursorX = t.clientX; cursorY = t.clientY;
+    trail.push({ x: cursorX, y: cursorY, life: 0.22 });
+    triggerHit(cursorX, cursorY);
+  }
+}, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyZ' || e.code === 'KeyX') triggerHit(cursorX, cursorY);
+});
+
+let lastT = performance.now();
+function loop(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs;
+  ctx.fillStyle = 'rgba(5, 7, 17, 0.36)';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  if (running) {
+    const now = nowMs / 1000 - startTime, cfg = DIFFS[curDiff];
+    if (now >= 1.6 + beatIdx * beatStep && beatIdx < cfg.total) {
+      playBeatNote(beatIdx % 2 === 0 ? 110 : 146.83, false);
+      beatIdx += 1;
+    }
+    hp = Math.max(0, hp - 2.6 * dt);
+
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes.at(i);
+      if (!n.done && now - n.time > 0.28) {
+        n.done = true; combo = 0; misses += 1; hp = Math.max(0, hp - 12);
+        popups.push({ x: n.x, y: n.y, txt: 'MISS', color: '#ef4444', life: 0.6 });
+      }
+    }
+
+    const active = notes.filter(n => !n.done && n.time - now <= cfg.approach && n.time - now >= -0.28);
+    if (active.length >= 2) {
+      ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      for (let i = 0; i < active.length; i++) { if (i === 0) ctx.moveTo(active.at(i).x, active.at(i).y); else ctx.lineTo(active.at(i).x, active.at(i).y); }
+      ctx.stroke(); ctx.restore();
+    }
+
+    for (let i = active.length - 1; i >= 0; i--) {
+      const n = active.at(i), rem = n.time - now, prog = Math.max(0, rem / cfg.approach);
+      ctx.save();
+      ctx.shadowColor = n.color; ctx.shadowBlur = 18;
+      ctx.fillStyle = n.color; ctx.beginPath(); ctx.arc(n.x, n.y, cfg.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.strokeStyle = n.color; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(n.x, n.y, cfg.radius + prog * cfg.radius * 1.9, 0, Math.PI * 2); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '900 22px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(n.num), n.x, n.y);
+      ctx.restore();
+    }
+
+    const totalHits = hits300 + hits100 + hits50 + misses;
+    const acc = totalHits ? Math.round(((hits300 * 300 + hits100 * 100 + hits50 * 50) / (totalHits * 300)) * 100) : 100;
+    document.getElementById('ui-score').textContent = 'Очки: ' + score;
+    document.getElementById('ui-combo').textContent = 'Комбо: ' + combo + 'x';
+    document.getElementById('ui-acc').textContent = 'Точность: ' + acc + '%';
+    document.getElementById('hp-bar').style.width = hp + '%';
+
+    if (hp <= 0) endGame(false);
+    else if (notes.every(n => n.done)) endGame(true);
+  }
+
+  for (let i = trail.length - 1; i >= 0; i--) { const tr = trail.at(i); tr.life -= dt; if (tr.life <= 0) trail.splice(i, 1); else { ctx.fillStyle = 'rgba(244,114,182,' + (tr.life * 3) + ')'; ctx.beginPath(); ctx.arc(tr.x, tr.y, 7 * (tr.life * 4), 0, Math.PI * 2); ctx.fill(); } }
+  for (let i = particles.length - 1; i >= 0; i--) { const pt = particles.at(i); pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); else { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2); ctx.fill(); } }
+  for (let i = popups.length - 1; i >= 0; i--) { const pp = popups.at(i); pp.y -= 35 * dt; pp.life -= dt; if (pp.life <= 0) popups.splice(i, 1); else { ctx.fillStyle = pp.color; ctx.font = '900 20px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pp.txt, pp.x, pp.y); } }
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
