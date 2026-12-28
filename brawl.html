@@ -533,13 +533,107 @@ cv.addEventListener('mousedown', e => {
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
-  window.addEventListener('touchstart', () => { if (localStorage.getItem('gc_mobile_mode_v1') === '1' && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); }, { passive: true });
+ let aimPreview = null;
+function isMobileMode() {
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || localStorage.getItem('gc_mobile_mode_v1') === '1';
+}
+
+if (isMobileMode()) {
+  window.addEventListener('touchstart', () => {
+    if (localStorage.getItem('gc_mobile_mode_v1') === '1' && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }, { passive: true });
+
   const jl = document.getElementById('joy-l'), sl = document.getElementById('stick-l');
-  jl.addEventListener('touchmove', e => { e.preventDefault(); const r = jl.getBoundingClientRect(), t = e.touches.item(0), dx = t.clientX - (r.left + 55), dy = t.clientY - (r.top + 55), dist = Math.min(35, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); sl.style.left = (36 + Math.cos(a) * dist) + 'px'; sl.style.top = (36 + Math.sin(a) * dist) + 'px'; joyMove.x = (Math.cos(a) * dist) / 35; joyMove.y = (Math.sin(a) * dist) / 35; }, { passive: false });
-  jl.addEventListener('touchend', () => { sl.style.left = '34px'; sl.style.top = '34px'; joyMove.x = 0; joyMove.y = 0; });
-  document.getElementById('btn-atk').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) fireAttack(myPlayer, autoAim(myPlayer)); }, { passive: false });
-  document.getElementById('btn-ult').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) fireSuper(myPlayer, autoAim(myPlayer)); }, { passive: false });
+  let lTouchId = null, lBaseX = 79, lBaseY = window.innerHeight - 79;
+
+  window.addEventListener('touchstart', e => {
+    if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.clientX < window.innerWidth * 0.48 && lTouchId === null && !t.target.closest('button')) {
+        lTouchId = t.identifier;
+        lBaseX = t.clientX; lBaseY = t.clientY;
+        jl.style.left = (lBaseX - 55) + 'px';
+        jl.style.bottom = 'auto';
+        jl.style.top = (lBaseY - 55) + 'px';
+      }
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchmove', e => {
+    if (lTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === lTouchId) {
+        const dx = t.clientX - lBaseX, dy = t.clientY - lBaseY;
+        const dist = Math.min(38, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+        sl.style.left = (34 + Math.cos(a) * dist) + 'px';
+        sl.style.top = (34 + Math.sin(a) * dist) + 'px';
+        joyMove.x = (Math.cos(a) * dist) / 38;
+        joyMove.y = (Math.sin(a) * dist) / 38;
+      }
+    }
+  }, { passive: true });
+
+  const resetLeftJoy = e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === lTouchId) {
+        lTouchId = null; joyMove.x = 0; joyMove.y = 0;
+        jl.style.top = 'auto'; jl.style.left = '24px'; jl.style.bottom = '24px';
+        sl.style.left = '34px'; sl.style.top = '34px';
+      }
+    }
+  };
+  window.addEventListener('touchend', resetLeftJoy);
+  window.addEventListener('touchcancel', resetLeftJoy);
+
+  function bindAimStick(btnId, stickId, isUlt) {
+    const btn = document.getElementById(btnId), st = document.getElementById(stickId);
+    let tid = null, sx = 0, sy = 0, dragged = false, curAng = 0;
+    btn.addEventListener('touchstart', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
+      const t = e.changedTouches[0];
+      tid = t.identifier; sx = t.clientX; sy = t.clientY; dragged = false;
+      curAng = autoAim(myPlayer);
+      aimPreview = { ang: curAng, isUlt };
+    }, { passive: false });
+
+    btn.addEventListener('touchmove', e => {
+      e.preventDefault(); e.stopPropagation();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === tid) {
+          const dx = t.clientX - sx, dy = t.clientY - sy, dist = Math.hypot(dx, dy);
+          if (dist > 14) {
+            dragged = true; curAng = Math.atan2(dy, dx);
+            const cl = Math.min(28, dist);
+            st.style.transform = 'translate(' + (Math.cos(curAng) * cl) + 'px,' + (Math.sin(curAng) * cl) + 'px)';
+            aimPreview = { ang: curAng, isUlt };
+          }
+        }
+      }
+    }, { passive: false });
+
+    const releaseStick = e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === tid) {
+          tid = null; st.style.transform = 'translate(0,0)'; aimPreview = null;
+          if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) {
+            const finalAng = dragged ? curAng : autoAim(myPlayer);
+            if (isUlt) fireSuper(myPlayer, finalAng); else fireAttack(myPlayer, finalAng);
+          }
+        }
+      }
+    };
+    btn.addEventListener('touchend', releaseStick);
+    btn.addEventListener('touchcancel', releaseStick);
+  }
+
+  bindAimStick('btn-atk', 'stick-atk', false);
+  bindAimStick('btn-ult', 'stick-ult', true);
   document.getElementById('btn-gad').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) useGadget(myPlayer, autoAim(myPlayer)); }, { passive: false });
   document.getElementById('btn-hyp').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) useHyper(myPlayer); }, { passive: false });
 }
@@ -710,6 +804,18 @@ function loop(now) {
     document.getElementById('ui-alive').textContent = '⚽ ' + blueGoals + ' : ' + redGoals;
     if (blueGoals >= 2 || redGoals >= 2) endMatch(blueGoals >= 2 ? 1 : 2);
   } else if (gameMode === 'bossfight') { const boss = entities.find(e => e.cfg.id === 'boss'); if (boss) document.getElementById('ui-alive').textContent = '👹 Босс: ' + Math.max(0, Math.round(boss.hp)) + ' HP'; }
+  if (aimPreview && myPlayer && myPlayer.hp > 0) {
+    const rLen = aimPreview.isUlt ? 460 : myPlayer.cfg.range;
+    ctx.save();
+    ctx.strokeStyle = aimPreview.isUlt ? 'rgba(250, 204, 21, 0.7)' : 'rgba(56, 189, 248, 0.65)';
+    ctx.lineWidth = aimPreview.isUlt ? 18 : 12;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(myPlayer.x, myPlayer.y - 10);
+    ctx.lineTo(myPlayer.x + Math.cos(aimPreview.ang) * rLen, myPlayer.y - 10 + Math.sin(aimPreview.ang) * rLen);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   entities.forEach(p => {
     if (p.hp <= 0) { if (p.respawnT > 0) { p.respawnT -= dt; if (p.respawnT <= 0) { p.hp = p.maxHp; p.x = p.spawnX; p.y = p.spawnY; p.ammo = 3; } } return; }
