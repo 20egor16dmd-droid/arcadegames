@@ -3,38 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>UNDERTALE: GOD OF HYPERDEATH</title>
+<title>UNDERTALE: FINAL SURVIVAL</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Consolas, monospace; user-select: none; }
-  body { background: radial-gradient(circle at 50% 20%, #1f0510 0%, #000 75%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 12px 16px; overflow: hidden; touch-action: none; }
+  body { background: radial-gradient(circle at 50% 20%, #24040e 0%, #000 78%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 12px 16px; overflow: hidden; touch-action: none; }
   .top-hud { width: 100%; max-width: 680px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 10; }
   .ut-btn { background: #000; color: #fff; border: 2px solid #fff; padding: 6px 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
   .ut-btn:hover { border-color: #facc15; color: #facc15; }
-  .boss-area { text-align: center; margin-top: 2px; }
-  .boss-sprite { font-size: 68px; display: inline-block; filter: drop-shadow(0 0 18px rgba(239,68,68,0.65)); transition: transform 0.08s; }
-  .boss-hp-wrap { width: 260px; height: 15px; border: 2px solid #fff; margin: 4px auto; background: #1e293b; box-shadow: 0 0 15px rgba(239,68,68,0.4); }
-  #boss-hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ef4444, #facc15); transition: width 0.15s; }
-  .speech { background: #fff; color: #000; border-radius: 12px; padding: 6px 14px; font-weight: 900; font-size: 13px; max-width: 380px; margin: 4px auto; min-height: 30px; box-shadow: 0 0 14px rgba(255,255,255,0.3); }
-  canvas#arena { background: #000; border: 4px solid #fff; display: block; max-width: 96vw; box-shadow: 0 0 25px rgba(239,68,68,0.3); }
+  .boss-area { text-align: center; }
+  .boss-sprite { font-size: 72px; display: inline-block; filter: drop-shadow(0 0 22px rgba(239,68,68,0.8)); transition: transform 0.08s; }
+  .boss-hp-wrap { width: 280px; height: 15px; border: 2px solid #fff; margin: 4px auto; background: #1e293b; box-shadow: 0 0 15px rgba(239,68,68,0.45); }
+  #boss-hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ef4444, #facc15); transition: width 0.1s; }
+  .speech { background: #fff; color: #000; border-radius: 12px; padding: 6px 14px; font-weight: 900; font-size: 13px; max-width: 400px; margin: 4px auto; min-height: 30px; box-shadow: 0 0 16px rgba(255,255,255,0.35); }
+  canvas#arena { background: #000; border: 4px solid #fff; display: block; max-width: 96vw; box-shadow: 0 0 30px rgba(239,68,68,0.35); }
   .stats-row { width: 100%; max-width: 620px; display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 15px; gap: 10px; flex-wrap: wrap; }
-  .hp-bar-outer { display: inline-block; width: 140px; height: 18px; background: #7f1d1d; border: 2px solid #fff; vertical-align: middle; margin: 0 6px; }
-  #player-hp-bar { width: 100%; height: 100%; background: #facc15; transition: width 0.12s; }
-  .actions { width: 100%; max-width: 620px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .act-btn { background: #000; border: 3px solid #f97316; color: #f97316; padding: 10px 4px; font-size: 15px; font-weight: 900; cursor: pointer; text-align: center; }
-  .act-btn:hover { border-color: #facc15; color: #facc15; background: rgba(250, 204, 21, 0.15); }
-  .act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  #sub-menu { width: 100%; max-width: 620px; border: 3px solid #fff; padding: 10px; display: none; gap: 8px; flex-wrap: wrap; justify-content: center; background: #000; }
-  #mob-pad { display: none; width: 100%; max-width: 620px; justify-content: space-between; align-items: center; margin-top: 4px; }
-  .dpad { display: grid; grid-template-columns: repeat(3, 46px); gap: 4px; }
-  .dkey { height: 42px; background: #111; border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 16px; border-radius: 8px; }
+  .hp-bar-outer { display: inline-block; width: 150px; height: 18px; background: #7f1d1d; border: 2px solid #fff; vertical-align: middle; margin: 0 6px; }
+  #player-hp-bar { width: 100%; height: 100%; background: #facc15; transition: width 0.1s; }
+  #finisher-btn { display: none; width: 100%; max-width: 540px; background: linear-gradient(90deg, #facc15, #f97316, #ef4444); border: 4px solid #fff; color: #000; padding: 16px; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 0 35px rgba(250, 204, 21, 0.85); animation: pulseFin 0.6s infinite alternate; }
+  @keyframes pulseFin { from { transform: scale(1); } to { transform: scale(1.03); } }
+  #mob-pad { display: none; width: 100%; max-width: 620px; justify-content: center; align-items: center; margin-top: 2px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 52px); gap: 5px; }
+  .dkey { height: 46px; background: #111; border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 18px; border-radius: 10px; }
   #end-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 30; display: none; align-items: center; justify-content: center; padding: 16px; }
-  .modal-card { border: 4px solid #ef4444; background: #000; padding: 24px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 0 40px rgba(239,68,68,0.5); }
+  .modal-card { border: 4px solid #ef4444; background: #000; padding: 24px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 0 45px rgba(239,68,68,0.6); }
 </style>
 </head>
 <body>
 <div class="top-hud">
   <button class="ut-btn" onclick="location.href='index.html'">← В МЕНЮ</button>
   <div style="font-weight:900;color:#fde047" id="ui-coins">🪙 0</div>
+  <div style="font-weight:900;color:#38bdf8" id="ui-timer">⏱️ Выжить: 40.0с</div>
   <div style="font-weight:900;color:#f87171" id="ui-wins">💀 Побед: 0</div>
 </div>
 
@@ -42,24 +40,17 @@
   <div class="boss-sprite" id="boss-ico">👹</div>
   <div style="font-weight:900;font-size:15px;color:#f87171" id="boss-name">АБСОЛЮТНЫЙ БОГ СМЕРТИ</div>
   <div class="boss-hp-wrap"><div id="boss-hp-bar"></div></div>
-  <div class="speech" id="boss-speech">* ТВОЯ ДУША БУДЕТ УНИЧТОЖЕНА!</div>
+  <div class="speech" id="boss-speech">* НИКАКОЙ ПОЩАДЫ! УМРИ!</div>
 </div>
 
-<canvas id="arena" width="540" height="220"></canvas>
+<canvas id="arena" width="540" height="235"></canvas>
 
-<div id="sub-menu"></div>
+<button id="finisher-btn" onclick="executeFinisher()">⚡ НАНЕСТИ РЕШАЮЩИЙ УДАР [Z / ENTER] ⚡</button>
 
 <div class="stats-row">
   <div id="player-nick">FRISK • LV 20</div>
   <div>HP <div class="hp-bar-outer"><div id="player-hp-bar"></div></div> <span id="hp-txt">99 / 99</span></div>
-  <div style="color:#ef4444">❤️ РЕШИМОСТЬ</div>
-</div>
-
-<div class="actions">
-  <button class="act-btn" id="btn-fight" onclick="chooseFight()">⚔️ FIGHT</button>
-  <button class="act-btn" id="btn-act" onclick="openSubMenu('act')">🔊 ACT</button>
-  <button class="act-btn" id="btn-item" onclick="openSubMenu('item')">🎒 ITEM</button>
-  <button class="act-btn" id="btn-mercy" onclick="chooseMercy()">💛 MERCY</button>
+  <div style="color:#ef4444" id="phase-txt">🔥 ФАЗА 1</div>
 </div>
 
 <div id="mob-pad">
@@ -67,28 +58,24 @@
     <div></div><button class="dkey" data-k="ArrowUp">▲</button><div></div>
     <button class="dkey" data-k="ArrowLeft">◀</button><button class="dkey" data-k="ArrowDown">▼</button><button class="dkey" data-k="ArrowRight">▶</button>
   </div>
-  <button class="ut-btn" style="padding:14px 20px;border-color:#facc15;color:#facc15" onclick="hitAttackBar()">⚡ УДАР (Z)</button>
 </div>
 
 <div id="end-modal">
   <div class="modal-card">
-    <div style="font-size:54px;margin-bottom:8px" id="end-ico">💔</div>
+    <div style="font-size:56px;margin-bottom:8px" id="end-ico">💔</div>
     <h1 style="font-size:24px;margin-bottom:8px" id="end-title">ДУША РАСКОЛОЛАСЬ</h1>
     <p id="end-desc" style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:16px"></p>
-    <button class="ut-btn" style="border-color:#facc15;color:#facc15;padding:12px 24px;width:100%" onclick="restartBattle()">🔥 РЕВАНШ!</button>
+    <button class="ut-btn" style="border-color:#facc15;color:#facc15;padding:12px 24px;width:100%" onclick="restartBattle()">🔥 ЗАНОВО!</button>
   </div>
 </div>
 
 <script>
 const cv = document.getElementById('arena'), ctx = cv.getContext('2d');
-let boss = { hp: 2500, maxHp: 2500, spareNeed: 5, rage: false };
-let phase = 'player', turnTimer = 0, turnCount = 0, sparePoints = 0, shake = 0;
-let player = { x: 270, y: 110, hp: 99, maxHp: 99, invuln: 0 };
-let items = new Array({ name: '🥧 Ирисковый пирог', heal: 99 }, { name: '🌟 Звезда Надежды', heal: 65 }, { name: '🍔 Легенд-герой', heal: 50 });
-let bullets = new Array(), blasts = new Array(), particles = new Array(), atkCursor = 0, atkDir = 1, atkActive = false;
+const TOTAL_SURVIVE = 40.0;
+let elapsed = 0, state = 'fight', shake = 0, flashAlpha = 0;
+let player = { x: 270, y: 118, hp: 99, maxHp: 99, invuln: 0 };
+let bullets = new Array(), blasts = new Array(), particles = new Array();
 const keys = {};
-const RAGE_LINES = new Array('* ХА-ХА-ХА! ЭТО ТОЛЬКО НАЧАЛО!', '* ПОЧУВСТВУЙ АБСОЛЮТНЫЙ УЖАС!', '* ТЕБЕ НЕ УВЕРНУТЬСЯ ОТ ЗВЁЗДНОГО ШТОРМА!', '* Я СТЕРУ ЭТУ ВСЕЛЕННУЮ В ПЫЛЬ!', '* ТВОЯ РЕШИМОСТЬ СЛОМАЕТСЯ!');
-
 function updHud() {
   document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
   const nick = localStorage.getItem('gc_active_user_v1') || 'FRISK';
@@ -97,12 +84,12 @@ function updHud() {
     const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
     document.getElementById('ui-wins').textContent = '💀 Побед: ' + (r.undertale || 0);
   } catch (e) {}
-  document.getElementById('boss-hp-bar').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+  const left = Math.max(0, TOTAL_SURVIVE - elapsed);
+  document.getElementById('ui-timer').textContent = state === 'finisher' ? '⚡ ДОБЕЙ ЕГО!' : ('⏱️ Выжить: ' + left.toFixed(1) + 'с');
+  const bossPct = state === 'won' ? 0 : (state === 'finisher' ? 1 : Math.max(2, (left / TOTAL_SURVIVE) * 100));
+  document.getElementById('boss-hp-bar').style.width = bossPct + '%';
   document.getElementById('player-hp-bar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
   document.getElementById('hp-txt').textContent = Math.max(0, player.hp) + ' / ' + player.maxHp;
-  const mBtn = document.getElementById('btn-mercy');
-  mBtn.style.borderColor = sparePoints >= boss.spareNeed ? '#facc15' : '#f97316';
-  mBtn.style.color = sparePoints >= boss.spareNeed ? '#facc15' : '#f97316';
 }
 updHud();
 
@@ -117,125 +104,48 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0 || localStorage.get
 
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (e.code === 'KeyZ' || e.code === 'Enter') { if (atkActive) hitAttackBar(); }
+  if ((e.code === 'KeyZ' || e.code === 'Enter' || e.code === 'Space') && state === 'finisher') executeFinisher();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 function restartBattle() {
-  boss = { hp: 2500, maxHp: 2500, spareNeed: 5, rage: false };
-  player = { x: 270, y: 110, hp: 99, maxHp: 99, invuln: 0 };
-  items = new Array({ name: '🥧 Ирисковый пирог', heal: 99 }, { name: '🌟 Звезда Надежды', heal: 65 }, { name: '🍔 Легенд-герой', heal: 50 });
-  turnCount = 0; sparePoints = 0; bullets = new Array(); blasts = new Array(); particles = new Array(); atkActive = false;
+  elapsed = 0; state = 'fight'; shake = 0; flashAlpha = 0;
+  player = { x: 270, y: 118, hp: 99, maxHp: 99, invuln: 0 };
+  bullets = new Array(); blasts = new Array(); particles = new Array();
   document.getElementById('boss-ico').textContent = '👹';
   document.getElementById('boss-name').textContent = 'АБСОЛЮТНЫЙ БОГ СМЕРТИ';
-  document.getElementById('boss-speech').textContent = '* ТВОЯ ДУША БУДЕТ УНИЧТОЖЕНА!';
+  document.getElementById('boss-speech').textContent = '* НИКАКОЙ ПОЩАДЫ! УМРИ!';
+  document.getElementById('finisher-btn').style.display = 'none';
   document.getElementById('end-modal').style.display = 'none';
-  setPlayerTurn();
-}
-
-function setButtonsEnabled(en) {
-  ['btn-fight', 'btn-act', 'btn-item', 'btn-mercy'].forEach(id => { document.getElementById(id).disabled = !en; });
-}
-
-function setPlayerTurn() {
-  phase = 'player'; atkActive = false; bullets = new Array(); blasts = new Array();
-  document.getElementById('sub-menu').style.display = 'none';
-  setButtonsEnabled(true);
   updHud();
 }
 
-function chooseFight() {
-  if (phase !== 'player') return;
-  document.getElementById('sub-menu').style.display = 'none';
-  setButtonsEnabled(false);
-  phase = 'attack_bar'; atkCursor = 0; atkDir = 1; atkActive = true;
-}
-
-function hitAttackBar() {
-  if (!atkActive) return;
-  atkActive = false;
-  const dist = Math.abs(atkCursor - 270);
-  const isCrit = dist < 16;
-  const dmg = isCrit ? 620 : Math.max(120, Math.round(520 - dist * 1.5));
-  boss.hp = Math.max(0, boss.hp - dmg);
-  shake = isCrit ? 0.35 : 0.18;
-  document.getElementById('boss-ico').style.transform = 'scale(1.25) rotate(8deg)';
-  setTimeout(() => { document.getElementById('boss-ico').style.transform = 'scale(1) rotate(0deg)'; }, 140);
-  document.getElementById('boss-speech').textContent = (isCrit ? '⚡ КРИТИЧЕСКИЙ УДАР! ' : '* ВЫ НАНЕСЛИ ') + dmg + ' УРОНА!';
-  if (!boss.rage && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5) {
-    boss.rage = true;
-    document.getElementById('boss-ico').textContent = '👿';
-    document.getElementById('boss-name').textContent = '🔥 БОГ СМЕРТИ [ФАЗА ЯРОСТИ] 🔥';
-    document.getElementById('boss-speech').textContent = '* ДОСТАТОЧНО! Я СНИМАЮ ВСЕ ОГРАНИЧЕНИЯ!';
-  }
-  updHud();
-  if (boss.hp <= 0) { setTimeout(() => finishBattle(true, false), 700); return; }
-  setTimeout(startBossTurn, 750);
-}
-
-function openSubMenu(type) {
-  if (phase !== 'player') return;
-  const sm = document.getElementById('sub-menu');
-  sm.innerHTML = ''; sm.style.display = 'flex';
-  if (type === 'act') {
-    const acts = new Array(
-      { label: '🔍 Оценить', msg: '* АБСОЛЮТНЫЙ БОГ — ATK ∞ DEF ∞. Выживи любой ценой!', spare: 0 },
-      { label: '✨ Взмолиться о мире', msg: '* Вы тянетесь к душе внутри монстра... (+1 к пощаде)', spare: 1 },
-      { label: '🔥 Воспылать решимостью', msg: '* Ваша душа сияет ярче! Враг колеблется (+1 к пощаде)', spare: 1 }
-    );
-    acts.forEach(a => {
-      const b = document.createElement('button'); b.className = 'ut-btn'; b.textContent = a.label;
-      b.onclick = () => {
-        sparePoints += a.spare;
-        document.getElementById('boss-speech').textContent = a.msg;
-        sm.style.display = 'none'; setButtonsEnabled(false); updHud();
-        setTimeout(startBossTurn, 850);
-      };
-      sm.appendChild(b);
-    });
-  } else if (type === 'item') {
-    if (!items.length) { sm.innerHTML = '<span style="color:#94a3b8">* Рюкзак пуст!</span>'; return; }
-    items.forEach((it, idx) => {
-      const b = document.createElement('button'); b.className = 'ut-btn'; b.textContent = it.name + ' (+' + it.heal + ' HP)';
-      b.onclick = () => {
-        player.hp = Math.min(player.maxHp, player.hp + it.heal);
-        items.splice(idx, 1);
-        document.getElementById('boss-speech').textContent = '* Вы съели ' + it.name + '! HP восстановлено.';
-        sm.style.display = 'none'; setButtonsEnabled(false); updHud();
-        setTimeout(startBossTurn, 750);
-      };
-      sm.appendChild(b);
-    });
-  }
-}
-
-function chooseMercy() {
-  if (phase !== 'player') return;
-  document.getElementById('sub-menu').style.display = 'none';
-  setButtonsEnabled(false);
-  if (sparePoints >= boss.spareNeed) {
-    document.getElementById('boss-speech').textContent = '* Я... я больше не хочу сражаться...';
-    setTimeout(() => finishBattle(true, true), 800);
-  } else {
-    document.getElementById('boss-speech').textContent = '* ОН НЕ СЛУШАЕТ! Нужно больше решимости (' + sparePoints + '/' + boss.spareNeed + ').';
-    setTimeout(startBossTurn, 850);
-  }
-}
-
-function startBossTurn() {
-  phase = 'dodge'; turnCount += 1;
-  turnTimer = boss.rage ? 7.8 : 6.4;
-  player.x = 270; player.y = 110;
+function triggerFinisherMoment() {
+  state = 'finisher';
   bullets = new Array(); blasts = new Array();
-  document.getElementById('boss-speech').textContent = RAGE_LINES.at(turnCount % RAGE_LINES.length);
+  shake = 0.6; flashAlpha = 0.95;
+  document.getElementById('boss-ico').textContent = '😵';
+  document.getElementById('boss-name').textContent = '⚠️ АБСОЛЮТНЫЙ БОГ СМЕРТИ [1 HP]';
+  document.getElementById('boss-speech').textContent = '* Ч-ЧТО?! МОЯ СИЛА ИССЯКЛА?! НЕТ... НЕ МОЖЕТ БЫТЬ!';
+  document.getElementById('phase-txt').textContent = '⚡ ФИНАЛЬНЫЙ УДАР!';
+  document.getElementById('finisher-btn').style.display = 'block';
   updHud();
 }
 
-function finishBattle(won, spared) {
-  phase = 'menu'; bullets = new Array(); blasts = new Array();
-  document.getElementById('end-modal').style.display = 'flex';
-  if (won) {
-    const rw = spared ? 500 : 350;
+function executeFinisher() {
+  if (state !== 'finisher') return;
+  state = 'won';
+  shake = 1.2; flashAlpha = 1.0;
+  document.getElementById('finisher-btn').style.display = 'none';
+  document.getElementById('boss-ico').textContent = '💥';
+  document.getElementById('boss-speech').textContent = '⚡ 9 999 999 УРОНА! * АБСОЛЮТНЫЙ БОГ ПОВЕРЖЕН!';
+  for (let i = 0; i < 65; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 340;
+    particles.push({ x: 270, y: 118, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col: i % 2 === 0 ? '#facc15' : '#ef4444', life: 1.4 });
+  }
+  updHud();
+  setTimeout(() => {
+    const rw = 500;
     localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + rw));
     try {
       const r = JSON.parse(localStorage.getItem('gc_records') || '{}');
@@ -243,121 +153,152 @@ function finishBattle(won, spared) {
       localStorage.setItem('gc_records', JSON.stringify(r));
     } catch (e) {}
     updHud();
-    document.getElementById('end-ico').textContent = spared ? '🌟' : '👑';
-    document.getElementById('end-title').textContent = spared ? 'ИСТИННЫЙ ПАЦИФИСТ!' : 'БОГ СМЕРТИ ПОВЕРЖЕН!';
-    document.getElementById('end-desc').innerHTML = 'Вы пережили адский шторм атак!<br>Награда: <b style="color:#fde047">+' + rw + ' 🪙</b>';
-  } else {
+    document.getElementById('end-ico').textContent = '👑';
+    document.getElementById('end-title').textContent = 'АБСОЛЮТНАЯ ПОБЕДА!';
+    document.getElementById('end-desc').innerHTML = 'Ты пережил 40 секунд ада и нанёс <b>9 999 999</b> урона!<br>Награда: <b style="color:#fde047">+' + rw + ' 🪙</b>';
+    document.getElementById('end-modal').style.display = 'flex';
+  }, 1300);
+}
+
+function hitSoul(dmg) {
+  if (player.invuln > 0 || state !== 'fight') return;
+  player.invuln = 0.6; shake = 0.28;
+  player.hp = Math.max(0, player.hp - dmg);
+  updHud();
+  if (player.hp <= 0) {
+    state = 'dead';
     document.getElementById('end-ico').textContent = '💔';
     document.getElementById('end-title').textContent = 'ДУША РАСКОЛОЛАСЬ';
-    document.getElementById('end-desc').innerHTML = 'Абсолютный Бог оказался сильнее...<br>Но ваша <b>РЕШИМОСТЬ</b> не угасла!';
+    document.getElementById('end-desc').innerHTML = 'Ты продержался <b>' + elapsed.toFixed(1) + 'с</b> из 40.0с!<br>Попробуй ещё раз и дойди до финального удара!';
+    document.getElementById('end-modal').style.display = 'flex';
   }
 }
 
-let spawnCd = 0, spiralAng = 0, lastT = performance.now();
+let cdSpiral = 0, cdBlast = 0, cdRain = 0, spiralAng = 0, lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   ctx.save();
   if (shake > 0) {
     shake = Math.max(0, shake - dt);
-    ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+    ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
   }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
 
-  if (phase === 'attack_bar' && atkActive) {
-    atkCursor += atkDir * 560 * dt;
-    if (atkCursor >= 530) { atkCursor = 530; atkDir = -1; }
-    if (atkCursor <= 10) { atkCursor = 10; atkDir = 1; }
-    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.strokeRect(20, 45, 500, 130);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(262, 45, 16, 130);
-    ctx.fillStyle = '#fff'; ctx.fillRect(atkCursor - 4, 38, 8, 144);
-    ctx.font = '900 14px Courier New, monospace'; ctx.textAlign = 'center';
-    ctx.fillText('ПОЙМАЙ ЗОЛОТУЮ ЛИНИЮ [Z / ENTER / УДАР]!', 270, 26);
-  } else if (phase === 'dodge') {
-    turnTimer -= dt;
+  if (state === 'fight') {
+    elapsed += dt;
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 
-    const spd = 235;
+    const spd = 245;
     if (keys['ArrowLeft'] || keys['KeyA']) player.x -= spd * dt;
     if (keys['ArrowRight'] || keys['KeyD']) player.x += spd * dt;
     if (keys['ArrowUp'] || keys['KeyW']) player.y -= spd * dt;
     if (keys['ArrowDown'] || keys['KeyS']) player.y += spd * dt;
     player.x = Math.max(14, Math.min(526, player.x));
-    player.y = Math.max(14, Math.min(206, player.y));
+    player.y = Math.max(14, Math.min(221, player.y));
 
-    spawnCd -= dt;
-    const wave = turnCount % 3;
-    if (spawnCd <= 0) {
-      if (wave === 1) {
-        spawnCd = boss.rage ? 0.14 : 0.21;
-        spiralAng += 0.52;
-        const speed = boss.rage ? 260 : 215;
-        bullets.push({ x: 270, y: 110, vx: Math.cos(spiralAng) * speed, vy: Math.sin(spiralAng) * speed, r: 6, col: '#facc15' });
-        bullets.push({ x: 270, y: 110, vx: Math.cos(spiralAng + Math.PI) * speed, vy: Math.sin(spiralAng + Math.PI) * speed, r: 6, col: '#f43f5e' });
-      } else if (wave === 2) {
-               spawnCd = boss.rage ? 0.55 : 0.78;
-        if (Math.random() < 0.5) blasts.push({ horiz: true, pos: 24 + Math.random() * 172, warn: 0.62, fire: 0.32 });
-        else blasts.push({ horiz: false, pos: 30 + Math.random() * 480, warn: 0.62, fire: 0.32 });
-      } else {
-        spawnCd = boss.rage ? 0.15 : 0.22;
-        const fromTop = Math.random() < 0.65;
-        if (fromTop) bullets.push({ x: 16 + Math.random() * 508, y: -12, vx: (Math.random() - 0.5) * 90, vy: boss.rage ? 290 : 230, r: 7, col: '#38bdf8' });
-        else {
-          const left = Math.random() < 0.5;
-          bullets.push({ x: left ? -12 : 552, y: 16 + Math.random() * 188, vx: left ? 280 : -280, vy: 0, r: 7, col: '#c084fc' });
-        }
+    if (elapsed < 14) {
+      document.getElementById('phase-txt').textContent = '🔥 ФАЗА 1: ЗВЁЗДНЫЙ ШТОРМ';
+      cdSpiral -= dt;
+      if (cdSpiral <= 0) {
+        cdSpiral = 0.17; spiralAng += 0.48;
+        bullets.push({ x: 270, y: 118, vx: Math.cos(spiralAng) * 215, vy: Math.sin(spiralAng) * 215, r: 6, col: '#facc15' });
+        bullets.push({ x: 270, y: 118, vx: Math.cos(spiralAng + Math.PI) * 215, vy: Math.sin(spiralAng + Math.PI) * 215, r: 6, col: '#f43f5e' });
+      }
+    } else if (elapsed < 28) {
+      if (document.getElementById('phase-txt').textContent.indexOf('2') === -1) {
+        document.getElementById('phase-txt').textContent = '⚡ ФАЗА 2: ГАСТЕР-БЛАСТЕРЫ';
+        document.getElementById('boss-speech').textContent = '* ПОПРОБУЙ УВЕРНУТЬСЯ ОТ МОИХ ЛАЗЕРОВ!';
+      }
+      cdBlast -= dt; cdRain -= dt;
+      if (cdBlast <= 0) {
+        cdBlast = 0.68;
+        if (Math.random() < 0.5) blasts.push({ horiz: true, pos: 24 + Math.random() * 185, warn: 0.6, fire: 0.3 });
+        else blasts.push({ horiz: false, pos: 30 + Math.random() * 480, warn: 0.6, fire: 0.3 });
+      }
+      if (cdRain <= 0) {
+        cdRain = 0.22;
+        bullets.push({ x: 18 + Math.random() * 504, y: -10, vx: (Math.random() - 0.5) * 70, vy: 240, r: 6, col: '#38bdf8' });
+      }
+    } else {
+      if (document.getElementById('phase-txt').textContent.indexOf('3') === -1) {
+        document.getElementById('phase-txt').textContent = '👿 ФАЗА 3: АБСОЛЮТНЫЙ ХАОС';
+        document.getElementById('boss-ico').textContent = '👿';
+        document.getElementById('boss-speech').textContent = '* Я УНИЧТОЖУ ВСЁ! УМРИ! УМРИ! УМРИ!';
+      }
+      cdSpiral -= dt; cdBlast -= dt; cdRain -= dt;
+      if (cdSpiral <= 0) {
+        cdSpiral = 0.22; spiralAng -= 0.55;
+        bullets.push({ x: 270, y: 118, vx: Math.cos(spiralAng) * 250, vy: Math.sin(spiralAng) * 250, r: 6, col: '#c084fc' });
+      }
+      if (cdBlast <= 0) {
+        cdBlast = 0.72;
+        blasts.push({ horiz: Math.random() < 0.5, pos: 28 + Math.random() * 180, warn: 0.55, fire: 0.28 });
+      }
+      if (cdRain <= 0) {
+        cdRain = 0.24;
+        const left = Math.random() < 0.5;
+        bullets.push({ x: left ? -10 : 550, y: 18 + Math.random() * 200, vx: left ? 275 : -275, vy: 0, r: 6, col: '#ef4444' });
       }
     }
 
-    for (let i = bullets.length - 1; i >= 0; i--) {
-      const b = bullets.at(i); b.x += b.vx * dt; b.y += b.vy * dt;
-      ctx.save(); ctx.shadowColor = b.col; ctx.shadowBlur = 10; ctx.fillStyle = b.col;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (Math.hypot(player.x - b.x, player.y - b.y) < b.r + 7) hitSoul(16);
-      if (b.x < -40 || b.x > 580 || b.y < -40 || b.y > 260) bullets.splice(i, 1);
-    }
-
-    for (let i = blasts.length - 1; i >= 0; i--) {
-      const bl = blasts.at(i);
-      if (bl.warn > 0) {
-        bl.warn -= dt;
-        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
-        if (bl.horiz) ctx.strokeRect(0, bl.pos - 16, 540, 32);
-        else ctx.strokeRect(bl.pos - 18, 0, 36, 220);
-      } else {
-        bl.fire -= dt;
-        ctx.fillStyle = '#fff';
-        if (bl.horiz) { ctx.fillRect(0, bl.pos - 18, 540, 36); if (Math.abs(player.y - bl.pos) < 22) hitSoul(22); }
-        else { ctx.fillRect(bl.pos - 20, 0, 40, 220); if (Math.abs(player.x - bl.pos) < 24) hitSoul(22); }
-        if (bl.fire <= 0) blasts.splice(i, 1);
-      }
-    }
-
-    if (player.invuln <= 0 || Math.floor(now / 55) % 2 === 0) {
-      ctx.save(); ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 12; ctx.fillStyle = '#ef4444';
-      ctx.font = '21px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('❤', player.x, player.y); ctx.restore();
-    }
-
-    if (turnTimer <= 0) setPlayerTurn();
-  } else {
-    ctx.fillStyle = '#fff'; ctx.font = '15px Courier New, monospace'; ctx.textAlign = 'left';
-    ctx.fillText('* Перед вами АБСОЛЮТНЫЙ БОГ СМЕРТИ.', 22, 42);
-    ctx.fillStyle = '#facc15';
-    ctx.fillText('* Выберите: FIGHT, ACT, ITEM или MERCY!', 22, 70);
+    updHud();
+    if (elapsed >= TOTAL_SURVIVE) triggerFinisherMoment();
   }
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets.at(i); b.x += b.vx * dt; b.y += b.vy * dt;
+    ctx.save(); ctx.shadowColor = b.col; ctx.shadowBlur = 10; ctx.fillStyle = b.col;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (Math.hypot(player.x - b.x, player.y - b.y) < b.r + 7) hitSoul(14);
+    if (b.x < -40 || b.x > 580 || b.y < -40 || b.y > 275) bullets.splice(i, 1);
+  }
+
+  for (let i = blasts.length - 1; i >= 0; i--) {
+    const bl = blasts.at(i);
+    if (bl.warn > 0) {
+      bl.warn -= dt;
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+      if (bl.horiz) ctx.strokeRect(0, bl.pos - 16, 540, 32);
+      else ctx.strokeRect(bl.pos - 18, 0, 36, 235);
+    } else {
+      bl.fire -= dt;
+      ctx.fillStyle = '#fff';
+      if (bl.horiz) { ctx.fillRect(0, bl.pos - 18, 540, 36); if (Math.abs(player.y - bl.pos) < 22) hitSoul(20); }
+      else { ctx.fillRect(bl.pos - 20, 0, 40, 235); if (Math.abs(player.x - bl.pos) < 24) hitSoul(20); }
+      if (bl.fire <= 0) blasts.splice(i, 1);
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles.at(i); pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+    if (pt.life <= 0) particles.splice(i, 1);
+    else { ctx.fillStyle = pt.col; ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6); }
+  }
+
+  if (state !== 'dead' && (player.invuln <= 0 || Math.floor(now / 55) % 2 === 0)) {
+    ctx.save(); ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14; ctx.fillStyle = '#ef4444';
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('❤', player.x, player.y); ctx.restore();
+  }
+
+  if (state === 'finisher') {
+       ctx.fillStyle = '#facc15'; ctx.font = '900 18px Courier New, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('⚡ ОН БЕЗЗАЩИТЕН! НАЖМИ КНОПКУ УДАРА! ⚡', 270, 34);
+  } else if (state === 'won') {
+    ctx.fillStyle = '#ef4444'; ctx.font = '900 34px Courier New, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('9 999 999', 270, 118);
+  }
+
+  if (flashAlpha > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,' + flashAlpha + ')';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    flashAlpha = Math.max(0, flashAlpha - dt * 1.4);
+  }
+
   ctx.restore();
   requestAnimationFrame(loop);
-}
-
-function hitSoul(dmg) {
-  if (player.invuln > 0) return;
-  player.invuln = 0.65; shake = 0.25;
-  player.hp = Math.max(0, player.hp - dmg);
-  updHud();
-  if (player.hp <= 0) finishBattle(false, false);
 }
 requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-
