@@ -3,79 +3,129 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Brawl Arena 3D — Ultra Edition</title>
+<title>Brawl Arena 3D — Lobby, Party & Online</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
-  body { background: radial-gradient(circle at 50% 35%, #0f172a 0%, #03050c 100%); color: #f8fafc; overflow: hidden; touch-action: none; }
+  body { background: #040711; color: #f8fafc; overflow: hidden; touch-action: none; }
   canvas#cv { display: block; width: 100vw; height: 100vh; }
-  .hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 25; pointer-events: none; }
+
+  .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 25; pointer-events: none; }
   .hud > * { pointer-events: auto; }
-  .pill { background: linear-gradient(180deg, rgba(30,41,59,0.88), rgba(15,23,42,0.95)); border: 2px solid rgba(148,163,184,0.28); padding: 6px 12px; border-radius: 14px; font-weight: 900; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.15); backdrop-filter: blur(10px); }
-  .btn { background: linear-gradient(180deg, #334155, #1e293b); color: #f8fafc; border: 2px solid #475569; padding: 7px 12px; border-radius: 14px; cursor: pointer; font-weight: 900; font-size: 12px; box-shadow: 0 4px 0 #0f172a; transition: transform 0.12s; }
-  .btn:hover { filter: brightness(1.15); transform: translateY(-2px); }
-  #bs-lobby { position: fixed; inset: 0; z-index: 18; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 64px 16px 20px; }
-  #bs-lobby > * { pointer-events: auto; }
-  .bs-banner { align-self: center; background: linear-gradient(180deg, rgba(15,23,42,0.92), rgba(6,10,20,0.96)); border: 2px solid #fbbf24; padding: 10px 24px; border-radius: 20px; text-align: center; box-shadow: 0 0 36px rgba(251, 191, 36, 0.35); }
-  .bs-banner h2 { font-size: 18px; font-weight: 900; color: #fde047; }
-  .bs-banner p { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
-  .bs-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-  .btn-brawlers { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border: 3px solid #93c5fd; color: #fff; padding: 14px 22px; border-radius: 20px; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 7px 0 #1e3a8a; }
-  .mode-box { background: linear-gradient(180deg, rgba(15,23,42,0.94), rgba(6,10,20,0.98)); border: 2px solid #10b981; border-radius: 20px; padding: 11px 22px; text-align: center; cursor: pointer; box-shadow: 0 7px 0 #064e3b; }
-  .mode-box div:first-child { font-size: 14px; font-weight: 900; color: #34d399; }
-  .mode-box div:last-child { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
-  .btn-play-bs { background: linear-gradient(180deg, #fde047, #ea580c); border: 3px solid #fef08a; color: #090d16; padding: 16px 40px; border-radius: 22px; font-size: 20px; font-weight: 900; cursor: pointer; box-shadow: 0 7px 0 #9a3412; }
-  .modal { position: fixed; inset: 0; background: rgba(2, 4, 12, 0.9); z-index: 40; display: none; align-items: center; justify-content: center; padding: 12px; backdrop-filter: blur(10px); }
-  .box { background: linear-gradient(180deg, #1e293b, #090d18); border: 2px solid #475569; border-radius: 24px; padding: 16px; width: 100%; max-width: 700px; max-height: 90vh; overflow-y: auto; }
-  .box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .b-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-  .b-card { background: linear-gradient(180deg, #0f172a, #060913); border: 2px solid #334155; border-radius: 16px; padding: 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
-  .b-card.sel { box-shadow: 0 0 24px rgba(251, 191, 36, 0.45); }
-  .b-act { width: 100%; padding: 7px; border-radius: 10px; border: none; font-weight: 900; font-size: 11px; cursor: pointer; margin-top: 3px; }
-  #mob-controls { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
-  #joy-l { position: absolute; bottom: 24px; left: 24px; width: 105px; height: 105px; border-radius: 50%; background: rgba(15,23,42,0.6); border: 3px solid rgba(56,189,248,0.7); pointer-events: auto; }
-  #stick-l { position: absolute; top: 32px; left: 32px; width: 36px; height: 36px; border-radius: 50%; background: #38bdf8; }
-  #btn-atk { position: absolute; bottom: 26px; right: 24px; width: 78px; height: 78px; border-radius: 50%; background: rgba(239,68,68,0.92); border: 3px solid #fca5a5; color: #fff; font-weight: 900; font-size: 12px; pointer-events: auto; }
-  #btn-ult { position: absolute; bottom: 112px; right: 32px; width: 62px; height: 62px; border-radius: 50%; background: rgba(234,179,8,0.95); border: 3px solid #fef08a; color: #090d16; font-weight: 900; font-size: 11px; pointer-events: auto; }
-  #btn-gad { position: absolute; bottom: 28px; right: 112px; width: 54px; height: 54px; border-radius: 50%; background: rgba(34,197,94,0.92); border: 2px solid #86efac; color: #052e16; font-weight: 900; font-size: 10px; pointer-events: auto; }
-  #btn-hyp { position: absolute; bottom: 92px; right: 106px; width: 54px; height: 54px; border-radius: 50%; background: rgba(168,85,247,0.92); border: 2px solid #e9d5ff; color: #fff; font-weight: 900; font-size: 10px; pointer-events: auto; }
+  .pill { background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; padding: 6px 11px; border-radius: 13px; font-weight: 900; font-size: 12px; backdrop-filter: blur(8px); }
+  .btn { background: linear-gradient(180deg, #334155, #1e293b); color: #f8fafc; border: 2px solid #475569; padding: 7px 11px; border-radius: 13px; cursor: pointer; font-weight: 800; font-size: 12px; box-shadow: 0 3px 0 #0f172a; }
+  .btn:hover { border-color: #fde047; }
+
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.04) 0%, rgba(4, 7, 17, 0.55) 88%); z-index: 15; padding: 58px 14px 16px; pointer-events: none; }
+  #menu > * { pointer-events: auto; }
+  .lobby-top { text-align: center; background: rgba(10, 16, 32, 0.78); border: 2px solid rgba(250, 204, 21, 0.45); border-radius: 18px; padding: 8px 18px; backdrop-filter: blur(8px); }
+  .lobby-bottom { width: 100%; max-width: 540px; background: rgba(10, 16, 32, 0.88); border: 2px solid rgba(56, 189, 248, 0.45); border-radius: 22px; padding: 12px 14px; backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 8px; }
+  .mode-box { background: #060913; border: 2px solid #334155; border-radius: 14px; padding: 9px 12px; cursor: pointer; text-align: center; }
+  .mode-box:hover { border-color: #38bdf8; }
+  .play-btn { width: 100%; background: linear-gradient(180deg, #fde047, #ea580c); border: 3px solid #fef08a; color: #090d16; padding: 13px; border-radius: 16px; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #9a3412; }
+  .play-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9a3412; }
+
+  .modal { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.88); z-index: 45; display: none; align-items: center; justify-content: center; padding: 14px; }
+  .box { background: #0f172a; border: 2px solid #fde047; border-radius: 22px; padding: 18px; width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; }
+  .b-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 9px; margin-top: 12px; }
+  .b-card { background: #060913; border: 2px solid #334155; border-radius: 15px; padding: 10px 8px; text-align: center; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+  .b-card.sel { border-color: #fde047; background: #1e293b; }
+
+  #mob-controls { position: fixed; inset: 0; pointer-events: none; z-index: 22; display: none; }
+  #joy-l { position: fixed; left: 24px; bottom: 24px; width: 110px; height: 110px; border-radius: 50%; background: rgba(15,23,42,0.55); border: 2px solid rgba(56,189,248,0.65); pointer-events: auto; }
+  #stick-l { position: absolute; left: 34px; top: 34px; width: 42px; height: 42px; border-radius: 50%; background: #38bdf8; }
+  #btn-atk { position: fixed; right: 24px; bottom: 26px; width: 78px; height: 78px; border-radius: 50%; background: rgba(239,68,68,0.85); border: 3px solid #fca5a5; color: #fff; font-weight: 900; font-size: 12px; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+  #btn-ult { position: fixed; right: 114px; bottom: 52px; width: 66px; height: 66px; border-radius: 50%; background: rgba(250,204,21,0.88); border: 3px solid #fef08a; color: #090d16; font-weight: 900; font-size: 11px; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+  #btn-gad { position: fixed; right: 102px; bottom: 132px; width: 54px; height: 54px; border-radius: 50%; background: rgba(34,197,94,0.88); border: 2px solid #bbf7d0; color: #052e16; font-weight: 900; font-size: 10px; pointer-events: auto; }
+  #btn-hyp { position: fixed; right: 28px; bottom: 122px; width: 58px; height: 58px; border-radius: 50%; background: rgba(168,85,247,0.9); border: 2px solid #f3e8ff; color: #fff; font-weight: 900; font-size: 10px; pointer-events: auto; }
 </style>
 </head>
 <body>
 <div class="hud">
   <button class="btn" onclick="location.href='index.html'">← В меню</button>
-  <div class="pill" id="cloud-status" style="color:#38bdf8;cursor:pointer" onclick="syncSupabase()">☁️ Supabase</div>
-  <div class="pill" id="ui-online" style="color:#34d399">👥 Онлайн: 1</div>
+  <div class="pill" id="cloud-status" style="color:#38bdf8;cursor:pointer" onclick="syncSupabase()">☁️ Облако</div>
+  <div class="pill" style="color:#34d399" id="ui-online">👥 Онлайн: 1</div>
   <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
   <div class="pill" style="color:#f472b6" id="ui-rubies">💎 0</div>
-  <div class="pill" style="color:#38bdf8" id="ui-cups">🥉 Бронза • 🏆 0</div>
-  <div class="pill" style="color:#fb923c;display:none" id="ui-streak">🔥 x0</div>
-  <button class="btn" style="border-color:#f43f5e;color:#fda4af" onclick="openShopModal()">🛒 Акции дня</button>
-  <button class="btn" style="border-color:#fbbf24;color:#fde047" onclick="openRoadModal()">🏆 Награды</button>
-  <button class="btn" style="border-color:#a855f7;color:#e9d5ff" onclick="openQuestsModal()">📜 Квесты</button>
-  <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="openLeadersModal()">🥇 Топ</button>
-  <div class="pill" style="color:#f87171;display:none" id="ui-alive">👥 Бойцов: 8</div>
+  <div class="pill" id="ui-cups">🥉 Бронза • 🏆 0</div>
+  <div class="pill" id="ui-streak" style="display:none;color:#fb923c">🔥 x2</div>
+  <div class="pill" id="ui-alive" style="display:none;color:#38bdf8">👥 Бойцов: 8</div>
+  <button class="btn" style="border-color:#fde047;color:#fde047" onclick="openBrawlersModal()">🦸 Бойцы (<span id="unlocked-cnt">1</span>/14)</button>
+  <button class="btn" style="border-color:#f472b6;color:#f9a8d4" onclick="openShopModal()">🛒 Акции дня</button>
+  <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="openFriendsModal()">👥 Друзья / Party</button>
+  <button class="btn" style="border-color:#10b981;color:#34d399" onclick="openBrawlDev()">🛠️ Dev</button>
 </div>
-
-<div id="bs-lobby">
-  <div class="bs-banner">
-    <h2 id="res-title">⚔️ BRAWL ARENA 3D — ULTRA EDITION</h2>
-    <p id="res-sub">WASD • ЛКМ/J атака • ПКМ/K/Пробел ульта • G гаджет • H гиперзаряд • T чат</p>
+<div id="menu">
+  <div class="lobby-top">
+    <div style="font-size:18px;font-weight:900;color:#fde047">⚔️ BRAWL ARENA 3D</div>
+    <div id="lobby-hint" style="font-size:12px;color:#cbd5e1;margin-top:2px">ПК: WASD + Мышь / Пробел • Телефон: Джойстики</div>
   </div>
-  <div class="bs-bottom">
-    <button class="btn-brawlers" onclick="openBrawlersModal()">👾 Бойцы (<span id="unlocked-cnt">1</span>/14)</button>
+  <div class="lobby-bottom">
     <div class="mode-box" onclick="cycleMode()">
-      <div id="mode-title">💀 СТОЛКНОВЕНИЕ</div>
-      <div id="mode-desc">Соло • 8 бойцов + Онлайн • Нажми для смены</div>
+      <div id="mode-title" style="font-size:16px;font-weight:900;color:#fde047">💀 СТОЛКНОВЕНИЕ</div>
+      <div id="mode-desc" style="font-size:11px;color:#94a3b8;margin-top:2px">Соло • 8 бойцов + Онлайн • Нажми для смены</div>
     </div>
-    <button class="btn-play-bs" onclick="startMatch()">ИГРАТЬ</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1;padding:10px;border-color:#c084fc;color:#e9d5ff" onclick="openRoadModal()">🏆 Путь славы</button>
+      <button class="btn" style="flex:1;padding:10px;border-color:#4ade80;color:#bbf7d0" onclick="openQuestsModal()">📋 Квесты</button>
+    </div>
+    <button class="play-btn" onclick="beginMatchmaking(false)">ИГРАТЬ</button>
   </div>
 </div>
 
-<div class="modal" id="shop-modal" onclick="if(event.target===this)this.style.display='none'"><div class="box" style="border-color:#f43f5e"><div class="box-head"><h2 style="color:#fda4af">🛒 Ежедневные акции (обновляются каждый день!)</h2><button class="btn" onclick="document.getElementById('shop-modal').style.display='none'">✕</button></div><div id="shop-timer" style="font-size:12px;color:#cbd5e1;margin-bottom:10px"></div><div class="b-grid" id="shop-list"></div></div></div>
-<div class="modal" id="brawlers-modal" onclick="if(event.target===this)this.style.display='none'"><div class="box"><div class="box-head"><h2 style="color:#38bdf8">👾 Коллекция бойцов (14 героев + 3D-скины)</h2><button class="btn" onclick="document.getElementById('brawlers-modal').style.display='none'">✕</button></div><div class="b-grid" id="brawler-list"></div></div></div>
-<div class="modal" id="road-modal" onclick="if(event.target===this)this.style.display='none'"><div class="box"><div class="box-head"><h2 style="color:#fde047">🏆 Дорога Славы</h2><button class="btn" onclick="document.getElementById('road-modal').style.display='none'">✕</button></div><div id="league-info" style="margin-bottom:10px;font-weight:900"></div><div id="road-list" style="display:flex;flex-direction:column;gap:8px"></div></div></div>
-<div class="modal" id="quests-modal" onclick="if(event.target===this)this.style.display='none'"><div class="box"><div class="box-head"><h2 style="color:#c084fc">📜 Квесты</h2><button class="btn" onclick="document.getElementById('quests-modal').style.display='none'">✕</button></div><div id="quests-list" style="display:flex;flex-direction:column;gap:8px"></div></div></div>
-<div class="modal" id="star-modal"><div class="box" id="star-box" style="max-width:380px;text-align:center"><h2 id="star-rarity" style="color:#4ade80">⭐ ПРИЗ СТАРР</h2><p id="star-hint" style="margin:8px 0">Кликай по звезде! Осталось: 4</p><div id="star-btn" onclick="tapStar()" style="font-size:96px;cursor:pointer;margin:10px 0">⭐</div><div id="star-reward-txt" style="font-size:18px;font-weight:900;color:#fde047;min-height:28px"></div><button class="btn-play-bs" id="star-close-btn" style="display:none;width:100%;margin-top:10px;font-size:16px" onclick="document.getElementById('star-modal').style.display='none'">ЗАБРАТЬ!</button></div></div>
+<div id="mm-overlay" style="position:fixed;inset:0;background:rgba(4,7,17,0.88);z-index:35;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(8px);text-align:center">
+  <div style="font-size:48px;margin-bottom:8px">🔍</div>
+  <h2 style="font-size:24px;font-weight:900;color:#fde047">ПОИСК ИГРОКОВ...</h2>
+  <div id="mm-timer" style="font-size:32px;font-weight:900;color:#38bdf8;margin:8px 0">10.0с</div>
+  <div id="mm-found" style="font-size:18px;font-weight:900;color:#4ade80;background:#0f172a;border:2px solid #334155;padding:10px 22px;border-radius:16px">Найдено игроков: 1 / 8</div>
+  <div id="mm-names" style="margin-top:12px;max-width:480px;font-size:13px;font-weight:800;line-height:1.6"></div>
+  <button class="btn" style="margin-top:18px;border-color:#f87171;color:#f87171;padding:10px 22px" onclick="cancelMatchmaking()">✕ Отменить поиск</button>
+</div>
+
+<div id="vs-roster" style="position:fixed;inset:0;background:rgba(4,7,17,0.82);z-index:32;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;pointer-events:none;text-align:center">
+  <h2 id="vs-mode-hdr" style="font-size:24px;font-weight:900;color:#fde047;margin-bottom:12px">⚔️ СОСТАВ БОЯ</h2>
+  <div id="vs-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;width:100%;max-width:680px;background:rgba(15,23,42,0.94);border:2px solid #38bdf8;border-radius:20px;padding:14px"></div>
+</div>
+
+<div class="modal" id="main-modal" onclick="if(event.target===this)this.style.display='none'"><div class="box" id="modal-body"></div></div>
+
+<div class="modal" id="friends-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="box" style="max-width:460px;border-color:#38bdf8">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#38bdf8;font-size:18px">👥 Друзья и Party (до 3 игроков)</h2>
+      <button class="btn" onclick="document.getElementById('friends-modal').style.display='none'">✕</button>
+    </div>
+    <div id="party-box" style="margin-top:12px;background:#060913;border:1px solid #334155;border-radius:14px;padding:10px"></div>
+    <div style="display:flex;gap:6px;margin-top:12px">
+      <input id="friend-add-in" maxlength="20" placeholder="Введи ник друга..." style="flex:1;background:#060913;border:2px solid #334155;color:#fff;padding:7px 10px;border-radius:10px;font-size:12px;user-select:text">
+      <button class="btn" style="border-color:#4ade80;color:#4ade80" onclick="addBrawlFriend()">+ Добавить</button>
+    </div>
+    <div style="font-size:12px;color:#94a3b8;margin-top:12px;font-weight:800">Мои друзья:</div>
+    <div id="friends-list" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div>
+    <div style="font-size:12px;color:#94a3b8;margin-top:12px;font-weight:800">Сейчас в игре (нажми чтобы добавить):</div>
+    <div id="online-suggest" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+  </div>
+</div>
+
+<div class="modal" id="brawl-dev-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="box" style="max-width:420px;border-color:#10b981">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#34d399;font-size:18px">🛠️ Dev-консоль Brawl 3D</h2>
+      <button class="btn" onclick="document.getElementById('brawl-dev-modal').style.display='none'">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+      <label style="font-size:12px;color:#94a3b8">Кому выдать (ник или игрок из онлайна):</label>
+      <div style="display:flex;gap:6px">
+        <input id="bdev-nick" placeholder="Ник игрока" style="flex:1;background:#060913;border:2px solid #334155;color:#fff;padding:7px 10px;border-radius:10px;font-size:12px;user-select:text">
+        <select id="bdev-online" onchange="if(this.value)document.getElementById('bdev-nick').value=this.value" style="max-width:135px;background:#060913;border:2px solid #334155;color:#fff;padding:7px;border-radius:10px;font-size:12px"></select>
+      </div>
+      <label style="font-size:12px;color:#94a3b8">Что выдать:</label>
+      <select id="bdev-type" style="background:#060913;border:2px solid #334155;color:#fff;padding:8px;border-radius:10px;font-size:12px"></select>
+      <label style="font-size:12px;color:#94a3b8">Количество (для рубинов / монет):</label>
+      <input id="bdev-cnt" type="number" min="1" max="99999" value="500" style="background:#060913;border:2px solid #334155;color:#fff;padding:7px 10px;border-radius:10px;font-size:12px;user-select:text">
+      <button class="btn" style="background:#10b981;color:#052e16;border-color:#6ee7b7;font-size:14px;padding:11px;margin-top:4px" onclick="sendBrawlDevGift()">🎁 ВЫДАТЬ НАГРАДУ</button>
+    </div>
+  </div>
+</div>
 
 <div id="mob-controls">
   <div id="joy-l"><div id="stick-l"></div></div>
@@ -87,826 +137,885 @@
 
 <canvas id="cv"></canvas>
 <script>
-const RUBY_KEY = 'gc_brawl_rubies_v1', UNLOCK_KEY = 'gc_brawl_unlocked_v1', SEL_KEY = 'gc_brawl_sel_v1', ROAD_KEY = 'gc_brawl_road_v1';
-const LVL_KEY = 'gc_brawl_lvls_v1', SKIN_KEY = 'gc_brawl_skins_v1', STREAK_KEY = 'gc_brawl_streak_v1', QUEST_KEY = 'gc_brawl_quests_v1', DAILY_KEY = 'gc_brawl_daily_v1';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+const BRAWLERS = new Array(
+  { id: 'sheriff',  name: 'Шериф',   ico: '🤠', rarity: 'Начальный',    color: '#38bdf8', skinName: 'Звёздный Шериф',   skinColor: '#facc15', skinPrice: 30,  hp: 4200, speed: 230, dmg: 520,  pellets: 5, spread: 0.42, range: 360, reload: 1.0,  projSpd: 680, ultType: 'mega_shot', gadgetType: 'dash',   hyperName: 'Золотой залп',   desc: 'Дробовик на 5 пуль и сокрушительный веер.' },
+  { id: 'bear',     name: 'Нита',    ico: '🐻', rarity: 'Редкий',       color: '#f97316', skinName: 'Панда Нита',       skinColor: '#f8fafc', skinPrice: 35,  hp: 4800, speed: 225, dmg: 960,  pellets: 1, spread: 0,    range: 340, reload: 0.85, projSpd: 620, ultType: 'bear',      gadgetType: 'stun',   hyperName: 'Мега-Медведь',   desc: 'Ударная волна и призыв огромного Медведя.' },
+  { id: 'colt',     name: 'Кольт',   ico: '🔫', rarity: 'Редкий',       color: '#ef4444', skinName: 'Корсар Кольт',     skinColor: '#7c3aed', skinPrice: 40,  hp: 3400, speed: 240, dmg: 440,  pellets: 6, spread: 0.06, range: 540, reload: 1.15, projSpd: 780, ultType: 'storm',     gadgetType: 'reload', hyperName: 'Двойной ствол',  desc: 'Очередь из 6 дальнобойных пуль.' },
+  { id: 'bull',     name: 'Булл',    ico: '🐂', rarity: 'Редкий',       color: '#a16207', skinName: 'Викинг Булл',      skinColor: '#0284c7', skinPrice: 40,  hp: 6200, speed: 235, dmg: 600,  pellets: 5, spread: 0.48, range: 270, reload: 1.15, projSpd: 660, ultType: 'charge',    gadgetType: 'heal',   hyperName: 'Железный таран', desc: 'Танк с 6200 HP и тараном через стены.' },
+  { id: 'primo',    name: 'Эль Примо',ico:'💪', rarity: 'Редкий',       color: '#eab308', skinName: 'Эль Рудо',         skinColor: '#9333ea', skinPrice: 45,  hp: 6600, speed: 245, dmg: 520,  pellets: 4, spread: 0.25, range: 175, reload: 0.72, projSpd: 600, ultType: 'leap',      gadgetType: 'meteor', hyperName: 'Огненный прыжок',desc: 'Серия быстрых ударов и прыжок с неба.' },
+  { id: 'dynamike', name: 'Динамайк',ico: '🧨', rarity: 'Сверхредкий',  color: '#dc2626', skinName: 'Робо-Майк',        skinColor: '#10b981', skinPrice: 50,  hp: 3300, speed: 225, dmg: 1180, pellets: 2, spread: 0.16, range: 480, reload: 1.2,  projSpd: 560, ultType: 'mega_bomb', gadgetType: 'stun',   hyperName: 'Мега-бочка',     desc: 'Метатель динамита, перелетает через стены.' },
+  { id: 'piper',    name: 'Пайпер',  ico: '☂️', rarity: 'Эпический',    color: '#ec4899', skinName: 'Розовая Пайпер',   skinColor: '#f43f5e', skinPrice: 60,  hp: 3000, speed: 225, dmg: 1650, pellets: 1, spread: 0,    range: 640, reload: 1.45, projSpd: 920, ultType: 'escape',    gadgetType: 'slow',   hyperName: 'Снайперский зонт',desc: 'Сверхдальний выстрел на 1650 урона.' },
+  { id: 'frank',    name: 'Фрэнк',   ico: '🔨', rarity: 'Эпический',    color: '#6366f1', skinName: 'Диджей Фрэнк',     skinColor: '#06b6d4', skinPrice: 65,  hp: 7400, speed: 215, dmg: 1320, pellets: 3, spread: 0.35, range: 310, reload: 1.05, projSpd: 620, ultType: 'quake',     gadgetType: 'pull',   hyperName: 'Землетрясение',  desc: 'Гигант с 7400 HP и оглушающим молотом.' },
+  { id: 'mortis',   name: 'Мортис',  ico: '🦇', rarity: 'Мифический',   color: '#a855f7', skinName: 'Ночной Мортис',    skinColor: '#1e1b4b', skinPrice: 80,  hp: 4300, speed: 265, dmg: 1150, pellets: 1, spread: 0,    range: 220, reload: 1.35, projSpd: 720, ultType: 'bats',      gadgetType: 'spin',   hyperName: 'Кровавая стая',  desc: 'Рывок лопатой и стая вампирских мышей.' },
+  { id: 'tara',     name: 'Тара',    ico: '🃏', rarity: 'Мифический',   color: '#d946ef', skinName: 'Уличная Тара',     skinColor: '#0ea5e9', skinPrice: 80,  hp: 3800, speed: 235, dmg: 540,  pellets: 3, spread: 0.24, range: 440, reload: 1.15, projSpd: 720, ultType: 'blackhole', gadgetType: 'clones', hyperName: 'Чёрная дыра',    desc: 'Бросает 3 карты и стягивает врагов в воронку.' },
+  { id: 'spike',    name: 'Спайк',   ico: '🌵', rarity: 'Легендарный',  color: '#22c55e', skinName: 'Тёмный Лорд Спайк',skinColor: '#7e22ce', skinPrice: 110, hp: 3100, speed: 230, dmg: 880,  pellets: 1, spread: 0,    range: 460, reload: 1.15, projSpd: 640, ultType: 'thornfield',gadgetType: 'nova',   hyperName: 'Колючий ад',     desc: 'Кактус-граната с разлётом во все стороны.' },
+  { id: 'crow',     name: 'Ворон',   ico: '🦅', rarity: 'Легендарный',  color: '#64748b', skinName: 'Ворон-Феникс',     skinColor: '#f59e0b', skinPrice: 120, hp: 2900, speed: 275, dmg: 420,  pellets: 3, spread: 0.26, range: 490, reload: 0.9,  projSpd: 780, ultType: 'crow_jump', gadgetType: 'shield', hyperName: 'Огненный феникс',desc: 'Отравленные кинжалы и прыжок с веером.' },
+  { id: 'leon',     name: 'Леон',    ico: '🦎', rarity: 'Легендарный',  color: '#10b981', skinName: 'Акула Леон',       skinColor: '#0284c7', skinPrice: 120, hp: 3600, speed: 270, dmg: 580,  pellets: 4, spread: 0.14, range: 470, reload: 1.05, projSpd: 760, ultType: 'invis',     gadgetType: 'heal',   hyperName: 'Призрак арены',  desc: '4 сюрикена и полная невидимость от ульты.' },
+  { id: 'amber',    name: 'Амбер',   ico: '🔥', rarity: 'Легендарный',  color: '#f43f5e', skinName: 'Ледяная Королева', skinColor: '#38bdf8', skinPrice: 130, hp: 3700, speed: 240, dmg: 340,  pellets: 1, spread: 0.12, range: 430, reload: 0.22, projSpd: 720, ultType: 'oil_fire',  gadgetType: 'dash',   hyperName: 'Пламя дракона',  desc: 'Непрерывный огнемёт и поджог арены.' }
+);
+
+const MODES = new Array(
+  { id: 'showdown',  title: '💀 СТОЛКНОВЕНИЕ',    desc: 'Соло • 8 бойцов + Онлайн • Ядовитый туман' },
+  { id: 'gemgrab',   title: '💎 ЗАХВАТ КРИСТАЛЛОВ',desc: '3 на 3 • Собери 10 кристаллов и удержи 10с' },
+  { id: 'brawlball', title: '⚽ БРОУЛБОЛ',         desc: '3 на 3 • Забей 2 гола в ворота соперника' },
+  { id: 'knockout',  title: '🥊 НОКАУТ',           desc: '3 на 3 • Выбей всю вражескую команду' },
+  { id: 'bossfight', title: '👹 БОЙ С БОССОМ',     desc: '3 против Мега-Босса 45 000 HP' }
+);
+
+const SAVE_KEY = 'gc_brawl_save_v7';
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 
-const RARITIES = { common: { name: 'Обычный', color: '#94a3b8' }, rare: { name: 'Редкий', color: '#4ade80' }, superrare: { name: 'Сверхредкий', color: '#38bdf8' }, epic: { name: 'Эпический', color: '#c084fc' }, mythic: { name: 'Мифический', color: '#f87171' }, legendary: { name: 'Легендарный', color: '#fde047' } };
-
-const BRAWLERS = new Array(
-  { id: 'sheriff', ico: '🤠', name: 'Шериф', rarity: 'common', price: 0, hp: 3600, spd: 235, dmg: 820, range: 520, reload: 0.55, color: '#38bdf8', hat: '#92400e', skinName: 'Император Золота', skinColor: '#fde047', skinAccent: '#ef4444', skinType: 'crown', skinPrice: 800, gadName: 'Рывок +2 патрона', desc: 'Дальний стрелок. Ульта: 7 пуль' },
-  { id: 'bear', ico: '🐻', name: 'Медведь', rarity: 'rare', price: 900, hp: 5900, spd: 215, dmg: 1200, range: 250, reload: 0.65, color: '#f59e0b', hat: '#78350f', skinName: 'Ледяной Титан', skinColor: '#bae6fd', skinAccent: '#0284c7', skinType: 'ice', skinPrice: 1200, gadName: 'Щит +1600 HP', desc: 'Танк ближнего боя' },
-  { id: 'cactus', ico: '🌵', name: 'Кактус', rarity: 'rare', price: 1400, hp: 3200, spd: 230, dmg: 440, range: 490, reload: 0.58, color: '#22c55e', hat: '#f43f5e', skinName: 'Тёмный Лорд', skinColor: '#6d28d9', skinAccent: '#f43f5e', skinType: 'horns', skinPrice: 1500, gadName: 'Шипастый взрыв', desc: 'Веер из 5 колючек' },
-  { id: 'ninja', ico: '🥷', name: 'Ниндзя', rarity: 'superrare', price: 2200, hp: 3400, spd: 285, dmg: 460, range: 440, reload: 0.48, color: '#a855f7', hat: '#1e1b4b', skinName: 'Кибер-Самурай', skinColor: '#06b6d4', skinAccent: '#f43f5e', skinType: 'cyber', skinPrice: 1800, gadName: 'Хил +1600 HP', desc: 'Быстрый убийца, 3 сюрикена' },
-  { id: 'pirate', ico: '🏴‍☠️', name: 'Пират', rarity: 'superrare', price: 2900, hp: 4800, spd: 230, dmg: 760, range: 340, reload: 0.62, color: '#f97316', hat: '#1e293b', skinName: 'Призрак Морей', skinColor: '#10b981', skinAccent: '#a7f3d0', skinType: 'ghost', skinPrice: 2000, gadName: 'Бочка пороха', desc: 'Двойной залп мушкета' },
-  { id: 'bomber', ico: '💣', name: 'Подрывник', rarity: 'superrare', price: 3400, hp: 3100, spd: 240, dmg: 1050, range: 500, reload: 0.68, color: '#ef4444', hat: '#1e293b', skinName: 'Золотой Бомбардир', skinColor: '#fbbf24', skinAccent: '#dc2626', skinType: 'crown', skinPrice: 2200, gadName: 'Мега-динамит', desc: 'Мощные бомбы со сплешем' },
-  { id: 'mage', ico: '🧙', name: 'Маг', rarity: 'epic', price: 3900, hp: 3300, spd: 225, dmg: 960, range: 540, reload: 0.72, color: '#ef4444', hat: '#4f46e5', skinName: 'Архимаг Бездны', skinColor: '#7c3aed', skinAccent: '#38bdf8', skinType: 'horns', skinPrice: 2500, gadName: 'Огненное кольцо', desc: 'Огненные шары + метеорит' },
-  { id: 'rocker', ico: '🎸', name: 'Рокер', rarity: 'epic', price: 4800, hp: 4400, spd: 235, dmg: 680, range: 460, reload: 0.56, color: '#e879f9', hat: '#fde047', skinName: 'Кибер-Панк 2099', skinColor: '#22c55e', skinAccent: '#f472b6', skinType: 'cyber', skinPrice: 2800, gadName: 'Соло-хил +1600 HP', desc: 'Звуковая волна + хил' },
-  { id: 'yeti', ico: '❄️', name: 'Йети', rarity: 'epic', price: 5400, hp: 6200, spd: 210, dmg: 950, range: 320, reload: 0.64, color: '#38bdf8', hat: '#e0f2fe', skinName: 'Лавовый Голем', skinColor: '#ea580c', skinAccent: '#fde047', skinType: 'horns', skinPrice: 3100, gadName: 'Ледяной панцирь', desc: 'Морозный гигант-танк' },
-  { id: 'bot', ico: '🤖', name: 'Меха-Бот', rarity: 'mythic', price: 6500, hp: 4600, spd: 220, dmg: 310, range: 490, reload: 0.62, color: '#10b981', hat: '#334155', skinName: 'Омега-Прайм', skinColor: '#f59e0b', skinAccent: '#38bdf8', skinType: 'cyber', skinPrice: 3500, gadName: 'Мгновенная перезарядка', desc: 'Очередь из 5 зарядов' },
-  { id: 'vampire', ico: '🧛', name: 'Вампир', rarity: 'mythic', price: 7400, hp: 4100, spd: 275, dmg: 880, range: 300, reload: 0.52, color: '#be123c', hat: '#090d16', skinName: 'Князь Тьмы', skinColor: '#581c87', skinAccent: '#fde047', skinType: 'crown', skinPrice: 3900, gadName: 'Кровавый рывок', desc: 'Быстрый вампир + стая мышей' },
-  { id: 'tesla', ico: '⚡', name: 'Тесла', rarity: 'mythic', price: 8200, hp: 3500, spd: 250, dmg: 790, range: 560, reload: 0.58, color: '#facc15', hat: '#0284c7', skinName: 'Плазменный Бог', skinColor: '#a855f7', skinAccent: '#38bdf8', skinType: 'cyber', skinPrice: 4200, gadName: 'Электро-импульс', desc: 'Бьёт молниями + гроза' },
-  { id: 'eagle', ico: '🦅', name: 'Снайпер', rarity: 'legendary', price: 9000, hp: 3000, spd: 245, dmg: 1550, range: 680, reload: 0.85, color: '#ec4899', hat: '#fde047', skinName: 'Огненный Феникс', skinColor: '#f97316', skinAccent: '#fde047', skinType: 'crown', skinPrice: 4500, gadName: 'Взрывной выстрел', desc: 'Сверхдальний выстрел' },
-  { id: 'dragon', ico: '🐉', name: 'Дракон', rarity: 'legendary', price: 11000, hp: 5400, spd: 240, dmg: 620, range: 430, reload: 0.54, color: '#dc2626', hat: '#f59e0b', skinName: 'Небесный Дракон', skinColor: '#06b6d4', skinAccent: '#fde047', skinType: 'horns', skinPrice: 5200, gadName: 'Огненное дыхание', desc: 'Дышит пламенем веером' }
+let unlocked = new Array('sheriff'), selectedId = 'sheriff', cups = 0, bLevels = { sheriff: 1 }, bCups = { sheriff: 0 };
+let rubies = 50, winStreak = 0, curModeIdx = 0, claimedRoad = new Array(), ownedSkins = new Array(), activeSkins = {};
+let dailyDeals = new Array(), lastDealDay = '';
+let quests = new Array(
+  { id: 'q_wins', title: 'Победить 3 раза', cur: 0, max: 3, reward: 120, done: false },
+  { id: 'q_kills', title: 'Сделать 6 нокаутов', cur: 0, max: 6, reward: 150, done: false },
+  { id: 'q_gems', title: 'Собрать 10 кристаллов', cur: 0, max: 10, reward: 100, done: false }
 );
-const MODES = new Array(
-  { id: 'showdown', title: '💀 СТОЛКНОВЕНИЕ', desc: 'Соло • 8 бойцов + Онлайн • Нажми для смены' },
-  { id: 'gemgrab', title: '💎 ЗАХВАТ КРИСТАЛЛОВ', desc: '3 на 3 • Удержи 10 кристаллов 15 сек.' },
-  { id: 'brawlball', title: '⚽ БРОУЛБОЛ', desc: '3 на 3 • Забей 2 гола' },
-  { id: 'knockout', title: '🥊 НОКАУТ (3v3)', desc: 'Без возрождений!' },
-  { id: 'bossfight', title: '👹 БОЙ С БОССОМ', desc: 'Кооп против Мега-Робота (50 000 HP)' }
-);
-let curModeIdx = 0;
-function cycleMode() { curModeIdx = (curModeIdx + 1) % MODES.length; document.getElementById('mode-title').textContent = MODES.at(curModeIdx).title; document.getElementById('mode-desc').textContent = MODES.at(curModeIdx).desc; }
 
-const LEAGUES = new Array({ min: 0, name: '🥉 Бронза', color: '#d97706' }, { min: 200, name: '🥈 Серебро', color: '#cbd5e1' }, { min: 400, name: '🥇 Золото', color: '#facc15' }, { min: 700, name: '💠 Алмаз', color: '#38bdf8' }, { min: 1000, name: '🔮 Мифик', color: '#c084fc' }, { min: 1500, name: '🔥 Легенда', color: '#f87171' }, { min: 2000, name: '👑 Мастера', color: '#fde047' });
-const TROPHY_ROAD = new Array({ cups: 50, type: 'rubies', val: 50, label: '💎 +50 Рубинов' }, { cups: 100, type: 'star', val: 1, label: '⭐ Приз Старр' }, { cups: 150, type: 'coins', val: 200, label: '🪙 +200 Монет' }, { cups: 200, type: 'star', val: 1, label: '⭐ Приз Старр' }, { cups: 300, type: 'rubies', val: 150, label: '💎 +150 Рубинов' }, { cups: 500, type: 'star', val: 1, label: '⭐ Эпик Приз Старр' }, { cups: 1000, type: 'star', val: 1, label: '⭐ Легендарный Приз Старр' });
+try {
+  const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+  if (Array.isArray(s.unlocked) && s.unlocked.length) unlocked = s.unlocked;
+  if (s.selectedId) selectedId = s.selectedId;
+  if (typeof s.cups === 'number') cups = s.cups;
+  if (s.bLevels) bLevels = s.bLevels;
+  if (s.bCups) bCups = s.bCups;
+  if (typeof s.rubies === 'number') rubies = s.rubies;
+  if (typeof s.winStreak === 'number') winStreak = s.winStreak;
+  if (Array.isArray(s.claimedRoad)) claimedRoad = s.claimedRoad;
+  if (Array.isArray(s.ownedSkins)) ownedSkins = s.ownedSkins;
+  if (s.activeSkins) activeSkins = s.activeSkins;
+  if (Array.isArray(s.quests) && s.quests.length) quests = s.quests;
+  if (Array.isArray(s.dailyDeals)) dailyDeals = s.dailyDeals;
+  if (s.lastDealDay) lastDealDay = s.lastDealDay;
+} catch (e) {}
 
-let rubies = Number(localStorage.getItem(RUBY_KEY) || 0), unlocked = new Array('sheriff'), claimedRoad = new Array(), bLevels = { sheriff: 1 }, ownedSkins = new Array(), activeSkins = {}, winStreak = Number(localStorage.getItem(STREAK_KEY) || 0);
-try { const su = JSON.parse(localStorage.getItem(UNLOCK_KEY)); if (Array.isArray(su) && su.length) unlocked = su; } catch (e) {}
-try { const sr = JSON.parse(localStorage.getItem(ROAD_KEY)); if (Array.isArray(sr)) claimedRoad = sr; } catch (e) {}
-try { const sl = JSON.parse(localStorage.getItem(LVL_KEY)); if (sl && typeof sl === 'object') bLevels = sl; } catch (e) {}
-try { const sk = JSON.parse(localStorage.getItem(SKIN_KEY)); if (sk && Array.isArray(sk.owned)) { ownedSkins = sk.owned; activeSkins = sk.active || {}; } } catch (e) {}
-let selectedId = localStorage.getItem(SEL_KEY) || 'sheriff';
-if (!unlocked.includes(selectedId)) selectedId = 'sheriff';
+function ensureDailyDeals() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (lastDealDay === today && dailyDeals.length === 3) return;
+  lastDealDay = today;
+  const lockedSkins = BRAWLERS.filter(b => !ownedSkins.includes(b.id));
+  const pool = lockedSkins.length ? lockedSkins : BRAWLERS;
+  const pick1 = pool.at(Math.floor(Math.random() * pool.length));
+  const pick2 = pool.at((Math.floor(Math.random() * pool.length) + 3) % pool.length);
+  dailyDeals = new Array(
+    { id: 'd_skin1', type: 'skin', bId: pick1.id, title: '3D Скин: ' + pick1.skinName, ico: pick1.ico, currency: 'rubies', price: Math.max(15, Math.round(pick1.skinPrice * 0.7)), bought: false },
+    { id: 'd_skin2', type: 'skin', bId: pick2.id, title: '3D Скин: ' + pick2.skinName, ico: pick2.ico, currency: 'rubies', price: Math.max(15, Math.round(pick2.skinPrice * 0.75)), bought: false },
+    { id: 'd_star',  type: 'star', bId: '',       title: 'Мега Приз Старр',            ico: '⭐',      currency: 'coins',  price: 120, bought: false }
+  );
+}
+ensureDailyDeals();
 
-let quests = new Array({ id: 'q_kills', title: '💥 Сделай 5 нокаутов', cur: 0, goal: 5, rwType: 'rubies', rwVal: 180, claimed: false }, { id: 'q_wins', title: '🏆 Одержи 2 победы', cur: 0, goal: 2, rwType: 'star', rwVal: 1, claimed: false }, { id: 'q_boss', title: '👹 Победи Мега-Робота', cur: 0, goal: 1, rwType: 'coins', rwVal: 500, claimed: false });
-try { const sq = JSON.parse(localStorage.getItem(QUEST_KEY)); if (Array.isArray(sq) && sq.length) quests = sq; } catch (e) {}
-
-const MAP_R = 1100, cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
-window.addEventListener('resize', resize); resize();
-
-function getBrawlCups() { try { return Number(JSON.parse(localStorage.getItem('gc_records') || '{}').brawl) || 0; } catch (e) { return 0; } }
-function getLeague(cups) { let cur = LEAGUES.at(0); for (let i = 0; i < LEAGUES.length; i++) if (cups >= LEAGUES.at(i).min) cur = LEAGUES.at(i); return cur; }
 function getBrawlerStats(cfg) {
-  const lvl = bLevels[cfg.id] || 1, mult = 1 + (lvl - 1) * 0.1, isAlt = activeSkins[cfg.id] === 'alt';
-  return Object.assign({}, cfg, { lvl, isAlt, hp: Math.round(cfg.hp * mult), dmg: Math.round(cfg.dmg * mult), color: isAlt ? cfg.skinColor : cfg.color });
+  const lvl = bLevels[cfg.id] || 1, mult = 1 + (lvl - 1) * 0.08, isAlt = activeSkins[cfg.id] === 'alt';
+  return Object.assign({}, cfg, { lvl, isAlt, color: isAlt ? cfg.skinColor : cfg.color, hp: Math.round(cfg.hp * mult), maxHp: Math.round(cfg.hp * mult), dmg: Math.round(cfg.dmg * mult) });
 }
 
-let sbKeyCol = 'player_id', sbJsonCol = null;
-async function upsertBrawlRow(rawId, obj) {
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
-  const bodyObj = sbJsonCol ? { [sbJsonCol]: obj } : (sbKeyCol === 'player_id' ? { save_data: JSON.stringify(obj) } : obj);
-  const pRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.' + encodeURIComponent(rawId), { method: 'PATCH', headers, body: JSON.stringify(bodyObj) });
-  if (pRes.ok) { const u = await pRes.json(); if (Array.isArray(u) && u.length > 0) return; }
-  await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify(Object.assign({ [sbKeyCol]: rawId }, bodyObj)) });
+function getLeague(c) {
+  if (c >= 1200) return '👑 Мастер'; if (c >= 800) return '💎 Алмаз'; if (c >= 450) return '🥇 Золото'; if (c >= 200) return '🥈 Серебро'; return '🥉 Бронза';
 }
 
-async function syncSupabase() {
-  const nick = localStorage.getItem('gc_active_user_v1') || 'guest', st = document.getElementById('cloud-status');
-  if (st) st.textContent = '☁️ Синхр...';
-  try {
-    const res = await fetch(SB_URL + '?select=*&limit=25', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
-    if (!res.ok) throw new Error();
-    const rows = await res.json();
-    if (Array.isArray(rows) && rows.length > 0) {
-      const s = rows.at(0);
-      sbKeyCol = ['player_id', 'nick', 'username', 'user', 'login', 'name', 'id'].find(k => k in s) || 'player_id';
-      sbJsonCol = ['data', 'payload', 'save', 'state', 'json'].find(k => k in s && typeof s[k] === 'object') || null;
-    }
-    const mine = Array.isArray(rows) ? rows.find(r => String(r[sbKeyCol]) === 'BRAWL_' + nick) : null;
-    const bSave = mine ? (mine.save_data ? JSON.parse(mine.save_data) : (sbJsonCol ? mine[sbJsonCol] : mine)) : null;
-    if (bSave && typeof bSave === 'object') {
-      rubies = Math.max(rubies, Number(bSave.rubies) || 0);
-      if (Array.isArray(bSave.unlocked)) unlocked = Array.from(new Set(unlocked.concat(bSave.unlocked)));
-      if (Array.isArray(bSave.claimed_road)) claimedRoad = Array.from(new Set(claimedRoad.concat(bSave.claimed_road)));
-      if (bSave.levels) bLevels = Object.assign({}, bSave.levels, bLevels);
-    }
-    await upsertBrawlRow('BRAWL_' + nick, { rubies, unlocked, claimed_road: claimedRoad, selected_id: selectedId, levels: bLevels, cups: getBrawlCups() });
-    if (st) { st.textContent = '☁️ В облаке'; st.style.color = '#4ade80'; }
-    updTopUI();
-  } catch (e) { if (st) { st.textContent = '☁️ Офлайн'; st.style.color = '#f87171'; } }
-}
-
-function saveProgress() {
-  localStorage.setItem(RUBY_KEY, String(rubies)); localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); localStorage.setItem(SEL_KEY, selectedId);
-  localStorage.setItem(ROAD_KEY, JSON.stringify(claimedRoad)); localStorage.setItem(LVL_KEY, JSON.stringify(bLevels));
-  localStorage.setItem(SKIN_KEY, JSON.stringify({ owned: ownedSkins, active: activeSkins })); localStorage.setItem(STREAK_KEY, String(winStreak)); localStorage.setItem(QUEST_KEY, JSON.stringify(quests));
-  syncSupabase();
-}
 function updTopUI() {
   document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
   document.getElementById('ui-rubies').textContent = '💎 ' + rubies;
+  document.getElementById('ui-cups').textContent = getLeague(cups) + ' • 🏆 ' + cups;
   document.getElementById('unlocked-cnt').textContent = unlocked.length;
-  const cups = getBrawlCups(), lg = getLeague(cups), el = document.getElementById('ui-cups');
-  el.style.color = lg.color; el.textContent = lg.name + ' • 🏆 ' + cups;
   const stEl = document.getElementById('ui-streak');
-  if (winStreak >= 2) { stEl.style.display = 'block'; stEl.textContent = '🔥 x' + winStreak; } else stEl.style.display = 'none';
+  stEl.style.display = winStreak >= 2 ? 'inline-block' : 'none';
+  stEl.textContent = '🔥 x' + winStreak;
 }
-updTopUI(); syncSupabase();
+updTopUI();
+
+function cycleMode() {
+  curModeIdx = (curModeIdx + 1) % MODES.length;
+  document.getElementById('mode-title').textContent = MODES.at(curModeIdx).title;
+  document.getElementById('mode-desc').textContent = MODES.at(curModeIdx).desc;
+}
+
+function saveProgress() {
+  const coins = Number(localStorage.getItem('gc_coins') || 0);
+  const payload = { unlocked, selectedId, cups, bLevels, bCups, rubies, winStreak, claimedRoad, ownedSkins, activeSkins, dailyDeals, lastDealDay, quests, coins };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  try { const r = JSON.parse(localStorage.getItem('gc_records') || '{}'); if (cups > (Number(r.brawl) || 0)) { r.brawl = cups; localStorage.setItem('gc_records', JSON.stringify(r)); } } catch (e) {}
+  syncSupabase(true);
+}
+
+let sbKeyCol = 'player_id', sbJsonCol = 'save_data', sbDetected = false;
+async function upsertBrawlRow(rawKey, obj) {
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+  const bodyObj = sbJsonCol ? { [sbKeyCol]: rawKey, [sbJsonCol]: JSON.stringify(obj) } : Object.assign({ [sbKeyCol]: rawKey }, obj);
+  const pRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.' + encodeURIComponent(rawKey), { method: 'PATCH', headers, body: JSON.stringify(bodyObj) });
+  if (pRes.ok) { const u = await pRes.json(); if (Array.isArray(u) && u.length > 0) return true; }
+  const cRes = await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify(bodyObj) });
+  return cRes.ok;
+}
+
+async function syncSupabase(forcePush) {
+  const st = document.getElementById('cloud-status');
+  const nick = localStorage.getItem('gc_active_user_v1') || 'Гость';
+  const pid = 'BRAWL_' + nick, headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+  try {
+    if (!sbDetected) {
+      const probe = await fetch(SB_URL + '?limit=1', { headers });
+      if (probe.ok) {
+        const sample = await probe.json();
+        if (Array.isArray(sample) && sample.length > 0) {
+          const cols = Object.keys(sample);
+          if (cols.includes('player_id')) sbKeyCol = 'player_id'; else if (cols.includes('id')) sbKeyCol = 'id';
+          if (cols.includes('save_data')) sbJsonCol = 'save_data'; else sbJsonCol = null;
+        }
+        sbDetected = true;
+      }
+    }
+    if (!forcePush) {
+      const res = await fetch(SB_URL + '?' + sbKeyCol + '=eq.' + encodeURIComponent(pid), { headers });
+      if (res.ok) {
+        const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
+        const raw = first ? (first.save_data ? JSON.parse(first.save_data) : (sbJsonCol && first[sbJsonCol] ? first[sbJsonCol] : first)) : null;
+        if (raw && Array.isArray(raw.unlocked)) {
+          unlocked = raw.unlocked; selectedId = raw.selectedId || selectedId; cups = Math.max(cups, Number(raw.cups) || 0);
+          rubies = Math.max(rubies, Number(raw.rubies) || 0);
+          if (Array.isArray(raw.ownedSkins)) ownedSkins = raw.ownedSkins;
+          if (raw.activeSkins) activeSkins = raw.activeSkins;
+          updTopUI();
+        }
+      }
+    }
+    const coins = Number(localStorage.getItem('gc_coins') || 0);
+    await upsertBrawlRow(pid, { nick, unlocked, selectedId, cups, bLevels, bCups, rubies, winStreak, claimedRoad, ownedSkins, activeSkins, quests, coins });
+    st.textContent = '☁️ В облаке'; st.style.color = '#4ade80';
+  } catch (e) { st.textContent = '☁️ Локально'; st.style.color = '#f87171'; }
+}
+syncSupabase(false);
+
+function showModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('main-modal').style.display = 'flex'; }
+
+function openStar(freeRoadTier) {
+  let taps = 0, rarity = 'РЕДКИЙ', rCol = '#38bdf8';
+  const rarities = new Array({ n: 'СВЕРХРЕДКИЙ', c: '#3b82f6' }, { n: 'ЭПИЧЕСКИЙ', c: '#a855f7' }, { n: 'МИФИЧЕСКИЙ', c: '#ef4444' }, { n: 'ЛЕГЕНДАРНЫЙ', c: '#facc15' });
+  const renderStar = () => {
+    showModal('<div style="text-align:center"><h2 style="color:' + rCol + '">⭐ ПРИЗ СТАРР (' + rarity + ')</h2><div id="star-tap" style="font-size:96px;margin:18px 0;cursor:pointer;filter:drop-shadow(0 0 24px ' + rCol + ')">⭐</div><p style="font-size:13px;color:#cbd5e1">Жми на звезду (' + taps + '/4)!</p></div>');
+    document.getElementById('star-tap').onclick = () => {
+      taps += 1;
+      if (taps < 4) { const up = rarities.at(Math.min(rarities.length - 1, taps - 1)); if (Math.random() < 0.65) { rarity = up.n; rCol = up.c; } renderStar(); return; }
+      if (freeRoadTier > 0 && !claimedRoad.includes(freeRoadTier)) claimedRoad.push(freeRoadTier);
+      const locked = BRAWLERS.filter(b => !unlocked.includes(b.id));
+      let prizeTxt = '';
+      if (locked.length && (rarity === 'МИФИЧЕСКИЙ' || rarity === 'ЛЕГЕНДАРНЫЙ' || Math.random() < 0.35)) {
+        const nb = locked.at(Math.floor(Math.random() * locked.length));
+        unlocked.push(nb.id); bLevels[nb.id] = 1; selectedId = nb.id;
+        prizeTxt = '🎉 НОВЫЙ БОЕЦ: ' + nb.ico + ' ' + nb.name + '!';
+      } else if (rarity === 'ЭПИЧЕСКИЙ' || Math.random() < 0.35) {
+        const g = 25 + Math.floor(Math.random() * 25); rubies += g; prizeTxt = '💎 +' + g + ' Рубинов!';
+      } else {
+        const c = 80 + Math.floor(Math.random() * 120); localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + c)); prizeTxt = '🪙 +' + c + ' Монет!';
+      }
+      saveProgress(); updTopUI();
+      showModal('<div style="text-align:center"><h2 style="color:#fde047">' + prizeTxt + '</h2><button class="play-btn" style="margin-top:16px" onclick="document.getElementById(\'main-modal\').style.display=\'none\'">ЗАБРАТЬ</button></div>');
+    };
+  };
+  renderStar();
+}
 
 function openShopModal() {
-  const d = new Date(), seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), dayStr = String(seed);
-  let claimedToday = new Array();
-  try { const raw = JSON.parse(localStorage.getItem(DAILY_KEY) || '{}'); if (raw.day === dayStr && Array.isArray(raw.items)) claimedToday = raw.items; } catch (e) {}
-  const b1 = BRAWLERS.at((seed * 7) % (BRAWLERS.length - 1) + 1);
-  const s1 = BRAWLERS.at((seed * 13) % BRAWLERS.length);
-  const s2 = BRAWLERS.at((seed * 19 + 3) % BRAWLERS.length);
-  const offers = new Array(
-    { uid: 'star_daily', title: '⭐ ЕЖЕДНЕВНЫЙ ПРИЗ СТАРР', sub: 'Бесплатный подарок каждый день!', price: 0, oldPrice: 300, type: 'star', color: '#fde047' },
-    { uid: 'b_' + b1.id, title: b1.ico + ' Боец дня: ' + b1.name, sub: 'Скидка 40% только сегодня!', price: Math.round(b1.price * 0.6), oldPrice: b1.price, type: 'brawler', bId: b1.id, color: '#4ade80' },
-    { uid: 's_' + s1.id, title: '🎨 Скин: ' + s1.skinName, sub: 'Для бойца ' + s1.name + ' (-45%)', price: Math.round(s1.skinPrice * 0.55), oldPrice: s1.skinPrice, type: 'skin', bId: s1.id, color: '#38bdf8' },
-    { uid: 's_' + s2.id, title: '🎨 Скин: ' + s2.skinName, sub: 'Для бойца ' + s2.name + ' (-35%)', price: Math.round(s2.skinPrice * 0.65), oldPrice: s2.skinPrice, type: 'skin', bId: s2.id, color: '#c084fc' }
-  );
-  const list = document.getElementById('shop-list'); list.innerHTML = '';
-  document.getElementById('shop-timer').textContent = '📅 Предложения на сегодня • Новые акции появятся завтра в 00:00';
-  offers.forEach(of => {
-    const isBought = claimedToday.includes(of.uid) || (of.type === 'brawler' && unlocked.includes(of.bId)) || (of.type === 'skin' && ownedSkins.includes(of.bId));
-    const card = document.createElement('div'); card.className = 'b-card'; card.style.borderColor = of.color;
-    card.innerHTML = '<div><span style="font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;background:' + of.color + ';color:#090d16">АКЦИЯ ДНЯ</span><div style="font-size:16px;font-weight:900;margin-top:5px">' + of.title + '</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">' + of.sub + '</div></div>';
-    const btn = document.createElement('button'); btn.className = 'b-act';
-    if (isBought) { btn.textContent = '✓ ПОЛУЧЕНО'; btn.style.background = '#1e293b'; btn.style.color = '#64748b'; btn.disabled = true; }
-    else {
-      btn.textContent = of.price === 0 ? '🎁 ЗАБРАТЬ БЕСПЛАТНО!' : ('💎 ' + of.price + ' (вместо ' + of.oldPrice + ')');
-      btn.style.background = (of.price === 0 || rubies >= of.price) ? of.color : '#334155';
-      btn.style.color = (of.price === 0 || rubies >= of.price) ? '#090d16' : '#94a3b8';
-      btn.onclick = () => {
-        if (of.price > 0 && rubies < of.price) return;
-        rubies -= of.price; claimedToday.push(of.uid);
-        localStorage.setItem(DAILY_KEY, JSON.stringify({ day: dayStr, items: claimedToday }));
-        if (of.type === 'star') { document.getElementById('shop-modal').style.display = 'none'; openStar(-1); return; }
-        if (of.type === 'brawler' && !unlocked.includes(of.bId)) { unlocked.push(of.bId); bLevels[of.bId] = 1; selectedId = of.bId; }
-        if (of.type === 'skin') { if (!unlocked.includes(of.bId)) { unlocked.push(of.bId); bLevels[of.bId] = 1; } if (!ownedSkins.includes(of.bId)) ownedSkins.push(of.bId); activeSkins[of.bId] = 'alt'; selectedId = of.bId; }
-        saveProgress(); updTopUI(); openShopModal();
-      };
-    }
-    card.appendChild(btn); list.appendChild(card);
+  ensureDailyDeals();
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#f472b6">🛒 Акции дня</h2><button class="btn" onclick="document.getElementById(\'main-modal\').style.display=\'none\'">✕</button></div><div class="b-grid">';
+  dailyDeals.forEach((d, idx) => {
+    const curIco = d.currency === 'rubies' ? '💎' : '🪙';
+    h += '<div class="b-card"><div style="font-size:38px">' + d.ico + '</div><b>' + d.title + '</b><button class="btn" ' + (d.bought ? 'disabled' : 'onclick="buyDeal(' + idx + ')"') + '>' + (d.bought ? '✅ Куплено' : (curIco + ' ' + d.price)) + '</button></div>';
   });
-  document.getElementById('shop-modal').style.display = 'flex';
+  h += '</div>';
+  showModal(h);
 }
 
-function giveMatchReward(place, kills, isMvp) {
-  let coins = 15, dCups = -8, winRubies = 0;
-  if (place === 1) { coins = 90; dCups = 24; winRubies = 25; winStreak += 1; }
-  else if (place === 2) { coins = 60; dCups = 14; winRubies = 12; winStreak += 1; }
-  else if (place === 3) { coins = 40; dCups = 6; winRubies = 6; }
-  else { winStreak = 0; }
-  const totalRubies = winRubies + kills * 3 + (isMvp ? 10 : 0);
-  dCups += (winStreak >= 2 ? Math.min(8, winStreak * 2) : 0) + (isMvp ? 5 : 0);
-  rubies += totalRubies;
-  localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + coins));
-  let recs = {}; try { recs = JSON.parse(localStorage.getItem('gc_records') || '{}'); } catch (e) {}
-  recs.brawl = Math.max(0, (Number(recs.brawl) || 0) + dCups);
-  localStorage.setItem('gc_records', JSON.stringify(recs));
-  quests.forEach(q => {
-    if (q.id === 'q_kills') q.cur = Math.min(q.goal, q.cur + kills);
-    if (q.id === 'q_wins' && place === 1) q.cur = Math.min(q.goal, q.cur + 1);
-    if (q.id === 'q_boss' && gameMode === 'bossfight' && place === 1) q.cur = Math.min(q.goal, q.cur + 1);
-  });
-  saveProgress(); updTopUI(); return { coins, dCups, totalRubies };
+function buyDeal(idx) {
+  const d = dailyDeals.at(idx); if (!d || d.bought) return;
+  if (d.currency === 'rubies') { if (rubies < d.price) { alert('Не хватает 💎!'); return; } rubies -= d.price; }
+  else { const c = Number(localStorage.getItem('gc_coins') || 0); if (c < d.price) { alert('Не хватает 🪙!'); return; } localStorage.setItem('gc_coins', String(c - d.price)); }
+  d.bought = true;
+  if (d.type === 'skin' && d.bId) { if (!unlocked.includes(d.bId)) unlocked.push(d.bId); if (!ownedSkins.includes(d.bId)) ownedSkins.push(d.bId); activeSkins[d.bId] = 'alt'; selectedId = d.bId; }
+  saveProgress(); updTopUI();
+  if (d.type === 'star') openStar(-1); else openShopModal();
 }
 
 function openBrawlersModal() {
-  const grid = document.getElementById('brawler-list'); grid.innerHTML = '';
-  const coins = Number(localStorage.getItem('gc_coins') || 0);
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#fde047">🦸 Бойцы и 3D-Скины</h2><button class="btn" onclick="document.getElementById(\'main-modal\').style.display=\'none\'">✕</button></div><div class="b-grid">';
   BRAWLERS.forEach(b => {
-    const isUnl = unlocked.includes(b.id), isSel = selectedId === b.id, rar = RARITIES[b.rarity] || RARITIES.common;
-    const st = getBrawlerStats(b), upgCost = st.lvl * 150, hasSkin = ownedSkins.includes(b.id), skinActive = activeSkins[b.id] === 'alt';
-    const card = document.createElement('div'); card.className = 'b-card' + (isSel ? ' sel' : ''); card.style.borderColor = isSel ? '#fbbf24' : rar.color;
-    card.innerHTML = '<div><span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;color:#090d16;background:' + rar.color + '">' + rar.name.toUpperCase() + (isUnl ? ' • УР.' + st.lvl : '') + '</span><div style="font-size:18px;font-weight:900;margin-top:4px">' + b.ico + ' ' + b.name + '</div><div style="font-size:11px;color:#94a3b8">' + b.desc + '</div><div style="font-size:11px;color:#cbd5e1;margin-top:3px">❤️ ' + st.hp + ' • ⚔️ ' + st.dmg + '</div></div>';
-    const acts = document.createElement('div');
-    if (isUnl) {
-      const b1 = document.createElement('button'); b1.className = 'b-act'; b1.textContent = isSel ? '✓ ВЫБРАН' : 'ВЫБРАТЬ'; b1.style.background = isSel ? '#fbbf24' : '#38bdf8'; b1.style.color = '#090d16';
-      b1.onclick = () => { selectedId = b.id; saveProgress(); updTopUI(); openBrawlersModal(); }; acts.appendChild(b1);
-      if (st.lvl < 11) {
-        const b2 = document.createElement('button'); b2.className = 'b-act'; b2.textContent = '⬆️ Улучшить (' + upgCost + ' 🪙)'; b2.style.background = coins >= upgCost ? '#a855f7' : '#1e293b'; b2.style.color = '#fff';
-        b2.onclick = () => { if (Number(localStorage.getItem('gc_coins') || 0) < upgCost) return; localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) - upgCost)); bLevels[b.id] = st.lvl + 1; saveProgress(); updTopUI(); openBrawlersModal(); }; acts.appendChild(b2);
-      }
-      const b3 = document.createElement('button'); b3.className = 'b-act';
-      b3.textContent = hasSkin ? (skinActive ? '🎨 Скин: ' + b.skinName : '🎨 Обычный вид') : ('🎨 ' + b.skinName + ' (' + b.skinPrice + ' 💎)');
-      b3.style.background = hasSkin ? '#0f172a' : '#ec4899'; b3.style.color = hasSkin ? b.skinColor : '#fff';
-      b3.onclick = () => { if (hasSkin) { activeSkins[b.id] = skinActive ? 'default' : 'alt'; } else { if (rubies < b.skinPrice) return; rubies -= b.skinPrice; ownedSkins.push(b.id); activeSkins[b.id] = 'alt'; } saveProgress(); updTopUI(); openBrawlersModal(); }; acts.appendChild(b3);
-    } else {
-      const b0 = document.createElement('button'); b0.className = 'b-act'; b0.textContent = '💎 Купить (' + b.price + ')'; b0.style.background = rubies >= b.price ? '#22c55e' : '#334155'; b0.style.color = '#fff';
-      b0.onclick = () => { if (rubies < b.price) return; rubies -= b.price; unlocked.push(b.id); bLevels[b.id] = 1; selectedId = b.id; saveProgress(); updTopUI(); openBrawlersModal(); }; acts.appendChild(b0);
+    const has = unlocked.includes(b.id), st = getBrawlerStats(b), upCost = st.lvl * 60;
+    h += '<div class="b-card ' + (selectedId === b.id ? 'sel' : '') + '" onclick="if(' + has + '){selectedId=\'' + b.id + '\';saveProgress();openBrawlersModal();}"><div style="font-size:34px">' + b.ico + '</div><b>' + b.name + '</b><div style="font-size:11px;color:#94a3b8">' + (has ? ('Ур. ' + st.lvl + ' • ❤️' + st.hp) : b.rarity) + '</div>';
+    if (has) {
+      h += '<button class="btn" onclick="event.stopPropagation();lvlUp(\'' + b.id + '\')">⬆️ Ур.' + (st.lvl + 1) + ' (' + upCost + '🪙)</button>';
+      if (ownedSkins.includes(b.id)) h += '<button class="btn" onclick="event.stopPropagation();activeSkins[\'' + b.id + '\']=(activeSkins[\'' + b.id + '\']===\'alt\'?\'def\':\'alt\');saveProgress();openBrawlersModal();">🎨 ' + (st.isAlt ? b.skinName : 'Обычный') + '</button>';
+      else h += '<button class="btn" onclick="event.stopPropagation();buySkin(\'' + b.id + '\')">💎 ' + b.skinPrice + ' Скин</button>';
     }
-    card.appendChild(acts); grid.appendChild(card);
+    h += '</div>';
   });
-  document.getElementById('brawlers-modal').style.display = 'flex';
+  h += '</div>';
+  showModal(h);
 }
 
-let starClicksLeft = 4, starRarityIdx = 0, starPendingCups = null;
-const STAR_TIERS = new Array({ name: '⭐ РЕДКИЙ ПРИЗ СТАРР', color: '#4ade80', mult: 1 }, { name: '💜 СВЕРХРЕДКИЙ ПРИЗ СТАРР', color: '#38bdf8', mult: 1.5 }, { name: '🔮 ЭПИЧЕСКИЙ ПРИЗ СТАРР', color: '#c084fc', mult: 2.2 }, { name: '🔥 МИФИЧЕСКИЙ ПРИЗ СТАРР', color: '#f87171', mult: 3.2 }, { name: '👑 ЛЕГЕНДАРНЫЙ ПРИЗ СТАРР', color: '#fde047', mult: 5 });
-function openStar(cups) {
-  starPendingCups = cups; starClicksLeft = 4; starRarityIdx = 0;
-  document.getElementById('star-rarity').textContent = STAR_TIERS.at(0).name; document.getElementById('star-rarity').style.color = STAR_TIERS.at(0).color;
-  document.getElementById('star-hint').textContent = 'Кликай по звезде! Осталось: 4'; document.getElementById('star-btn').textContent = '⭐';
-  document.getElementById('star-reward-txt').textContent = ''; document.getElementById('star-close-btn').style.display = 'none';
-  document.getElementById('star-modal').style.display = 'flex';
+function lvlUp(id) {
+  const cost = (bLevels[id] || 1) * 60, c = Number(localStorage.getItem('gc_coins') || 0);
+  if (c < cost) { alert('Нужно ' + cost + ' 🪙'); return; }
+  localStorage.setItem('gc_coins', String(c - cost)); bLevels[id] = (bLevels[id] || 1) + 1;
+  saveProgress(); updTopUI(); openBrawlersModal();
 }
-function tapStar() {
-  if (starClicksLeft <= 0) return;
-  starClicksLeft -= 1;
-  if (Math.random() < 0.55 && starRarityIdx < 4) starRarityIdx += 1;
-  const t = STAR_TIERS.at(starRarityIdx);
-  document.getElementById('star-rarity').textContent = t.name; document.getElementById('star-rarity').style.color = t.color;
-  if (starClicksLeft > 0) { document.getElementById('star-hint').textContent = 'Кликай по звезде! Осталось: ' + starClicksLeft; return; }
-  document.getElementById('star-btn').textContent = '🎁'; document.getElementById('star-hint').textContent = '✨ НАГРАДА ОТКРЫТА!';
-  const locked = BRAWLERS.filter(b => !unlocked.includes(b.id));
-  let rw = '';
-  if (starRarityIdx >= 3 && locked.length && Math.random() < 0.55) { const w = locked.at(Math.floor(Math.random() * locked.length)); unlocked.push(w.id); bLevels[w.id] = 1; selectedId = w.id; rw = '🎉 НОВЫЙ БОЕЦ: ' + w.ico + ' ' + w.name; }
-  else if (Math.random() < 0.5) { const g = Math.round(60 * t.mult); rubies += g; rw = '💎 +' + g + ' Рубинов!'; }
-  else { const c = Math.round(140 * t.mult); localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + c)); rw = '🪙 +' + c + ' Монет!'; }
-  if (starPendingCups > 0 && !claimedRoad.includes(starPendingCups)) claimedRoad.push(starPendingCups);
-  document.getElementById('star-reward-txt').textContent = rw; document.getElementById('star-close-btn').style.display = 'block';
+
+function buySkin(id) {
+  const b = BRAWLERS.find(x => x.id === id); if (!b || rubies < b.skinPrice) { alert('Не хватает 💎'); return; }
+  rubies -= b.skinPrice; ownedSkins.push(id); activeSkins[id] = 'alt';
+  saveProgress(); updTopUI(); openBrawlersModal();
+}
+
+function openRoadModal() {
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#c084fc">🏆 Путь славы</h2><button class="btn" onclick="document.getElementById(\'main-modal\').style.display=\'none\'">✕</button></div><div class="b-grid">';
+  [50, 150, 300, 500, 800, 1200].forEach(t => {
+    const done = claimedRoad.includes(t), can = cups >= t && !done;
+    h += '<div class="b-card"><div style="font-size:32px">⭐</div><b>' + t + ' 🏆</b><button class="btn" ' + (can ? 'onclick="openStar(' + t + ')"' : 'disabled') + '>' + (done ? '✅ Получено' : (can ? 'Открыть!' : 'Закрыто')) + '</button></div>';
+  });
+  showModal(h + '</div>');
+}
+
+function openQuestsModal() {
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#4ade80">📋 Квесты</h2><button class="btn" onclick="document.getElementById(\'main-modal\').style.display=\'none\'">✕</button></div><div class="b-grid">';
+  quests.forEach((q, idx) => {
+    const can = q.cur >= q.max && !q.done;
+    h += '<div class="b-card"><b>' + q.title + '</b><div style="font-size:12px;color:#94a3b8">' + q.cur + '/' + q.max + '</div><button class="btn" ' + (can ? 'onclick="claimQuest(' + idx + ')"' : 'disabled') + '>' + (q.done ? '✅ Забрано' : ('+' + q.reward + ' 🪙')) + '</button></div>';
+  });
+  showModal(h + '</div>');
+}
+
+function claimQuest(idx) {
+  const q = quests.at(idx); if (!q || q.done || q.cur < q.max) return;
+  q.done = true; localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + q.reward));
+  saveProgress(); updTopUI(); openQuestsModal();
+}
+
+let brawlDevUnlocked = false, lastBrawlGiftId = 0, lastPartyInviteId = 0, joinedMatchId = 0;
+const remotePlayers = {};
+
+function applyBrawlGift(gift) {
+  if (!gift) return;
+  if (gift.kind === 'rubies') rubies += Number(gift.cnt || 100);
+  else if (gift.kind === 'coins') localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + Number(gift.cnt || 100)));
+  else if (gift.kind === 'star') { saveProgress(); updTopUI(); openStar(-1); return; }
+  else if (gift.kind === 'brawler' && gift.bId) {
+    if (!unlocked.includes(gift.bId)) unlocked.push(gift.bId);
+    bLevels[gift.bId] = bLevels[gift.bId] || 1;
+    selectedId = gift.bId;
+  } else if (gift.kind === 'skin' && gift.bId) {
+    if (!unlocked.includes(gift.bId)) { unlocked.push(gift.bId); bLevels[gift.bId] = 1; }
+    if (!ownedSkins.includes(gift.bId)) ownedSkins.push(gift.bId);
+    activeSkins[gift.bId] = 'alt';
+    selectedId = gift.bId;
+  }
   saveProgress(); updTopUI();
 }
-function openRoadModal() {
-  const cups = getBrawlCups(), lg = getLeague(cups), list = document.getElementById('road-list');
-  document.getElementById('league-info').textContent = lg.name + ' • Кубков: 🏆 ' + cups; list.innerHTML = '';
-  TROPHY_ROAD.forEach(item => {
-    const reached = cups >= item.cups, claimed = claimedRoad.includes(item.cups), row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#060913;padding:9px 12px;border-radius:11px;border:1px solid #1e293b';
-    row.innerHTML = '<span>🏆 ' + item.cups + ' — ' + item.label + '</span>';
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = claimed ? '✓' : (reached ? 'Забрать' : '🔒'); b.disabled = claimed || !reached;
-    b.onclick = () => { if (item.type === 'star') { document.getElementById('road-modal').style.display = 'none'; openStar(item.cups); } else { claimedRoad.push(item.cups); if (item.type === 'rubies') rubies += item.val; else localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + item.val)); saveProgress(); updTopUI(); openRoadModal(); } };
-    row.appendChild(b); list.appendChild(row);
-  });
-  document.getElementById('road-modal').style.display = 'flex';
-}
-function openQuestsModal() {
-  const list = document.getElementById('quests-list'); list.innerHTML = '';
-  quests.forEach(q => {
-    const done = q.cur >= q.goal, row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#060913;padding:9px 12px;border-radius:11px;border:1px solid #1e293b';
-    row.innerHTML = '<span>' + q.title + ' (' + q.cur + '/' + q.goal + ')</span>';
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = q.claimed ? '✓' : (done ? 'Забрать' : '...'); b.disabled = q.claimed || !done;
-    b.onclick = () => { q.claimed = true; if (q.rwType === 'rubies') rubies += q.rwVal; else if (q.rwType === 'coins') localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + q.rwVal)); else { document.getElementById('quests-modal').style.display = 'none'; openStar(-1); } saveProgress(); updTopUI(); openQuestsModal(); };
-    row.appendChild(b); list.appendChild(row);
-  });
-  document.getElementById('quests-modal').style.display = 'flex';
-}
-async function openLeadersModal() {
-  const list = document.getElementById('leaders-list'); list.innerHTML = 'Загрузка...'; document.getElementById('leaders-modal').style.display = 'flex';
-  try {
-    const res = await fetch(SB_URL + '?select=*&limit=30', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
-    const rows = await res.json();
-    const sorted = (Array.isArray(rows) ? rows : new Array()).filter(r => String(r[sbKeyCol] || '').startsWith('BRAWL_')).map(r => {
-      const d = r.save_data ? JSON.parse(r.save_data) : (sbJsonCol ? r[sbJsonCol] : r);
-      return { nick: String(r[sbKeyCol]).replace('BRAWL_', ''), cups: Number(d && d.cups) || 0 };
-    }).sort((a, b) => b.cups - a.cups).slice(0, 10);
-    list.innerHTML = sorted.map((r, i) => '<div style="background:#060913;padding:8px 12px;border-radius:10px;border:1px solid #1e293b">#' + (i + 1) + ' ' + r.nick + ' • 🏆 ' + r.cups + '</div>').join('') || 'Пока пусто';
-  } catch (e) { list.innerHTML = 'Ошибка загрузки'; }
-}
 
-function draw3DBox(c, x, y, w, h, zH, topCol) {
-  c.save();
-  c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.ellipse(x + 4, y + 8, w * 0.58, h * 0.38, 0, 0, Math.PI * 2); c.fill();
-  const gFront = c.createLinearGradient(x, y - zH, x, y);
-  gFront.addColorStop(0, '#1e293b'); gFront.addColorStop(1, '#050811');
-  c.fillStyle = gFront; c.fillRect(x - w / 2, y - zH, w, zH);
-  const gTop = c.createLinearGradient(x - w / 2, y - zH - h / 2, x + w / 2, y - zH + h / 2);
-  gTop.addColorStop(0, topCol); gTop.addColorStop(1, '#0f172a');
-  c.fillStyle = gTop; c.fillRect(x - w / 2, y - zH - h / 2, w, h);
-  c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5; c.strokeRect(x - w / 2, y - zH - h / 2, w, h);
-  c.restore();
-}
-
-function draw3DBush(c, x, y, r, now) {
-  const sway = Math.sin(now * 0.003 + x * 0.02) * 3.5;
-  c.save();
-  c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(x + 3, y + 7, r * 0.95, r * 0.55, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#064e3b'; c.beginPath(); c.arc(x, y - 4, r * 0.92, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#15803d'; c.beginPath(); c.arc(x - r * 0.28 + sway, y - 12, r * 0.58, 0, Math.PI * 2); c.arc(x + r * 0.28 + sway, y - 11, r * 0.56, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#22c55e'; c.beginPath(); c.arc(x + sway * 1.3, y - 19, r * 0.62, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#86efac'; c.beginPath(); c.arc(x - r * 0.15 + sway * 1.4, y - 24, r * 0.22, 0, Math.PI * 2); c.fill();
-  c.restore();
-}
-
-function draw3DBrawler(c, x, y, ang, cfg, walk, scale, alpha, teamRing, hasUlt, isHyper) {
-  const isBig = cfg.id === 'bear' || cfg.id === 'yeti' || cfg.id === 'dragon';
-  const s = (scale || 1) * (isBig ? 1.24 : (cfg.id === 'ninja' || cfg.id === 'vampire' ? 0.96 : (cfg.id === 'boss' ? 1.85 : 1)));
-  const bob = Math.abs(Math.sin(walk)) * 6 * s, legSwing = Math.sin(walk) * 9 * s;
-  c.save(); c.globalAlpha = (alpha === undefined) ? 1 : alpha; c.translate(x, y);
-  c.fillStyle = 'rgba(0,0,0,0.58)'; c.beginPath(); c.ellipse(0, 6 * s, 27 * s, 14 * s, 0, 0, Math.PI * 2); c.fill();
-  if (isHyper || hasUlt || cfg.isAlt) {
-    c.save(); c.shadowColor = isHyper ? '#c084fc' : (cfg.isAlt ? cfg.skinColor : '#fde047'); c.shadowBlur = 18 * s;
-    c.strokeStyle = c.shadowColor; c.lineWidth = 3.5 * s; c.beginPath(); c.ellipse(0, 2 * s, 32 * s, 17 * s, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+function openBrawlDev() {
+  if (!brawlDevUnlocked) {
+    const pass = prompt('Введите пароль разработчика:');
+    if (pass !== '44211') { if (pass !== null) alert('❌ Неверный пароль!'); return; }
+    brawlDevUnlocked = true;
   }
-  if (teamRing) { c.strokeStyle = teamRing; c.lineWidth = 3.5 * s; c.beginPath(); c.ellipse(0, 2 * s, 28 * s, 15 * s, 0, 0, Math.PI * 2); c.stroke(); }
-  c.fillStyle = '#0f172a'; c.beginPath(); c.arc(-8 * s, legSwing, 7.5 * s, 0, Math.PI * 2); c.arc(8 * s, -legSwing, 7.5 * s, 0, Math.PI * 2); c.fill();
-  c.translate(0, -18 * s - bob);
-
-  c.save(); c.rotate(ang);
-  c.fillStyle = cfg.isAlt ? (cfg.skinAccent || '#fde047') : '#cbd5e1';
-  c.beginPath(); c.roundRect(8 * s, -4.5 * s, 26 * s, 9 * s, 4 * s); c.fill();
-  c.restore();
-
-  const bodyGrad = c.createLinearGradient(-16 * s, -15 * s, 16 * s, 14 * s);
-  bodyGrad.addColorStop(0, cfg.color); bodyGrad.addColorStop(1, '#0f172a');
-  c.fillStyle = bodyGrad; c.beginPath(); c.roundRect(-17 * s, -15 * s, 34 * s, 28 * s, 12 * s); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 1.5 * s; c.stroke();
-
-  if (cfg.id === 'dragon' || cfg.id === 'vampire') {
-    c.fillStyle = cfg.isAlt ? cfg.skinAccent : '#7f1d1d';
-    c.beginPath(); c.moveTo(-16 * s, -8 * s); c.lineTo(-32 * s, -18 * s); c.lineTo(-18 * s, 4 * s); c.closePath();
-    c.moveTo(16 * s, -8 * s); c.lineTo(32 * s, -18 * s); c.lineTo(18 * s, 4 * s); c.closePath(); c.fill();
-  }
-
-  c.fillStyle = cfg.id === 'bot' || cfg.id === 'boss' ? '#64748b' : (cfg.id === 'yeti' ? '#bae6fd' : '#fde68a');
-  c.beginPath(); c.arc(0, -23 * s, 13.5 * s, 0, Math.PI * 2); c.fill();
-
-  const lookX = Math.cos(ang) * 4 * s;
-  if (cfg.isAlt && cfg.skinType === 'cyber') {
-    c.fillStyle = cfg.skinAccent || '#38bdf8'; c.fillRect(-10 * s + lookX * 0.5, -26 * s, 20 * s, 5 * s);
-  } else {
-    c.fillStyle = '#090d16'; c.beginPath(); c.arc(-4.5 * s + lookX, -23 * s, 2.2 * s, 0, Math.PI * 2); c.arc(4.5 * s + lookX, -23 * s, 2.2 * s, 0, Math.PI * 2); c.fill();
-  }
-
-  if (cfg.isAlt && cfg.skinType === 'crown') {
-    c.fillStyle = '#fde047'; c.beginPath(); c.moveTo(-10 * s, -34 * s); c.lineTo(-12 * s, -44 * s); c.lineTo(-4 * s, -38 * s); c.lineTo(0, -46 * s); c.lineTo(4 * s, -38 * s); c.lineTo(12 * s, -44 * s); c.lineTo(10 * s, -34 * s); c.closePath(); c.fill();
-  } else if (cfg.isAlt && cfg.skinType === 'horns') {
-    c.fillStyle = cfg.skinAccent || '#ef4444'; c.beginPath(); c.moveTo(-9 * s, -32 * s); c.lineTo(-16 * s, -45 * s); c.lineTo(-3 * s, -35 * s); c.moveTo(9 * s, -32 * s); c.lineTo(16 * s, -45 * s); c.lineTo(3 * s, -35 * s); c.fill();
-  } else {
-    c.fillStyle = cfg.hat || '#92400e'; c.beginPath(); c.ellipse(0, -31 * s, 17 * s, 6 * s, 0, 0, Math.PI * 2); c.fill(); c.fillRect(-9 * s, -38 * s, 18 * s, 8 * s);
-  }
-  c.restore();
-}
-let entities = new Array(), bullets = new Array(), boxes = new Array(), gems = new Array(), walls = new Array(), bushes = new Array(), effects = new Array(), particles = new Array(), floatTexts = new Array();
-let zoneR = MAP_R, running = false, myPlayer = null, myKills = 0, shakeT = 0, vsTimer = 0, gameMode = 'showdown', blueGems = 0, redGems = 0, holdTimer = 0, gemSpawnT = 0, blueGoals = 0, redGoals = 0, ball = null;
-const keys = {}, mouse = { x: cv.width / 2, y: cv.height / 2, moved: false }, joyMove = { x: 0, y: 0 }, BOT_NICKS = new Array('Max', 'Viper', 'Rex', 'Nova', 'Zed', 'Kira', 'Leo', 'Ace');
-const remotePlayers = {};
-let myChatMsg = '', myChatUntil = 0, lastChatId = 0, lastHitId = 0, liveBusy = false, netSeq = 0, myLastShot = null;
-
-function pushBrawlChat(nick, txt, sysColor) {
-  let box = document.getElementById('brawl-chat-box');
-  if (!box) {
-    box = document.createElement('div'); box.id = 'brawl-chat-box';
-    box.style.cssText = 'position:fixed;bottom:14px;left:12px;width:270px;z-index:26;display:flex;flex-direction:column;gap:4px;pointer-events:none';
-    box.innerHTML = '<div id="brawl-chat-log" style="max-height:105px;overflow:hidden;display:flex;flex-direction:column;gap:3px;font-size:12px;text-shadow:0 1px 3px #000"></div><div style="display:flex;gap:4px;pointer-events:auto"><input id="brawl-chat-in" maxlength="60" placeholder="Нажми T для чата..." style="flex:1;background:rgba(15,23,42,0.92);border:2px solid #334155;color:#fff;padding:5px 9px;border-radius:10px;font-size:12px;outline:none;user-select:text" onkeydown="if(event.key===\'Enter\'){sendBrawlChat();this.blur();}"><button class="btn" style="padding:5px 9px" onclick="sendBrawlChat()">➤</button></div>';
-    document.body.appendChild(box);
-  }
-  const log = document.getElementById('brawl-chat-log'), div = document.createElement('div');
-  div.style.cssText = 'background:rgba(9,13,22,0.78);padding:4px 8px;border-radius:8px;border-left:3px solid ' + (sysColor || '#38bdf8') + ';color:' + (sysColor || '#f8fafc');
-  div.textContent = sysColor ? txt : (nick + ': ' + txt);
-  log.appendChild(div);
-  while (log.children.length > 5) log.removeChild(log.firstChild);
-}
-function sendBrawlChat() {
-  const inp = document.getElementById('brawl-chat-in'); if (!inp) return;
-  const txt = (inp.value || '').trim(); if (!txt) return; inp.value = '';
-  const nick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
-  myChatMsg = txt; myChatUntil = Date.now() + 5000; lastChatId = Date.now();
-  pushBrawlChat(nick, txt); syncBrawlOnline();
-}
-
-async function syncBrawlOnline() {
-  if (liveBusy) return;
-  liveBusy = true;
   const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
-  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
-  netSeq += 1;
-  const mePayload = {
-    nick: myNick, bId: selectedId, skin: activeSkins[selectedId] || 'default',
-    x: myPlayer ? Math.round(myPlayer.x) : 0, y: myPlayer ? Math.round(myPlayer.y) : 90,
-    facing: myPlayer ? Number((myPlayer.facing || 0).toFixed(2)) : 0,
-    hp: myPlayer ? Math.round(myPlayer.hp) : 3600, maxHp: myPlayer ? Math.round(myPlayer.maxHp) : 3600,
-    inMatch: running, seq: netSeq, shot: myLastShot,
-    chat: Date.now() < myChatUntil ? myChatMsg : '', chatUntil: myChatUntil, chatId: lastChatId, t: Date.now()
-  };
+  document.getElementById('bdev-nick').value = myNick;
+  const selOn = document.getElementById('bdev-online');
+  selOn.innerHTML = '<option value="' + myNick + '">' + myNick + ' (Вы)</option>';
+  Object.keys(remotePlayers).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; selOn.appendChild(o); });
+
+  const selType = document.getElementById('bdev-type');
+  selType.innerHTML = '<option value="rubies">💎 Рубины</option><option value="coins">🪙 Монеты</option><option value="star">⭐ Приз Старр (открыть звезду)</option>';
+  BRAWLERS.forEach(b => {
+    const ob = document.createElement('option'); ob.value = 'b_' + b.id; ob.textContent = '🦸 Боец: ' + b.ico + ' ' + b.name; selType.appendChild(ob);
+    const os = document.createElement('option'); os.value = 's_' + b.id; os.textContent = '🎨 Скин: ' + b.skinName + ' (' + b.name + ')'; selType.appendChild(os);
+  });
+  document.getElementById('brawl-dev-modal').style.display = 'flex';
+}
+
+async function sendBrawlDevGift() {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+  const target = (document.getElementById('bdev-nick').value || '').trim();
+  const val = document.getElementById('bdev-type').value;
+  const cnt = Math.max(1, Math.min(99999, Math.floor(Number(document.getElementById('bdev-cnt').value) || 1)));
+  if (!target || !val) return;
+
+  let gift = { id: Date.now(), from: myNick, kind: val, cnt };
+  if (val.startsWith('b_')) gift = { id: Date.now(), from: myNick, kind: 'brawler', bId: val.slice(2), cnt: 1 };
+  else if (val.startsWith('s_')) gift = { id: Date.now(), from: myNick, kind: 'skin', bId: val.slice(2), cnt: 1 };
+
+  document.getElementById('brawl-dev-modal').style.display = 'none';
+  if (target.toLowerCase() === myNick.toLowerCase()) { applyBrawlGift(gift); return; }
+  try { await upsertBrawlRow('brawl_gift_' + target, gift); alert('🎁 Награда отправлена игроку ' + target); } catch (e) { alert('❌ Ошибка сети'); }
+}
+
+const FRIENDS_KEY = 'gc_brawl_friends_v1';
+let brawlFriends = new Array();
+try { const sf = JSON.parse(localStorage.getItem(FRIENDS_KEY)); if (Array.isArray(sf)) brawlFriends = sf; } catch (e) {}
+let partyState = { leader: null, members: new Array(), modeIdx: 0, matchId: 0 };
+
+function saveFriends() { localStorage.setItem(FRIENDS_KEY, JSON.stringify(brawlFriends)); }
+
+function addBrawlFriend(nickArg) {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+  const inp = document.getElementById('friend-add-in');
+  const nick = (nickArg || (inp ? inp.value : '') || '').trim();
+  if (!nick || nick.toLowerCase() === myNick.toLowerCase()) return;
+  if (!brawlFriends.includes(nick)) { brawlFriends.push(nick); saveFriends(); }
+  if (inp) inp.value = '';
+  openFriendsModal();
+}
+
+function removeBrawlFriend(nick) {
+  brawlFriends = brawlFriends.filter(f => f !== nick);
+  saveFriends(); openFriendsModal();
+}
+
+async function inviteToParty(targetNick) {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+  if (!partyState.leader) partyState = { leader: myNick, members: new Array(myNick), modeIdx: curModeIdx, matchId: 0 };
+  if (partyState.leader !== myNick) { alert('Только лидер Party может приглашать!'); return; }
+  if (partyState.members.length >= 3) { alert('В Party максимум 3 игрока!'); return; }
+  if (partyState.members.includes(targetNick)) return;
+  try { await upsertBrawlRow('brawl_party_inv_' + targetNick, { id: Date.now(), from: myNick, leader: partyState.leader }); alert('📨 Приглашение отправлено игроку ' + targetNick); } catch (e) {}
+}
+
+async function joinParty(leaderNick) {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
   try {
-    await upsertBrawlRow('brawl_live_' + myNick, mePayload);
-    const res = await fetch(SB_URL + '?select=*&limit=40', { headers });
-    if (res.ok) {
-      const rows = await res.json(), now = Date.now(), seen = new Set([myNick]);
-      rows.forEach(r => {
-        if (!String(r[sbKeyCol] || '').startsWith('brawl_live_')) return;
-        const p = r.save_data ? JSON.parse(r.save_data) : (sbJsonCol && r[sbJsonCol] ? r[sbJsonCol] : r);
-        if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
-        seen.add(p.nick);
-        const prev = remotePlayers[p.nick];
-        if (prev && p.seq && prev.seq && p.seq < prev.seq) return;
-        if (!prev) pushBrawlChat('', '🟢 ' + p.nick + ' зашёл в игру', '#4ade80');
-        if (p.chat && p.chatUntil > now && (!prev || prev.chatId !== p.chatId)) pushBrawlChat(p.nick, p.chat);
-        if (p.shot && p.shot.id && (!prev || !prev.shot || prev.shot.id !== p.shot.id) && running) {
-          bullets.push({ owner: null, remote: true, x: p.shot.x, y: p.shot.y, vx: p.shot.vx, vy: p.shot.vy, dmg: p.shot.dmg, life: p.shot.life, r: p.shot.r || 9, splash: p.shot.splash || 0, isSuper: !!p.shot.isSuper, color: p.shot.color || '#f87171' });
-        }
-        p.tx = Number(p.x) || 0; p.ty = Number(p.y) || 90;
-        if (prev) { p.x = prev.x; p.y = prev.y; p.walk = (prev.walk || 0) + 0.25; }
-        p.missCount = 0; remotePlayers[p.nick] = p;
-      });
-      Object.keys(remotePlayers).forEach(k => {
-        if (!seen.has(k)) {
-          remotePlayers[k].missCount = (remotePlayers[k].missCount || 0) + 1;
-          if (remotePlayers[k].missCount >= 12) { pushBrawlChat('', '🔴 ' + k + ' вышел из игры', '#f87171'); delete remotePlayers[k]; }
-        }
-      });
-      document.getElementById('ui-online').textContent = '👥 Онлайн: ' + (Object.keys(remotePlayers).length + 1);
-    }
-    const hRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_hit_' + encodeURIComponent(myNick), { headers });
-    if (hRes.ok) {
-      const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
-      const hit = hFirst ? (hFirst.save_data ? JSON.parse(hFirst.save_data) : (sbJsonCol && hFirst[sbJsonCol] ? hFirst[sbJsonCol] : hFirst)) : null;
-      if (hit && hit.id && hit.id !== lastHitId && myPlayer && myPlayer.hp > 0 && running) {
-        lastHitId = hit.id; damageEntity(myPlayer, Number(hit.dmg) || 400, null);
-        addFloatText(myPlayer.x, myPlayer.y - 20, '⚔️ ' + hit.from, '#f87171');
-      }
-    }
+    const res = await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_party_' + encodeURIComponent(leaderNick), { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
+    const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
+    const data = first ? (first.save_data ? JSON.parse(first.save_data) : (sbJsonCol ? first[sbJsonCol] : first)) : null;
+    const mems = (data && Array.isArray(data.members)) ? data.members : new Array(leaderNick);
+    if (mems.length >= 3 && !mems.includes(myNick)) { alert('В этой Party уже 3 человека!'); return; }
+    if (!mems.includes(myNick)) mems.push(myNick);
+    partyState = { leader: leaderNick, members: mems, modeIdx: data ? (data.modeIdx || 0) : 0, matchId: 0 };
+    await upsertBrawlRow('brawl_party_' + leaderNick, partyState);
+    openFriendsModal();
   } catch (e) {}
-  liveBusy = false;
-}
-pushBrawlChat('', '🟢 Вы подключены к арене', '#4ade80');
-setInterval(syncBrawlOnline, 80);
-
-function addParticles(x, y, color, cnt, spd) { for (let i = 0; i < cnt; i++) { const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random() * 0.7) * spd; particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, life: 0.25 + Math.random() * 0.25, r: 2.5 + Math.random() * 3 }); } }
-function addFloatText(x, y, txt, color) { floatTexts.push({ x, y: y - 35, txt, color, life: 0.75 }); }
-
-window.addEventListener('keydown', e => {
-  if (document.activeElement && document.activeElement.id === 'brawl-chat-in') return;
-  if (e.code === 'KeyT') { e.preventDefault(); const ci = document.getElementById('brawl-chat-in'); if (ci) ci.focus(); return; }
-  keys[e.code] = true;
-  if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
-  const aim = mouse.moved ? getAimAngle(myPlayer) : autoAim(myPlayer);
-  if (e.code === 'KeyJ' || e.code === 'Enter') fireAttack(myPlayer, aim);
-  if (e.code === 'KeyK' || e.code === 'Space') { e.preventDefault(); fireSuper(myPlayer, aim); }
-  if (e.code === 'KeyG') useGadget(myPlayer, aim);
-  if (e.code === 'KeyH') useHyper(myPlayer);
-});
-window.addEventListener('keyup', e => { keys[e.code] = false; });
-cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true; });
-cv.addEventListener('mousedown', e => {
-  if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
-  const ang = getAimAngle(myPlayer);
-  if (e.button === 2) fireSuper(myPlayer, ang); else fireAttack(myPlayer, ang);
-});
-cv.addEventListener('contextmenu', e => e.preventDefault());
-
- let aimPreview = null;
-function isMobileMode() {
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || localStorage.getItem('gc_mobile_mode_v1') === '1';
 }
 
-if (isMobileMode()) {
-  window.addEventListener('touchstart', () => {
-    if (localStorage.getItem('gc_mobile_mode_v1') === '1' && !document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    }
-  }, { passive: true });
-
-  const jl = document.getElementById('joy-l'), sl = document.getElementById('stick-l');
-  let lTouchId = null, lBaseX = 79, lBaseY = window.innerHeight - 79;
-
-  window.addEventListener('touchstart', e => {
-    if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const t = e.changedTouches[i];
-      if (t.clientX < window.innerWidth * 0.48 && lTouchId === null && !t.target.closest('button')) {
-        lTouchId = t.identifier;
-        lBaseX = t.clientX; lBaseY = t.clientY;
-        jl.style.left = (lBaseX - 55) + 'px';
-        jl.style.bottom = 'auto';
-        jl.style.top = (lBaseY - 55) + 'px';
-      }
-    }
-  }, { passive: true });
-
-  window.addEventListener('touchmove', e => {
-    if (lTouchId === null) return;
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const t = e.changedTouches[i];
-      if (t.identifier === lTouchId) {
-        const dx = t.clientX - lBaseX, dy = t.clientY - lBaseY;
-        const dist = Math.min(38, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
-        sl.style.left = (34 + Math.cos(a) * dist) + 'px';
-        sl.style.top = (34 + Math.sin(a) * dist) + 'px';
-        joyMove.x = (Math.cos(a) * dist) / 38;
-        joyMove.y = (Math.sin(a) * dist) / 38;
-      }
-    }
-  }, { passive: true });
-
-  const resetLeftJoy = e => {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === lTouchId) {
-        lTouchId = null; joyMove.x = 0; joyMove.y = 0;
-        jl.style.top = 'auto'; jl.style.left = '24px'; jl.style.bottom = '24px';
-        sl.style.left = '34px'; sl.style.top = '34px';
-      }
-    }
-  };
-  window.addEventListener('touchend', resetLeftJoy);
-  window.addEventListener('touchcancel', resetLeftJoy);
-
-  function bindAimStick(btnId, stickId, isUlt) {
-    const btn = document.getElementById(btnId), st = document.getElementById(stickId);
-    let tid = null, sx = 0, sy = 0, dragged = false, curAng = 0;
-    btn.addEventListener('touchstart', e => {
-      e.preventDefault(); e.stopPropagation();
-      if (!running || vsTimer > 0 || !myPlayer || myPlayer.hp <= 0) return;
-      const t = e.changedTouches[0];
-      tid = t.identifier; sx = t.clientX; sy = t.clientY; dragged = false;
-      curAng = autoAim(myPlayer);
-      aimPreview = { ang: curAng, isUlt };
-    }, { passive: false });
-
-    btn.addEventListener('touchmove', e => {
-      e.preventDefault(); e.stopPropagation();
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
-        if (t.identifier === tid) {
-          const dx = t.clientX - sx, dy = t.clientY - sy, dist = Math.hypot(dx, dy);
-          if (dist > 14) {
-            dragged = true; curAng = Math.atan2(dy, dx);
-            const cl = Math.min(28, dist);
-            st.style.transform = 'translate(' + (Math.cos(curAng) * cl) + 'px,' + (Math.sin(curAng) * cl) + 'px)';
-            aimPreview = { ang: curAng, isUlt };
-          }
-        }
-      }
-    }, { passive: false });
-
-    const releaseStick = e => {
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === tid) {
-          tid = null; st.style.transform = 'translate(0,0)'; aimPreview = null;
-          if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) {
-            const finalAng = dragged ? curAng : autoAim(myPlayer);
-            if (isUlt) fireSuper(myPlayer, finalAng); else fireAttack(myPlayer, finalAng);
-          }
-        }
-      }
-    };
-    btn.addEventListener('touchend', releaseStick);
-    btn.addEventListener('touchcancel', releaseStick);
-  }
-
-  bindAimStick('btn-atk', 'stick-atk', false);
-  bindAimStick('btn-ult', 'stick-ult', true);
-  document.getElementById('btn-gad').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) useGadget(myPlayer, autoAim(myPlayer)); }, { passive: false });
-  document.getElementById('btn-hyp').addEventListener('touchstart', e => { e.preventDefault(); if (running && vsTimer <= 0 && myPlayer && myPlayer.hp > 0) useHyper(myPlayer); }, { passive: false });
-}
-
-function getAimAngle(p) { return mouse.moved ? Math.atan2(mouse.y - cv.height / 2, mouse.x - cv.width / 2) : autoAim(p); }
-function isEnemy(a, b) { return a && b && a !== b && (gameMode === 'showdown' || a.team !== b.team); }
-function autoAim(p) {
-  let best = null, bestD = 99999;
-  entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bestD) { bestD = d; best = o; } } });
-  Object.values(remotePlayers).forEach(rp => { if (rp.inMatch && rp.hp > 0) { const d = Math.hypot(rp.x - p.x, rp.y - p.y); if (d < bestD) { bestD = d; best = rp; } } });
-  boxes.forEach(bx => { const d = Math.hypot(bx.x - p.x, bx.y - p.y); if (d < bestD) { bestD = d; best = bx; } });
-  return best ? Math.atan2(best.y - p.y, best.x - p.x) : p.facing;
-}
-
-function useGadget(p, ang) {
-  if (p.cfg.lvl < 7 || p.gadgets <= 0) return;
-  p.gadgets -= 1; addFloatText(p.x, p.y - 10, '🟢 ГАДЖЕТ!', '#4ade80');
-  if (p.cfg.id === 'sheriff' || p.cfg.id === 'vampire') { p.x += Math.cos(ang) * 160; p.y += Math.sin(ang) * 160; p.ammo = Math.min(3, p.ammo + 2); }
-  else if (p.cfg.id === 'bear' || p.cfg.id === 'ninja' || p.cfg.id === 'rocker' || p.cfg.id === 'yeti') { p.hp = Math.min(p.maxHp, p.hp + 1600); addFloatText(p.x, p.y, '+1600 HP', '#4ade80'); }
-  else if (p.cfg.id === 'bot') { p.ammo = 3; }
-  else { effects.push({ x: p.x, y: p.y, r: 175, color: '#4ade80', t: 0.35 }); entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && Math.hypot(o.x - p.x, o.y - p.y) < 175) damageEntity(o, 1150, p); }); }
-}
-
-function useHyper(p) {
-  if (p.hyper < 100 || p.hyperT > 0) return;
-  p.hyper = 0; p.hyperT = 6.0; if (p === myPlayer) shakeT = 0.28;
-  addFloatText(p.x, p.y - 14, '🔥 ГИПЕРЗАРЯД!', '#c084fc'); addParticles(p.x, p.y, '#c084fc', 24, 260);
-}
-
-function spawnBullet(owner, x, y, ang, spd, dmg, range, r, splash, isSuper) {
-  const bObj = { owner, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, dmg, life: range / spd, r: r || 8, splash: splash || 0, isSuper: !!isSuper, color: owner && owner.hyperT > 0 ? '#c084fc' : (owner ? owner.cfg.color : '#38bdf8') };
-  bullets.push(bObj);
-  if (owner === myPlayer) myLastShot = { id: Date.now() + Math.random(), x: Math.round(x), y: Math.round(y), vx: Math.round(bObj.vx), vy: Math.round(bObj.vy), dmg, life: bObj.life, r: bObj.r, splash: bObj.splash, isSuper: bObj.isSuper, color: bObj.color };
-  addParticles(x + Math.cos(ang) * 22, y + Math.sin(ang) * 22, isSuper ? '#fde047' : bObj.color, 4, 140);
-}
-
-function fireAttack(p, ang) {
-  if (ball && ball.carrier === p) { ball.vx = Math.cos(ang) * 720; ball.vy = Math.sin(ang) * 720; ball.carrier = null; p.facing = ang; return; }
-  if (p.ammo < 1) return;
-  p.ammo -= 1; p.facing = ang;
-  const dmg = Math.round(p.cfg.dmg * (1 + p.cubes * 0.15) * (p.hyperT > 0 ? 1.25 : 1));
-  if (p.cfg.id === 'sheriff' || p.cfg.id === 'tesla') spawnBullet(p, p.x, p.y, ang, 690, dmg, p.cfg.range, 8, 0, false);
-  else if (p.cfg.id === 'bear' || p.cfg.id === 'yeti') { for (let i = -1; i <= 1; i++) spawnBullet(p, p.x, p.y, ang + i * 0.17, 540, Math.round(dmg * 0.58), p.cfg.range, 11, 0, false); }
-  else if (p.cfg.id === 'cactus' || p.cfg.id === 'rocker' || p.cfg.id === 'dragon') { for (let i = -2; i <= 2; i++) spawnBullet(p, p.x, p.y, ang + i * 0.14, 600, Math.round(dmg * 0.7), p.cfg.range, 9, 0, false); }
-  else if (p.cfg.id === 'ninja') { for (let i = -1; i <= 1; i++) spawnBullet(p, p.x, p.y, ang + i * 0.09, 740, dmg, p.cfg.range, 7, 0, false); }
-  else if (p.cfg.id === 'pirate' || p.cfg.id === 'vampire') { for (let i = -1; i <= 1; i += 2) spawnBullet(p, p.x, p.y, ang + i * 0.08, 660, dmg, p.cfg.range, 10, 0, false); }
-  else if (p.cfg.id === 'mage' || p.cfg.id === 'bomber') spawnBullet(p, p.x, p.y, ang, 560, dmg, p.cfg.range, 12, 85, false);
-  else if (p.cfg.id === 'bot' || p.cfg.id === 'boss') { for (let i = 0; i < 5; i++) setTimeout(() => { if (p.hp > 0) spawnBullet(p, p.x, p.y, ang + (Math.random() - 0.5) * 0.15, 680, dmg, p.cfg.range, 8, 0, false); }, i * 65); }
-  else if (p.cfg.id === 'eagle') spawnBullet(p, p.x, p.y, ang, 860, dmg, p.cfg.range, 9, 0, false);
-}
-
-function fireSuper(p, ang) {
-  if (p.ult < 100) return;
-  p.ult = 0; p.facing = ang; if (p === myPlayer) shakeT = 0.25;
-  const dmg = Math.round(p.cfg.dmg * (1 + p.cubes * 0.15) * (p.hyperT > 0 ? 1.35 : 1));
-  if (p.cfg.id === 'sheriff' || p.cfg.id === 'boss' || p.cfg.id === 'dragon') { for (let i = -3; i <= 3; i++) spawnBullet(p, p.x, p.y, ang + i * 0.11, 720, Math.round(dmg * 0.85), 640, 10, 0, true); }
-  else if (p.cfg.id === 'bear' || p.cfg.id === 'rocker' || p.cfg.id === 'yeti') { p.hp = Math.min(p.maxHp, p.hp + 1800); addFloatText(p.x, p.y, '+1800 HP', '#34d399'); effects.push({ x: p.x, y: p.y, r: 210, color: '#fbbf24', t: 0.35 }); entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && Math.hypot(o.x - p.x, o.y - p.y) < 210) damageEntity(o, Math.round(dmg * 1.45), p); }); }
-  else if (p.cfg.id === 'ninja' || p.cfg.id === 'pirate' || p.cfg.id === 'vampire') { p.x += Math.cos(ang) * 195; p.y += Math.sin(ang) * 195; for (let i = 0; i < 8; i++) spawnBullet(p, p.x, p.y, (Math.PI * 2 * i) / 8, 620, Math.round(dmg * 1.15), 270, 8, 0, true); }
-  else if (p.cfg.id === 'mage' || p.cfg.id === 'cactus' || p.cfg.id === 'bomber' || p.cfg.id === 'tesla') { const tx = p.x + Math.cos(ang) * 330, ty = p.y + Math.sin(ang) * 330; effects.push({ x: tx, y: ty, r: 185, color: '#ef4444', t: 0.45 }); addParticles(tx, ty, '#ef4444', 24, 300); entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && Math.hypot(o.x - tx, o.y - ty) < 185) damageEntity(o, Math.round(dmg * 1.95), p); }); }
-  else if (p.cfg.id === 'bot') { for (let i = -2; i <= 2; i++) spawnBullet(p, p.x, p.y, ang + i * 0.06, 820, Math.round(dmg * 1.4), 660, 11, 0, true); }
-  else if (p.cfg.id === 'eagle') spawnBullet(p, p.x, p.y, ang, 1050, Math.round(dmg * 1.85), 820, 14, 90, true);
-}
-function damageEntity(target, dmg, attacker) {
-  if (target.hp <= 0) return;
-  const finalDmg = target.hyperT > 0 ? Math.round(dmg * 0.75) : dmg;
-  target.hp -= finalDmg; addFloatText(target.x, target.y, '-' + finalDmg, attacker === myPlayer ? '#fde047' : '#f87171'); addParticles(target.x, target.y, target.cfg.color, 8, 190);
-  if (attacker) { attacker.ult = Math.min(100, attacker.ult + 22); attacker.hyper = Math.min(100, attacker.hyper + 11); attacker.dmgDealt += finalDmg; }
-  if (target.hp <= 0) {
-    target.hp = 0; addParticles(target.x, target.y, '#fde047', 22, 280);
-    if (attacker === myPlayer) { myKills += 1; rubies += 3; saveProgress(); updTopUI(); addFloatText(target.x, target.y - 22, '💥 НОКАУТ!', '#fde047'); }
-    if (gameMode === 'showdown') {
-      const alive = entities.filter(e => e.hp > 0).length; document.getElementById('ui-alive').textContent = '👥 Бойцов: ' + alive;
-      if (target === myPlayer) endMatch(alive + 1); else if (alive === 1 && myPlayer && myPlayer.hp > 0) endMatch(1);
-    } else if (gameMode === 'knockout') {
-      const bAlive = entities.filter(e => e.team === 'blue' && e.hp > 0).length, rAlive = entities.filter(e => e.team === 'red' && e.hp > 0).length;
-      document.getElementById('ui-alive').textContent = '🥊 ' + bAlive + ' : ' + rAlive;
-      if (bAlive === 0) endMatch(2); else if (rAlive === 0) endMatch(1);
-    } else if (gameMode === 'bossfight') {
-      if (target.cfg.id === 'boss') endMatch(1);
-      else if (entities.filter(e => e.team === 'blue' && e.hp > 0).length === 0) endMatch(4);
+async function leaveParty() {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+  if (partyState.leader) {
+    const updated = partyState.members.filter(m => m !== myNick);
+    if (partyState.leader === myNick || updated.length <= 1) {
+      await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_party_' + encodeURIComponent(partyState.leader), { method: 'DELETE', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } }).catch(() => {});
     } else {
-      for (let i = 0; i < (target.heldGems || 0); i++) gems.push({ x: target.x + (Math.random() - 0.5) * 45, y: target.y + (Math.random() - 0.5) * 45, type: 'gem' });
-      target.heldGems = 0; if (ball && ball.carrier === target) { ball.carrier = null; ball.vx = 0; ball.vy = 0; } target.respawnT = 3.0;
+      partyState.members = updated;
+      await upsertBrawlRow('brawl_party_' + partyState.leader, partyState).catch(() => {});
     }
   }
+  partyState = { leader: null, members: new Array(), modeIdx: curModeIdx, matchId: 0 };
+  openFriendsModal();
 }
 
-function makeEnt(rawCfg, isBot, x, y, team, nick) {
+function openFriendsModal() {
+  const pBox = document.getElementById('party-box');
+  if (partyState.leader && partyState.members.length > 0) {
+    pBox.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#fde047;font-size:13px">🔥 Ваше Party (' + partyState.members.length + '/3):</b><button class="btn" style="padding:4px 8px;border-color:#f87171;color:#f87171" onclick="leaveParty()">Выйти</button></div><div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">' + partyState.members.map(m => (m === partyState.leader ? '👑 ' : '👤 ') + m).join(' • ') + '</div>';
+  } else {
+    pBox.innerHTML = '<div style="font-size:12px;color:#94a3b8">Вы не в Party. Пригласите до 2 друзей, чтобы встать на один подиум и играть в одной команде (жёлтый ник)!</div>';
+  }
+
+  const fList = document.getElementById('friends-list'); fList.innerHTML = '';
+  if (!brawlFriends.length) {
+    fList.innerHTML = '<div style="font-size:12px;color:#64748b">Список друзей пуст</div>';
+  } else {
+    brawlFriends.forEach(fn => {
+      const isOnline = !!remotePlayers[fn], inMyParty = partyState.members.includes(fn);
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#060913;padding:8px 10px;border-radius:10px;border:1px solid #1e293b';
+      row.innerHTML = '<span style="font-size:13px;font-weight:800">' + (isOnline ? '🟢 ' : '⚫ ') + fn + '</span>';
+      const acts = document.createElement('div'); acts.style.display = 'flex'; acts.style.gap = '5px';
+      if (isOnline && !inMyParty) {
+        const invB = document.createElement('button'); invB.className = 'btn'; invB.textContent = '➕ В Party'; invB.style.borderColor = '#38bdf8'; invB.style.color = '#38bdf8';
+        invB.onclick = () => inviteToParty(fn); acts.appendChild(invB);
+      }
+      const delB = document.createElement('button'); delB.className = 'btn'; delB.textContent = '✕'; delB.style.padding = '5px 8px';
+      delB.onclick = () => removeBrawlFriend(fn); acts.appendChild(delB);
+      row.appendChild(acts); fList.appendChild(row);
+    });
+  }
+
+  const sug = document.getElementById('online-suggest'); sug.innerHTML = '';
+  Object.keys(remotePlayers).forEach(on => {
+    if (brawlFriends.includes(on)) return;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = '+ ' + on;
+    b.onclick = () => addBrawlFriend(on); sug.appendChild(b);
+  });
+  document.getElementById('friends-modal').style.display = 'flex';
+}
+const BOT_NICKS = ['Max', 'Viper', 'Shadow', 'Blaze', 'SpikePro', 'Neo', 'Storm', 'Rex'];
+const MAP_W = 1900, MAP_H = 1900;
+let running = false, gameMode = 'showdown', entities = [], projs = [], gems = [], cubes = [], walls = [], bushes = [], floatTexts = [];
+let ball = { x: 950, y: 950, vx: 0, vy: 0, holder: null }, blueScore = 0, redScore = 0, gemHoldT = 0, fogR = 1350;
+let mmInterval = null, mmSeconds = 10.0, lastHitId = 0;
+
+function beginMatchmaking(skipSync) {
+  if (mmInterval || running) return;
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+  if (!skipSync && partyState.leader === myNick) {
+    partyState.matchId = Date.now();
+    upsertBrawlRow('brawl_party_' + myNick, partyState).catch(() => {});
+  }
+  mmSeconds = 10.0;
+  const needTotal = MODES.at(curModeIdx).id === 'showdown' ? 8 : (MODES.at(curModeIdx).id === 'bossfight' ? 3 : 6);
+  document.getElementById('mm-overlay').style.display = 'flex';
+
+  const updateMmUI = () => {
+    const partyMems = (partyState.members && partyState.members.length) ? partyState.members : [myNick];
+    const liveOthers = Object.keys(remotePlayers).filter(n => !partyMems.includes(n));
+    const realList = partyMems.concat(liveOthers).slice(0, needTotal);
+    const botsFill = Math.min(needTotal - realList.length, Math.floor(((10.0 - mmSeconds) / 9.2) * (needTotal - realList.length)));
+    const foundNow = Math.min(needTotal, realList.length + Math.max(0, botsFill));
+
+    document.getElementById('mm-timer').textContent = Math.max(0, mmSeconds).toFixed(1) + 'с';
+    document.getElementById('mm-found').textContent = 'Найдено игроков: ' + foundNow + ' / ' + needTotal;
+
+    const htmlNames = realList.map(n => '<span style="color:' + (partyMems.includes(n) ? '#fde047' : '#ffffff') + '">' + n + '</span>');
+    for (let b = 0; b < botsFill; b++) htmlNames.push('<span style="color:#94a3b8">BOT ' + BOT_NICKS.at(b % BOT_NICKS.length) + '</span>');
+    document.getElementById('mm-names').innerHTML = htmlNames.join(' &nbsp;•&nbsp; ');
+  };
+
+  updateMmUI();
+  mmInterval = setInterval(() => {
+    mmSeconds -= 0.1;
+    updateMmUI();
+    if (mmSeconds <= 0) {
+      clearInterval(mmInterval); mmInterval = null;
+      document.getElementById('mm-overlay').style.display = 'none';
+      startMatch();
+    }
+  }, 100);
+}
+
+function cancelMatchmaking() {
+  if (mmInterval) { clearInterval(mmInterval); mmInterval = null; }
+  document.getElementById('mm-overlay').style.display = 'none';
+}
+
+function makeEnt(rawCfg, isBot, x, y, team, nick, isParty, remoteRef) {
   const cfg = rawCfg.id === 'boss' ? rawCfg : getBrawlerStats(rawCfg);
-  return { cfg, isBot, x, y, spawnX: x, spawnY: y, team, nick, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, hyper: 0, hyperT: 0, gadgets: 3, cubes: 0, heldGems: 0, dmgDealt: 0, respawnT: 0, facing: 0, walk: 0, inBush: false, aiTimer: 0.4, aiDir: Math.random() * Math.PI * 2 };
+  const finalNick = rawCfg.id === 'boss' ? '👹 МЕГА-БОСС' : (isBot ? ('BOT ' + nick) : nick);
+  return { cfg, isBot, isParty: !!isParty, remoteRef: remoteRef || null, x, y, spawnX: x, spawnY: y, team, nick: finalNick, hp: cfg.hp, maxHp: cfg.hp, ammo: 3, ult: 0, hyper: 0, hyperT: 0, gadgets: 3, cubes: 0, heldGems: 0, respawnT: 0, facing: 0, walk: 0, inBush: false, aiTimer: 0.4, aiDir: Math.random() * Math.PI * 2 };
 }
 
 function startMatch() {
   gameMode = MODES.at(curModeIdx).id;
-  const rawCfg = BRAWLERS.find(b => b.id === selectedId) || BRAWLERS.at(0), myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
-  entities = new Array(); bullets = new Array(); boxes = new Array(); gems = new Array(); walls = new Array(); bushes = new Array(); effects = new Array(); particles = new Array(); floatTexts = new Array();
-  zoneR = MAP_R; myKills = 0; shakeT = 0; vsTimer = 1.6; blueGems = 0; redGems = 0; holdTimer = 0; gemSpawnT = 2.5; blueGoals = 0; redGoals = 0; ball = null;
-  document.getElementById('bs-lobby').style.display = 'none'; document.getElementById('ui-alive').style.display = 'block';
-  if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') document.getElementById('mob-controls').style.display = 'block';
-  const pool = BOT_NICKS.slice().sort(() => Math.random() - 0.5);
-  if (gameMode === 'showdown') {
-    myPlayer = makeEnt(rawCfg, false, 0, 420, 'solo', myNick); entities.push(myPlayer);
-    for (let i = 0; i < 7; i++) { const a = (Math.PI * 2 * i) / 7; entities.push(makeEnt(BRAWLERS.at((i + 1) % BRAWLERS.length), true, Math.cos(a) * 520, Math.sin(a) * 520, 'solo', 'БОТ • ' + pool.at(i))); }
-    document.getElementById('ui-alive').textContent = '👥 Бойцов: 8';
-  } else if (gameMode === 'bossfight') {
-    myPlayer = makeEnt(rawCfg, false, 0, 560, 'blue', myNick); entities.push(myPlayer);
-    entities.push(makeEnt(BRAWLERS.at(1), true, -180, 560, 'blue', 'БОТ • ' + pool.at(0))); entities.push(makeEnt(BRAWLERS.at(6), true, 180, 560, 'blue', 'БОТ • ' + pool.at(1)));
-    const bossCfg = { id: 'boss', ico: '👹', name: 'МЕГА-РОБОТ', lvl: 11, hp: 50000, spd: 175, dmg: 650, range: 580, reload: 0.9, color: '#ef4444', hat: '#fde047' };
-    entities.push(makeEnt(bossCfg, true, 0, -450, 'red', 'БОСС • МЕГА-РОБОТ'));
-    document.getElementById('ui-alive').textContent = '👹 Босс: 50000 HP';
-  } else {
-    myPlayer = makeEnt(rawCfg, false, 0, 560, 'blue', myNick); entities.push(myPlayer);
-    entities.push(makeEnt(BRAWLERS.at(1), true, -180, 560, 'blue', 'БОТ • ' + pool.at(0))); entities.push(makeEnt(BRAWLERS.at(2), true, 180, 560, 'blue', 'БОТ • ' + pool.at(1)));
-    for (let i = 0; i < 3; i++) entities.push(makeEnt(BRAWLERS.at((i + 2) % BRAWLERS.length), true, (i - 1) * 190, -560, 'red', 'БОТ • ' + pool.at(i + 2)));
-    if (gameMode === 'brawlball') ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null };
-    document.getElementById('ui-alive').textContent = (gameMode === 'gemgrab') ? '💎 0 : 0' : ((gameMode === 'knockout') ? '🥊 3 : 3' : '⚽ 0 : 0');
-  }
-  if (gameMode === 'showdown') for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 580; boxes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, hp: 3200 }); }
-  for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, d = 180 + Math.random() * 520; walls.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, w: 74, h: 74 }); }
-  for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 620; bushes.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: 78 }); }
   running = true;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('ui-alive').style.display = 'inline-block';
+  if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+    document.getElementById('mob-controls').style.display = 'block';
+  }
+
+  entities = []; projs = []; gems = []; cubes = []; walls = []; bushes = []; floatTexts = [];
+  blueScore = 0; redScore = 0; gemHoldT = 0; fogR = 1350;
+  ball = { x: 950, y: 950, vx: 0, vy: 0, holder: null };
+
+  for (let i = 0; i < 18; i++) {
+    walls.push({ x: 320 + (i % 6) * 250, y: 360 + Math.floor(i / 6) * 480, w: 95, h: 75 });
+    bushes.push({ x: 240 + (i % 5) * 340, y: 280 + Math.floor(i / 5) * 420, r: 52 });
+  }
+  if (gameMode === 'showdown') {
+    for (let c = 0; c < 12; c++) cubes.push({ x: 300 + Math.random() * 1300, y: 300 + Math.random() * 1300, hp: 1800, open: false });
+  }
+
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+  const myRaw = BRAWLERS.find(b => b.id === selectedId) || BRAWLERS.at(0);
+  const pMems = (partyState.members && partyState.members.length) ? partyState.members : [myNick];
+  const inParty = pMems.length > 1;
+
+  entities.push(makeEnt(myRaw, false, 450, 950, 'blue', myNick, inParty, null));
+
+  const mateNicks = pMems.filter(n => n !== myNick).slice(0, 2);
+  mateNicks.forEach((mn, idx) => {
+    const rp = remotePlayers[mn];
+    const bRaw = BRAWLERS.find(b => b.id === (rp ? rp.bId : 'colt')) || BRAWLERS.at(1);
+    entities.push(makeEnt(bRaw, !rp, 450, 780 + idx * 340, 'blue', mn, true, rp || null));
+  });
+
+  const needTotal = gameMode === 'showdown' ? 8 : (gameMode === 'bossfight' ? 3 : 6);
+  const otherOnline = Object.keys(remotePlayers).filter(n => !pMems.includes(n));
+
+  if (gameMode === 'bossfight') {
+    while (entities.length < 3) {
+      const oNick = otherOnline.shift();
+      const bRaw = BRAWLERS.at((entities.length + 2) % BRAWLERS.length);
+      entities.push(makeEnt(bRaw, !oNick, 450, 650 + entities.length * 250, 'blue', oNick || BOT_NICKS.at(entities.length), false, oNick ? remotePlayers[oNick] : null));
+    }
+    const bossCfg = { id: 'boss', name: 'МЕГА-БОСС', ico: '👹', color: '#ef4444', hp: 45000, maxHp: 45000, speed: 185, dmg: 950, pellets: 5, spread: 0.5, range: 460, reload: 1.1, projSpd: 620, lvl: 11, isAlt: false };
+    entities.push(makeEnt(bossCfg, true, 1450, 950, 'red', 'МЕГА-БОСС', false, null));
+  } else {
+    let botIdx = 0;
+    while (entities.length < needTotal) {
+      const isBlue = gameMode !== 'showdown' && entities.filter(e => e.team === 'blue').length < 3;
+      const team = gameMode === 'showdown' ? ('solo_' + entities.length) : (isBlue ? 'blue' : 'red');
+      const sx = gameMode === 'showdown' ? (350 + Math.random() * 1200) : (isBlue ? 450 : 1450);
+      const sy = gameMode === 'showdown' ? (350 + Math.random() * 1200) : (620 + (entities.length % 3) * 320);
+      const oNick = otherOnline.shift();
+      const bRaw = BRAWLERS.at((entities.length * 3 + 1) % BRAWLERS.length);
+      entities.push(makeEnt(bRaw, !oNick, sx, sy, team, oNick || BOT_NICKS.at(botIdx++ % BOT_NICKS.length), false, oNick ? remotePlayers[oNick] : null));
+    }
+  }
+
+  const vsBox = document.getElementById('vs-roster'), vsList = document.getElementById('vs-list');
+  document.getElementById('vs-mode-hdr').textContent = MODES.at(curModeIdx).title + ' — СОСТАВ БОЯ';
+  vsList.innerHTML = '';
+  entities.forEach(e => {
+    const row = document.createElement('div');
+    const nameColor = e.isParty ? '#fde047' : (e.isBot ? '#94a3b8' : '#ffffff');
+    const teamTag = gameMode === 'showdown' ? '' : (e.team === 'blue' ? '🔵 ' : '🔴 ');
+    row.style.cssText = 'background:#060913;border:1px solid ' + (e.isParty ? '#fde047' : '#1e293b') + ';padding:7px 10px;border-radius:11px;font-size:13px;font-weight:900;color:' + nameColor;
+    row.textContent = teamTag + e.cfg.ico + ' ' + e.nick;
+    vsList.appendChild(row);
+  });
+  vsBox.style.display = 'flex';
+  setTimeout(() => { vsBox.style.display = 'none'; }, 2600);
 }
 
-function endMatch(place) {
-  running = false; document.getElementById('mob-controls').style.display = 'none'; document.getElementById('ui-alive').style.display = 'none'; document.getElementById('bs-lobby').style.display = 'flex';
-  const mvp = entities.slice().sort((a, b) => b.dmgDealt - a.dmgDealt).at(0);
-  const isMvp = mvp === myPlayer, rw = giveMatchReward(place, myKills, isMvp);
-  document.getElementById('res-title').textContent = (place === 1) ? ('👑 ПОБЕДА!' + (isMvp ? ' ⭐ MVP!' : '')) : ('💥 МЕСТО #' + place);
-  document.getElementById('res-sub').textContent = 'Киллов: ' + myKills + ' • +' + rw.coins + ' 🪙 • +' + rw.totalRubies + ' 💎 • ' + (rw.dCups >= 0 ? ('+' + rw.dCups) : rw.dCups) + ' 🏆';
+function endMatch(won, place) {
+  running = false;
+  document.getElementById('menu').style.display = 'flex';
+  document.getElementById('ui-alive').style.display = 'none';
+  document.getElementById('mob-controls').style.display = 'none';
+  const cupDelta = won ? (8 + Math.min(4, winStreak)) : -4;
+  cups = Math.max(0, cups + cupDelta);
+  winStreak = won ? (winStreak + 1) : 0;
+  const coinGain = won ? 45 : 12;
+  localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + coinGain));
+  if (won) quests.forEach(q => { if (q.id === 'q_wins' && !q.done) q.cur = Math.min(q.max, q.cur + 1); });
+  saveProgress(); updTopUI();
+  showModal('<div style="text-align:center"><h2 style="color:' + (won ? '#fde047' : '#f87171') + '">' + (won ? '🏆 ПОБЕДА!' : '💀 ПОРАЖЕНИЕ') + '</h2><p style="margin:10px 0;font-size:15px">Кубки: <b>' + (cupDelta >= 0 ? '+' + cupDelta : cupDelta) + ' 🏆</b> • Монеты: <b>+' + coinGain + ' 🪙</b></p><button class="play-btn" onclick="document.getElementById(\'main-modal\').style.display=\'none\'">В ЛОББИ</button></div>');
 }
 
-function resolveWalls(ent, r) { walls.forEach(w => { const cx = Math.max(w.x - w.w / 2, Math.min(ent.x, w.x + w.w / 2)), cy = Math.max(w.y - w.h / 2, Math.min(ent.y, w.y + w.h / 2)), dx = ent.x - cx, dy = ent.y - cy, dist = Math.hypot(dx, dy); if (dist < r) { const push = r - dist, nx = dist > 0.001 ? dx / dist : 0, ny = dist > 0.001 ? dy / dist : 1; ent.x += nx * push; ent.y += ny * push; } }); }
+function fireAttack(ent, ang, isUlt) {
+  if (!isUlt && ent.ammo < 1) return;
+  if (!isUlt) ent.ammo -= 1; else ent.ult = 0;
+  const cnt = isUlt ? (ent.cfg.pellets + 4) : ent.cfg.pellets;
+  const dmg = Math.round(ent.cfg.dmg * (1 + ent.cubes * 0.1) * (ent.hyperT > 0 ? 1.25 : 1) * (isUlt ? 1.35 : 1));
+  for (let i = 0; i < cnt; i++) {
+    const off = cnt === 1 ? 0 : ((i / (cnt - 1)) - 0.5) * (ent.cfg.spread * (isUlt ? 1.5 : 1));
+    projs.push({ owner: ent, x: ent.x, y: ent.y, vx: Math.cos(ang + off) * ent.cfg.projSpd, vy: Math.sin(ang + off) * ent.cfg.projSpd, dmg, life: ent.cfg.range / ent.cfg.projSpd, isUlt, col: isUlt ? '#facc15' : ent.cfg.color });
+  }
+}
+
+const keys = {};
+let mouseX = cv.width / 2, mouseY = cv.height / 2, joyVec = { x: 0, y: 0 };
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!running) return;
+  const me = entities.at(0); if (!me || me.hp <= 0) return;
+  if (e.code === 'Space') fireAttack(me, me.facing, false);
+  if (e.code === 'KeyE' && me.ult >= 100) fireAttack(me, me.facing, true);
+  if (e.code === 'KeyQ' && me.gadgets > 0) { me.gadgets -= 1; me.hp = Math.min(me.maxHp, me.hp + 1200); floatTexts.push({ x: me.x, y: me.y - 45, txt: '🟢 +1200 HP', col: '#4ade80', life: 0.9 }); }
+  if (e.code === 'KeyR' && me.hyper >= 100) { me.hyper = 0; me.hyperT = 6.0; floatTexts.push({ x: me.x, y: me.y - 50, txt: '🔥 ГИПЕРЗАРЯД!', col: '#c084fc', life: 1.0 }); }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+cv.addEventListener('mousedown', e => {
+  if (!running) return;
+  const me = entities.at(0); if (!me || me.hp <= 0) return;
+  const ang = Math.atan2(e.clientY - cv.height / 2, e.clientX - cv.width / 2);
+  me.facing = ang;
+  if (e.button === 2 && me.ult >= 100) fireAttack(me, ang, true);
+  else fireAttack(me, ang, false);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+const joyL = document.getElementById('joy-l'), stickL = document.getElementById('stick-l');
+joyL.addEventListener('touchmove', e => {
+  e.preventDefault(); const t = e.touches, r = joyL.getBoundingClientRect();
+  const dx = t.clientX - (r.left + 55), dy = t.clientY - (r.top + 55), d = Math.min(40, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+  joyVec = { x: (Math.cos(a) * d) / 40, y: (Math.sin(a) * d) / 40 };
+  stickL.style.transform = 'translate(' + (joyVec.x * 34) + 'px,' + (joyVec.y * 34) + 'px)';
+}, { passive: false });
+joyL.addEventListener('touchend', () => { joyVec = { x: 0, y: 0 }; stickL.style.transform = 'translate(0,0)'; });
+document.getElementById('btn-atk').addEventListener('touchstart', e => { e.preventDefault(); const me = entities.at(0); if (me && me.hp > 0) fireAttack(me, me.facing, false); });
+document.getElementById('btn-ult').addEventListener('touchstart', e => { e.preventDefault(); const me = entities.at(0); if (me && me.hp > 0 && me.ult >= 100) fireAttack(me, me.facing, true); });
+document.getElementById('btn-gad').addEventListener('touchstart', e => { e.preventDefault(); const me = entities.at(0); if (me && me.hp > 0 && me.gadgets > 0) { me.gadgets -= 1; me.hp = Math.min(me.maxHp, me.hp + 1200); } });
+document.getElementById('btn-hyp').addEventListener('touchstart', e => { e.preventDefault(); const me = entities.at(0); if (me && me.hp > 0 && me.hyper >= 100) { me.hyper = 0; me.hyperT = 6.0; } });
+
+function draw3DBox(ctx, x, y, w, d, h, col) {
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x - w / 2 + 6, y - d / 2 + 8, w, d);
+  ctx.fillStyle = col; ctx.fillRect(x - w / 2, y - d / 2 - h, w, d + h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, y - d / 2 - h, w, d);
+}
+
+function draw3DBush(ctx, x, y, r, now) {
+  const sway = Math.sin(now * 0.004 + x * 0.02) * 3;
+  ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(x + sway, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(x + sway - 4, y - 6, r * 0.78, 0, Math.PI * 2); ctx.fill();
+}
+
+function draw3DBrawler(ctx, x, y, facing, cfg, walk, sc, alpha, ringCol, showCrown, hyperOn, ent) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (ringCol) { ctx.strokeStyle = ringCol; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(x, y + 6 * sc, 24 * sc, 12 * sc, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (hyperOn) { ctx.shadowColor = '#c084fc'; ctx.shadowBlur = 22; }
+  const bob = Math.abs(Math.sin(walk * 8)) * 4 * sc;
+  ctx.fillStyle = cfg.color;
+  ctx.beginPath(); ctx.roundRect(x - 16 * sc, y - 34 * sc - bob, 32 * sc, 36 * sc, 10 * sc); ctx.fill();
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.arc(x, y - 38 * sc - bob, 14 * sc, 0, Math.PI * 2); ctx.fill();
+  ctx.font = Math.round(20 * sc) + 'px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(cfg.ico, x, y - 32 * sc - bob);
+  if (showCrown || cfg.isAlt) {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.moveTo(x - 10 * sc, y - 50 * sc - bob); ctx.lineTo(x, y - 62 * sc - bob); ctx.lineTo(x + 10 * sc, y - 50 * sc - bob); ctx.fill();
+  }
+  if (ent) {
+    ctx.fillStyle = '#090d16'; ctx.fillRect(x - 24, y - 64, 48, 7);
+    ctx.fillStyle = ent.team === 'red' ? '#ef4444' : '#4ade80';
+    ctx.fillRect(x - 23, y - 63, 46 * Math.max(0, ent.hp / ent.maxHp), 5);
+    ctx.fillStyle = ent.isParty ? '#fde047' : '#f8fafc';
+    ctx.font = '900 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(ent.nick, x, y - 70);
+  }
+  ctx.restore();
+}
+
+async function syncBrawlOnline() {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Гость';
+  if (!myNick || myNick === 'Гость') return;
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+  const me = running ? entities.at(0) : null;
+  try {
+    await upsertBrawlRow('brawl_live_' + myNick, {
+      nick: myNick, bId: selectedId, skin: activeSkins[selectedId] || 'def',
+      x: me ? Math.round(me.x) : 0, y: me ? Math.round(me.y) : 0,
+      hp: me ? Math.round(me.hp) : 4200, facing: me ? me.facing : 0,
+      inMatch: running, t: Date.now()
+    });
+    const res = await fetch(SB_URL + '?' + sbKeyCol + '=like.brawl_live_*', { headers });
+    if (res.ok) {
+      const rows = await res.json(), now = Date.now(), seen = new Set([myNick]);
+      rows.forEach(r => {
+        try {
+          const p = r.save_data ? JSON.parse(r.save_data) : (sbJsonCol && r[sbJsonCol] ? r[sbJsonCol] : r);
+          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
+          seen.add(p.nick); remotePlayers[p.nick] = p;
+        } catch (e) {}
+      });
+      Object.keys(remotePlayers).forEach(k => { if (!seen.has(k)) delete remotePlayers[k]; });
+      document.getElementById('ui-online').textContent = '👥 Онлайн: ' + (Object.keys(remotePlayers).length + 1);
+    }
+    const gRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_gift_' + encodeURIComponent(myNick), { headers });
+    if (gRes.ok) {
+      const gRows = await gRes.json(), f = Array.isArray(gRows) ? gRows.at(0) : null;
+      const g = f ? (f.save_data ? JSON.parse(f.save_data) : (sbJsonCol && f[sbJsonCol] ? f[sbJsonCol] : f)) : null;
+      if (g && g.id && g.id !== lastBrawlGiftId) {
+        lastBrawlGiftId = g.id;
+        await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_gift_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
+        applyBrawlGift(g);
+      }
+    }
+    const invRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_party_inv_' + encodeURIComponent(myNick), { headers });
+    if (invRes.ok) {
+      const iRows = await invRes.json(), f = Array.isArray(iRows) ? iRows.at(0) : null;
+      const inv = f ? (f.save_data ? JSON.parse(f.save_data) : (sbJsonCol && f[sbJsonCol] ? f[sbJsonCol] : f)) : null;
+      if (inv && inv.id && inv.id !== lastPartyInviteId) {
+        lastPartyInviteId = inv.id;
+        await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_party_inv_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
+        if (confirm('📨 Игрок ' + inv.from + ' приглашает тебя в Party! Принять?')) joinParty(inv.leader);
+      }
+    }
+    if (partyState.leader) {
+      if (partyState.leader === myNick) {
+        partyState.modeIdx = curModeIdx;
+        await upsertBrawlRow('brawl_party_' + myNick, partyState);
+      } else {
+        const pRes = await fetch(SB_URL + '?' + sbKeyCol + '=eq.brawl_party_' + encodeURIComponent(partyState.leader), { headers });
+        if (pRes.ok) {
+          const pRows = await pRes.json(), f = Array.isArray(pRows) ? pRows.at(0) : null;
+          const pd = f ? (f.save_data ? JSON.parse(f.save_data) : (sbJsonCol && f[sbJsonCol] ? f[sbJsonCol] : f)) : null;
+          if (pd && Array.isArray(pd.members)) {
+            partyState = pd;
+            if (typeof pd.modeIdx === 'number' && pd.modeIdx !== curModeIdx) {
+              curModeIdx = pd.modeIdx;
+              document.getElementById('mode-title').textContent = MODES.at(curModeIdx).title;
+              document.getElementById('mode-desc').textContent = MODES.at(curModeIdx).desc;
+            }
+            if (pd.matchId && pd.matchId !== joinedMatchId && !running && !mmInterval) {
+              joinedMatchId = pd.matchId;
+              beginMatchmaking(true);
+            }
+          }
+        }
+      }
+    }
+  } catch (e) {}
+}
+setInterval(syncBrawlOnline, 1200);
 
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+
   if (!running) {
-    ctx.fillStyle = '#040711'; ctx.fillRect(0, 0, cv.width, cv.height);
-    for (let s = 0; s < 55; s++) { const sx = ((s * 197 + now * 0.015) % cv.width), sy = ((s * 113 + Math.sin(s + now * 0.001) * 18 + cv.height) % cv.height); ctx.fillStyle = s % 3 === 0 ? 'rgba(125,211,252,0.55)' : 'rgba(255,255,255,0.32)'; ctx.fillRect(sx, sy, 2, 2); }
-    const cfg = getBrawlerStats(BRAWLERS.find(b => b.id === selectedId) || BRAWLERS.at(0));
-    const px = cv.width / 2, py = cv.height * 0.56;
-    ctx.save();
-    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.ellipse(px, py + 24, 118, 52, 0, 0, Math.PI * 2); ctx.fill();
-    const podGrad = ctx.createRadialGradient(px, py + 8, 10, px, py + 12, 115);
-    podGrad.addColorStop(0, cfg.color); podGrad.addColorStop(1, '#090d16');
-    ctx.fillStyle = podGrad; ctx.beginPath(); ctx.ellipse(px, py + 12, 112, 46, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = cfg.isAlt ? cfg.skinColor : '#38bdf8'; ctx.lineWidth = 4; ctx.stroke();
+    const cx = cv.width / 2, cy = cv.height * 0.54;
+    const sky = ctx.createRadialGradient(cx, cy - 80, 40, cx, cy, Math.max(cv.width, cv.height) * 0.75);
+    sky.addColorStop(0, '#1e1b4b'); sky.addColorStop(0.5, '#0f172a'); sky.addColorStop(1, '#040711');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, cv.width, cv.height);
+
+    for (let i = 0; i < 4; i++) {
+      const beamAng = -Math.PI / 2 + Math.sin(now * 0.0008 + i * 1.6) * 0.55;
+      ctx.save(); ctx.translate(cx + (i - 1.5) * 190, cy + 40); ctx.rotate(beamAng);
+      const bg = ctx.createLinearGradient(0, 0, 0, -480);
+      bg.addColorStop(0, i % 2 === 0 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(250, 204, 21, 0.14)');
+      bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-110, -480); ctx.lineTo(110, -480); ctx.lineTo(18, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    const fg = ctx.createLinearGradient(0, cy - 30, 0, cv.height);
+    fg.addColorStop(0, '#090d16'); fg.addColorStop(1, '#1e293b');
+    ctx.fillStyle = fg; ctx.fillRect(0, cy - 20, cv.width, cv.height - cy + 20);
+
+    draw3DBox(ctx, cx - 230, cy + 10, 56, 44, 65, '#334155');
+    draw3DBox(ctx, cx + 230, cy + 10, 56, 44, 65, '#334155');
+    draw3DBush(ctx, cx - 275, cy + 55, 36, now);
+    draw3DBush(ctx, cx + 275, cy + 55, 36, now);
+
+    for (let p = 0; p < 22; p++) {
+      const px = ((p * 173 + now * 0.025) % cv.width);
+      const py = cv.height - ((p * 97 + now * 0.045) % (cv.height * 0.85));
+      ctx.fillStyle = p % 2 === 0 ? 'rgba(250, 204, 21, 0.55)' : 'rgba(56, 189, 248, 0.5)';
+      ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.save(); ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 28;
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.ellipse(cx, cy + 36, 155, 48, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#38bdf8'; ctx.stroke();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 32, 105, 32, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    draw3DBrawler(ctx, px, py, Math.sin(now * 0.0016) * 0.45, cfg, now * 0.006, 2.35, 1, null, true, cfg.isAlt);
-    ctx.fillStyle = cfg.isAlt ? cfg.skinColor : '#fde047'; ctx.font = '900 16px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(cfg.ico + ' ' + (cfg.isAlt ? cfg.skinName : cfg.name) + ' • Ур. ' + cfg.lvl, px, py + 76);
-    requestAnimationFrame(loop); return;
-  }
-  if (vsTimer > 0) {
-    vsTimer = Math.max(0, vsTimer - dt); ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = '#fde047'; ctx.font = '900 24px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔️ БОЙ НАЧИНАЕТСЯ!', cv.width / 2, cv.height / 2);
-    requestAnimationFrame(loop); return;
-  }
-  if (gameMode === 'showdown' || gameMode === 'knockout') zoneR = Math.max(140, zoneR - 22 * dt);
-  else if (gameMode === 'gemgrab') {
-    gemSpawnT -= dt; if (gemSpawnT <= 0) { gemSpawnT = 4.5; gems.push({ x: (Math.random() - 0.5) * 140, y: (Math.random() - 0.5) * 140, type: 'gem' }); }
-    blueGems = 0; redGems = 0; entities.forEach(p => { if (p.hp > 0) { if (p.team === 'blue') blueGems += (p.heldGems || 0); else redGems += (p.heldGems || 0); } });
-    document.getElementById('ui-alive').textContent = '💎 ' + blueGems + ' : ' + redGems;
-    if (blueGems >= 10 || redGems >= 10) { holdTimer += dt; if (holdTimer >= 15) endMatch(blueGems >= 10 ? 1 : 2); } else holdTimer = 0;
-  } else if (gameMode === 'brawlball' && ball) {
-    if (ball.carrier) { ball.x = ball.carrier.x + Math.cos(ball.carrier.facing) * 26; ball.y = ball.carrier.y + Math.sin(ball.carrier.facing) * 26; }
-    else { ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.vx *= 0.94; ball.vy *= 0.94; ball.x = Math.max(-550, Math.min(550, ball.x)); if (ball.y < -850 && Math.abs(ball.x) < 160) { blueGoals += 1; ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null }; } else if (ball.y > 850 && Math.abs(ball.x) < 160) { redGoals += 1; ball = { x: 0, y: 0, vx: 0, vy: 0, carrier: null }; } else ball.y = Math.max(-850, Math.min(850, ball.y)); entities.forEach(p => { if (p.hp > 0 && Math.hypot(p.x - ball.x, p.y - ball.y) < 34) ball.carrier = p; }); }
-    document.getElementById('ui-alive').textContent = '⚽ ' + blueGoals + ' : ' + redGoals;
-    if (blueGoals >= 2 || redGoals >= 2) endMatch(blueGoals >= 2 ? 1 : 2);
-  } else if (gameMode === 'bossfight') { const boss = entities.find(e => e.cfg.id === 'boss'); if (boss) document.getElementById('ui-alive').textContent = '👹 Босс: ' + Math.max(0, Math.round(boss.hp)) + ' HP'; }
-  if (aimPreview && myPlayer && myPlayer.hp > 0) {
-    const rLen = aimPreview.isUlt ? 460 : myPlayer.cfg.range;
-    ctx.save();
-    ctx.strokeStyle = aimPreview.isUlt ? 'rgba(250, 204, 21, 0.7)' : 'rgba(56, 189, 248, 0.65)';
-    ctx.lineWidth = aimPreview.isUlt ? 18 : 12;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(myPlayer.x, myPlayer.y - 10);
-    ctx.lineTo(myPlayer.x + Math.cos(aimPreview.ang) * rLen, myPlayer.y - 10 + Math.sin(aimPreview.ang) * rLen);
-    ctx.stroke();
+
+    const myNickLobby = localStorage.getItem('gc_active_user_v1') || 'Игрок';
+    const mates = (partyState.members || []).filter(m => m !== myNickLobby).slice(0, 2);
+    mates.forEach((mNick, idx) => {
+      const rp = remotePlayers[mNick];
+      const mRaw = BRAWLERS.find(b => b.id === (rp ? rp.bId : 'sheriff')) || BRAWLERS.at(0);
+      const mCfg = Object.assign({}, mRaw, { isAlt: rp && rp.skin === 'alt', color: (rp && rp.skin === 'alt') ? mRaw.skinColor : mRaw.color });
+      const mx = cx + (idx === 0 ? -135 : 135), my = cy + 6;
+      draw3DBrawler(ctx, mx, my, Math.PI / 2, mCfg, now * 0.0025 + idx, 1.75, 1, '#fde047', false, false, null);
+      ctx.save(); ctx.font = '900 13px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde047';
+      ctx.fillText(mNick, mx, my + 62); ctx.restore();
+    });
+
+    const rawSel = BRAWLERS.find(b => b.id === selectedId) || BRAWLERS.at(0);
+    const selCfg = getBrawlerStats(rawSel);
+    draw3DBrawler(ctx, cx, cy + 16, Math.PI / 2, selCfg, now * 0.003, 2.25, 1, '#38bdf8', true, selCfg.lvl >= 11, null);
+    ctx.save(); ctx.font = '900 16px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde047';
+    ctx.fillText(selCfg.ico + ' ' + selCfg.name.toUpperCase() + ' • УР. ' + selCfg.lvl + (selCfg.isAlt ? ' [' + selCfg.skinName + ']' : ''), cx, cy + 96);
     ctx.restore();
+
+    requestAnimationFrame(loop);
+    return;
   }
 
-  entities.forEach(p => {
-    if (p.hp <= 0) { if (p.respawnT > 0) { p.respawnT -= dt; if (p.respawnT <= 0) { p.hp = p.maxHp; p.x = p.spawnX; p.y = p.spawnY; p.ammo = 3; } } return; }
-    if (p.hyperT > 0) p.hyperT = Math.max(0, p.hyperT - dt);
-    p.ammo = Math.min(3, p.ammo + dt / p.cfg.reload); p.inBush = bushes.some(b => Math.hypot(p.x - b.x, p.y - b.y) < b.r);
-    if ((gameMode === 'showdown' || gameMode === 'knockout') && Math.hypot(p.x, p.y) > zoneR) { p.hp -= 500 * dt; if (p.hp <= 0) damageEntity(p, 1, null); }
-    let vx = 0, vy = 0;
-    if (!p.isBot) { if (keys['KeyW'] || keys['ArrowUp']) vy -= 1; if (keys['KeyS'] || keys['ArrowDown']) vy += 1; if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1; if (keys['KeyD'] || keys['ArrowRight']) vx += 1; if (joyMove.x || joyMove.y) { vx = joyMove.x; vy = joyMove.y; } p.facing = getAimAngle(p); }
-    else {
-      p.aiTimer -= dt; let target = null, bestD = 640;
-      entities.forEach(o => { if (isEnemy(p, o) && o.hp > 0 && (!o.inBush || Math.hypot(o.x - p.x, o.y - p.y) < 130)) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bestD) { bestD = d; target = o; } } });
-      if ((gameMode === 'showdown' || gameMode === 'knockout') && Math.hypot(p.x, p.y) > zoneR - 110) p.aiDir = Math.atan2(-p.y, -p.x);
-      else if (target) { const ang = Math.atan2(target.y - p.y, target.x - p.x); p.aiDir = bestD > p.cfg.range * 0.7 ? ang : ang + Math.PI / 2; p.facing = ang; if (p.aiTimer <= 0) { p.aiTimer = 0.45 + Math.random() * 0.4; if (p.ult >= 100) fireSuper(p, ang); else fireAttack(p, ang); } }
-      else { const goalObj = (gameMode === 'brawlball' && ball && !ball.carrier) ? ball : (gems.at(0) || { x: 0, y: 0 }); p.aiDir = Math.atan2(goalObj.y - p.y, goalObj.x - p.x); p.facing = p.aiDir; }
-      vx = Math.cos(p.aiDir); vy = Math.sin(p.aiDir);
+  const me = entities.at(0);
+  if (me && me.hp > 0) {
+    let mx = joyVec.x, my = joyVec.y;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    const len = Math.hypot(mx, my);
+    if (len > 0) {
+      const spd = me.cfg.speed * (me.hyperT > 0 ? 1.2 : 1);
+      me.x = Math.max(40, Math.min(MAP_W - 40, me.x + (mx / len) * spd * dt));
+      me.y = Math.max(40, Math.min(MAP_H - 40, me.y + (my / len) * spd * dt));
+      me.walk += dt;
     }
-    const spdMult = (p.hyperT > 0 ? 1.25 : 1), len = Math.hypot(vx, vy);
-    if (len > 0) { p.x += (vx / len) * p.cfg.spd * spdMult * dt; p.y += (vy / len) * p.cfg.spd * spdMult * dt; p.walk += dt * 13; }
-    if (gameMode !== 'showdown') { p.x = Math.max(-560, Math.min(560, p.x)); p.y = Math.max(-860, Math.min(860, p.y)); }
-    resolveWalls(p, 24);
-    for (let i = gems.length - 1; i >= 0; i--) { const g = gems.at(i); if (Math.hypot(p.x - g.x, p.y - g.y) < 34) { gems.splice(i, 1); if (g.type === 'gem') { p.heldGems = (p.heldGems || 0) + 1; addFloatText(p.x, p.y, '+1 💎', '#e879f9'); } else { p.cubes += 1; p.maxHp += 400; p.hp = Math.min(p.maxHp, p.hp + 500); addFloatText(p.x, p.y, '+1 ⚡', '#4ade80'); } } }
-  });
-  for (let i = bullets.length - 1; i >= 0; i--) {
-    const b = bullets.at(i); b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-    let hit = b.life <= 0 || walls.some(w => Math.abs(b.x - w.x) < w.w / 2 && Math.abs(b.y - w.y) < w.h / 2);
-    if (!hit && !b.remote) { for (let j = 0; j < entities.length; j++) { const e = entities.at(j); if (isEnemy(b.owner, e) && e.hp > 0 && Math.hypot(b.x - e.x, b.y - e.y) < 24 + b.r) { hit = true; damageEntity(e, b.dmg, b.owner); break; } } }
-    if (!hit && !b.remote) { for (let j = boxes.length - 1; j >= 0; j--) { const bx = boxes.at(j); if (Math.abs(b.x - bx.x) < 28 && Math.abs(b.y - bx.y) < 28) { hit = true; bx.hp -= b.dmg; addFloatText(bx.x, bx.y, '-' + b.dmg, '#34d399'); if (bx.hp <= 0) { boxes.splice(j, 1); gems.push({ x: bx.x, y: bx.y, type: 'cube' }); } break; } } }
-    if (hit) bullets.splice(i, 1);
+    if (!('ontouchstart' in window)) me.facing = Math.atan2(mouseY - cv.height / 2, mouseX - cv.width / 2);
   }
-  for (let i = effects.length - 1; i >= 0; i--) { effects.at(i).t -= dt; if (effects.at(i).t <= 0) effects.splice(i, 1); }
-  for (let i = particles.length - 1; i >= 0; i--) { const pt = particles.at(i); pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); }
-  for (let i = floatTexts.length - 1; i >= 0; i--) { const ft = floatTexts.at(i); ft.y -= 38 * dt; ft.life -= dt; if (ft.life <= 0) floatTexts.splice(i, 1); }
 
-  ctx.fillStyle = '#03050c'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.save();
-  ctx.translate(cv.width / 2 - myPlayer.x, cv.height / 2 - myPlayer.y);
-  if (gameMode === 'showdown' || gameMode === 'knockout') { ctx.fillStyle = 'rgba(16, 185, 129, 0.16)'; ctx.beginPath(); ctx.arc(0, 0, MAP_R + 420, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, zoneR, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 7; ctx.stroke(); }
-  else { ctx.fillStyle = (gameMode === 'brawlball') ? '#064e3b' : '#1e1b4b'; ctx.fillRect(-580, -880, 1160, 1760); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.strokeRect(-580, -880, 1160, 1760); if (gameMode === 'brawlball') { ctx.fillStyle = '#ef4444'; ctx.fillRect(-160, -895, 320, 22); ctx.fillStyle = '#3b82f6'; ctx.fillRect(-160, 873, 320, 22); } }
-  bushes.forEach(b => draw3DBush(ctx, b.x, b.y, b.r, now));
-  walls.forEach(w => draw3DBox(ctx, w.x, w.y, w.w, w.h, 38, '#475569'));
-  boxes.forEach(bx => draw3DBox(ctx, bx.x, bx.y, 46, 46, 26, '#10b981'));
-  gems.forEach(g => draw3DBox(ctx, g.x, g.y, 18, 18, 12, g.type === 'gem' ? '#d946ef' : '#4ade80'));
-  entities.forEach(p => {
-    if (p.hp <= 0 || (isEnemy(myPlayer, p) && p.inBush && Math.hypot(p.x - myPlayer.x, p.y - myPlayer.y) > 130)) return;
-    const ring = (gameMode === 'showdown') ? null : (p.team === 'blue' ? '#38bdf8' : '#ef4444');
-    draw3DBrawler(ctx, p.x, p.y, p.facing, p.cfg, p.walk, 1, p.inBush ? 0.5 : 1, ring, p.ult >= 100, p.hyperT > 0);
-    ctx.fillStyle = '#090d16'; ctx.fillRect(p.x - 28, p.y - 68, 56, 7); ctx.fillStyle = !isEnemy(myPlayer, p) ? '#34d399' : '#f87171'; ctx.fillRect(p.x - 28, p.y - 68, 56 * (p.hp / p.maxHp), 7);
-    ctx.fillStyle = !p.isBot ? '#fde047' : '#fff'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.nick, p.x, p.y - 75);
-    if (!p.isBot && Date.now() < myChatUntil && myChatMsg) {
-      const w = Math.max(54, ctx.measureText(myChatMsg).width + 18);
-      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, p.y - 110, w, 22, 8); ctx.fill();
-      ctx.fillStyle = '#090d16'; ctx.fillText(myChatMsg, p.x, p.y - 95);
+  entities.forEach((e, idx) => {
+    if (e.hp <= 0) {
+      if (gameMode !== 'showdown' && gameMode !== 'knockout') {
+        e.respawnT -= dt;
+        if (e.respawnT <= 0) { e.hp = e.maxHp; e.x = e.spawnX; e.y = e.spawnY; }
+      }
+      return;
+    }
+    e.ammo = Math.min(3, e.ammo + dt / e.cfg.reload);
+    if (e.hyperT > 0) e.hyperT = Math.max(0, e.hyperT - dt);
+    if (idx === 0) return;
+
+    if (e.remoteRef && remotePlayers[e.remoteRef.nick] && remotePlayers[e.remoteRef.nick].inMatch) {
+      const rp = remotePlayers[e.remoteRef.nick];
+      e.x += (rp.x - e.x) * Math.min(1, dt * 12);
+      e.y += (rp.y - e.y) * Math.min(1, dt * 12);
+      e.facing = rp.facing || 0;
+      return;
+    }
+
+    const target = entities.find(t => t !== e && t.hp > 0 && t.team !== e.team);
+    if (target) {
+      const ang = Math.atan2(target.y - e.y, target.x - e.x), dist = Math.hypot(target.x - e.x, target.y - e.y);
+      e.facing = ang;
+      if (dist > e.cfg.range * 0.72) {
+        e.x = Math.max(40, Math.min(MAP_W - 40, e.x + Math.cos(ang) * e.cfg.speed * 0.85 * dt));
+        e.y = Math.max(40, Math.min(MAP_H - 40, e.y + Math.sin(ang) * e.cfg.speed * 0.85 * dt));
+        e.walk += dt;
+      } else if (e.ammo >= 1) {
+        fireAttack(e, ang, e.ult >= 100);
+      }
     }
   });
-  Object.values(remotePlayers).forEach(rp => {
-    if (!rp.inMatch) return;
-    if (typeof rp.tx === 'number') { rp.x += (rp.tx - rp.x) * Math.min(1, dt * 16); rp.y += (rp.ty - rp.y) * Math.min(1, dt * 16); }
-    bullets.forEach(b => {
-      if (b.owner === myPlayer && b.life > 0 && Math.hypot(b.x - rp.x, b.y - rp.y) < 34) {
-        b.life = 0; addFloatText(rp.x, rp.y, '-' + b.dmg + ' PvP!', '#fde047');
-        const myNick = localStorage.getItem('gc_active_user_v1') || 'Игрок';
-        upsertBrawlRow('brawl_hit_' + rp.nick, { id: Date.now(), from: myNick, dmg: b.dmg }).catch(() => {});
+
+  for (let i = projs.length - 1; i >= 0; i--) {
+    const p = projs.at(i);
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    let hit = false;
+    entities.forEach(t => {
+      if (!hit && t !== p.owner && t.hp > 0 && t.team !== p.owner.team && Math.hypot(t.x - p.x, t.y - p.y) < 28) {
+        hit = true; t.hp = Math.max(0, t.hp - p.dmg);
+        p.owner.ult = Math.min(100, p.owner.ult + 16);
+        p.owner.hyper = Math.min(100, p.owner.hyper + 10);
+        floatTexts.push({ x: t.x, y: t.y - 40, txt: '-' + p.dmg, col: '#f87171', life: 0.7 });
+        if (t.hp <= 0) {
+          t.respawnT = 3.0;
+          if (p.owner === me) quests.forEach(q => { if (q.id === 'q_kills' && !q.done) q.cur = Math.min(q.max, q.cur + 1); });
+        }
       }
     });
-    const rBase = BRAWLERS.find(b => b.id === rp.bId) || BRAWLERS.at(0);
-    const rCfg = Object.assign({}, rBase, { isAlt: rp.skin === 'alt', color: rp.skin === 'alt' ? rBase.skinColor : rBase.color });
-    draw3DBrawler(ctx, rp.x, rp.y, rp.facing || 0, rCfg, rp.walk || 0, 1, 1, '#34d399', false, rCfg.isAlt);
-    ctx.fillStyle = '#090d16'; ctx.fillRect(rp.x - 28, rp.y - 68, 56, 7);
-    ctx.fillStyle = '#34d399'; ctx.fillRect(rp.x - 28, rp.y - 68, 56 * Math.max(0, Math.min(1, (rp.hp || 1) / (rp.maxHp || 3600))), 7);
-    ctx.fillStyle = '#fde047'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(rp.nick, rp.x, rp.y - 75);
-    if (rp.chat && rp.chatUntil > Date.now()) {
-      const w = Math.max(54, ctx.measureText(rp.chat).width + 18);
-      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.roundRect(rp.x - w / 2, rp.y - 110, w, 22, 8); ctx.fill();
-      ctx.fillStyle = '#090d16'; ctx.fillText(rp.chat, rp.x, rp.y - 95);
-    }
+    if (hit || p.life <= 0) projs.splice(i, 1);
+  }
+
+  for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts.at(i); f.y -= 30 * dt; f.life -= dt; if (f.life <= 0) floatTexts.splice(i, 1); }
+
+  const alive = entities.filter(e => e.hp > 0);
+  document.getElementById('ui-alive').textContent = '👥 Бойцов: ' + alive.length;
+  if (me && me.hp <= 0 && (gameMode === 'showdown' || gameMode === 'knockout')) { endMatch(false, alive.length + 1); return; }
+  if (gameMode === 'showdown' && alive.length === 1 && alive.at(0) === me) { endMatch(true, 1); return; }
+  if (gameMode !== 'showdown' && entities.filter(e => e.team === 'red' && e.hp > 0).length === 0) { endMatch(true, 1); return; }
+
+  const camX = (me ? me.x : 950) - cv.width / 2, camY = (me ? me.y : 950) - cv.height / 2;
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.save(); ctx.translate(-camX, -camY);
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, MAP_W, MAP_H);
+  walls.forEach(w => draw3DBox(ctx, w.x, w.y, w.w, w.h, 36, '#475569'));
+  bushes.forEach(b => draw3DBush(ctx, b.x, b.y, b.r, now));
+  projs.forEach(p => { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.isUlt ? 11 : 7, 0, Math.PI * 2); ctx.fill(); });
+  entities.forEach(e => {
+    if (e.hp <= 0) return;
+    const rCol = e.isParty ? '#fde047' : (e.team === 'red' ? '#ef4444' : '#38bdf8');
+    draw3DBrawler(ctx, e.x, e.y, e.facing, e.cfg, e.walk, 1, 1, rCol, e === me, e.hyperT > 0, e);
   });
-  if (ball) draw3DBox(ctx, ball.x, ball.y, 24, 24, 16, '#f8fafc');
-   bullets.forEach(b => { ctx.save(); ctx.shadowColor = b.color; ctx.shadowBlur = 12; ctx.fillStyle = b.isSuper ? '#fff' : b.color; ctx.beginPath(); ctx.arc(b.x, b.y - 12, b.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
-  particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y - 10, pt.r, 0, Math.PI * 2); ctx.fill(); });
-  floatTexts.forEach(ft => { ctx.fillStyle = ft.color; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.txt, ft.x, ft.y); });
+  floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = '900 14px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
   ctx.restore();
 
-  const bw = 220, bx = cv.width / 2 - bw / 2, by = cv.height - 56; ctx.fillStyle = 'rgba(10,16,32,0.9)'; ctx.fillRect(bx - 8, by - 8, bw + 16, 52);
-  for (let i = 0; i < 3; i++) { const fill = Math.max(0, Math.min(1, myPlayer.ammo - i)); ctx.fillStyle = '#1e293b'; ctx.fillRect(bx + i * 74, by, 70, 9); ctx.fillStyle = '#f97316'; ctx.fillRect(bx + i * 74, by, 70 * fill, 9); }
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by + 13, bw, 9); ctx.fillStyle = myPlayer.ult >= 100 ? '#fde047' : '#eab308'; ctx.fillRect(bx, by + 13, bw * (myPlayer.ult / 100), 9);
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(bx, by + 26, bw, 9); ctx.fillStyle = (myPlayer.hyper >= 100 || myPlayer.hyperT > 0) ? '#e879f9' : '#9333ea'; ctx.fillRect(bx, by + 26, bw * (myPlayer.hyperT > 0 ? myPlayer.hyperT / 6 : myPlayer.hyper / 100), 9);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-
-
