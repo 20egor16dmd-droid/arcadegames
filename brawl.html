@@ -54,7 +54,6 @@
   <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="openFriendsModal()">👥 Друзья / Party</button>
   <button class="btn" style="border-color:#10b981;color:#34d399" onclick="openBrawlDev()">🛠️ Dev</button>
 </div>
-
 <div id="menu">
   <div class="lobby-top">
     <div style="font-size:18px;font-weight:900;color:#fde047">⚔️ BRAWL ARENA 3D</div>
@@ -69,7 +68,8 @@
       <button class="btn" style="flex:1;padding:10px;border-color:#c084fc;color:#e9d5ff" onclick="openRoadModal()">🏆 Путь славы</button>
       <button class="btn" style="flex:1;padding:10px;border-color:#4ade80;color:#bbf7d0" onclick="openQuestsModal()">📋 Квесты</button>
     </div>
-    <button class="play-btn" onclick="beginMatchmaking(false)">ИГРАТЬ</button>
+    <div id="party-lobby-bar" style="display:none;font-size:12px;font-weight:900;color:#fde047;text-align:center;background:#060913;border:1px solid #334155;padding:6px 10px;border-radius:11px"></div>
+    <button id="main-play-btn" class="play-btn" onclick="onPlayOrReadyClick()">ИГРАТЬ</button>
   </div>
 </div>
 
