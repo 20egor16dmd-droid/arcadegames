@@ -131,6 +131,7 @@ function syncFromGames() {
     setU(all);
   }
 }
+
 function applyUser(nick) {
   if (nick) {
     const banInfo = isUserBanned(nick);
@@ -192,23 +193,78 @@ function openAuth(mode) {
   const iP = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box); iP.type = 'password'; iP.placeholder = 'Пароль (мин. 4 символа)';
   const err = el('div', 'color:#f87171;font-size:12px;min-height:18px;margin-bottom:6px', '', box);
   const sub = el('button', null, mode === 'login' ? 'Войти' : 'Создать', box); sub.className = 'btn-main';
-  sub.onclick = () => {
+  sub.onclick = async () => {
     const nick = iN.value.trim(), pass = iP.value;
     if (!/^[a-z_]+$/.test(nick)) { err.textContent = 'Только маленькие a-z и _'; return; }
     if (pass.length < 4) { err.textContent = 'Пароль минимум 4 символа'; return; }
     const all = getU(), hash = btoa(encodeURIComponent(nick + ':' + pass));
-    if (mode === 'register') {
-      if (all[nick]) { err.textContent = 'Никнейм занят'; return; }
-      all[nick] = { hash, coins: 0, hints: 0, claimed: [], owned: ['default'], eq: 'default', records: {} }; setU(all);
-    } else {
-      if (!all[nick] || all[nick].hash !== hash) { err.textContent = 'Неверный логин или пароль'; return; }
-      const banInfo = isUserBanned(nick);
-      if (banInfo) {
-        err.textContent = '🚫 Аккаунт забанен (' + banInfo.reason + '). Осталось: ' + banInfo.left;
+    sub.disabled = true;
+    err.style.color = '#38bdf8';
+    err.textContent = '☁️ Проверка в облаке...';
+
+    try {
+      const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+      const resCloud = await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(nick) + '&select=save_data', { headers });
+      const rowsCloud = resCloud.ok ? await resCloud.json() : new Array();
+      const cloudFirst = Array.isArray(rowsCloud) ? rowsCloud.at(0) : null;
+      const cloudAcc = (cloudFirst && cloudFirst.save_data) ? JSON.parse(cloudFirst.save_data) : null;
+
+      if (mode === 'register') {
+        if (all[nick] || cloudAcc) {
+          err.style.color = '#f87171';
+          err.textContent = 'Никнейм уже занят!';
+          sub.disabled = false;
+          return;
+        }
+        all[nick] = { hash, coins: 0, hints: 0, claimed: new Array(), owned: new Array('default'), eq: 'default', records: {} };
+        setU(all);
+        localStorage.setItem(SKEY, nick);
+        applyUser(nick);
+        if (typeof saveToCloud === 'function') await saveToCloud(true);
+        closeM();
         return;
+      } else {
+        if (cloudAcc) {
+          if (cloudAcc.hash && cloudAcc.hash !== hash) {
+            err.style.color = '#f87171';
+            err.textContent = 'Неверный логин или пароль';
+            sub.disabled = false;
+            return;
+          }
+          all[nick] = cloudAcc;
+          setU(all);
+          const resBr = await fetch(SB_URL + '?player_id=eq.BRAWL_' + encodeURIComponent(nick) + '&select=save_data', { headers });
+          const rowsBr = resBr.ok ? await resBr.json() : new Array();
+          const brFirst = Array.isArray(rowsBr) ? rowsBr.at(0) : null;
+          if (brFirst && brFirst.save_data) localStorage.setItem('gc_brawl_save_v7', brFirst.save_data);
+          else if (cloudAcc.brawlSave) localStorage.setItem('gc_brawl_save_v7', cloudAcc.brawlSave);
+        } else if (!all[nick] || all[nick].hash !== hash) {
+          err.style.color = '#f87171';
+          err.textContent = 'Аккаунт не найден или неверный пароль';
+          sub.disabled = false;
+          return;
+        }
+
+        const banInfo = isUserBanned(nick);
+        if (banInfo) {
+          err.style.color = '#f87171';
+          err.textContent = '🚫 Аккаунт забанен (' + banInfo.reason + '). Осталось: ' + banInfo.left;
+          sub.disabled = false;
+          return;
+        }
+        localStorage.setItem(SKEY, nick);
+        applyUser(nick);
+        closeM();
+      }
+    } catch (e) {
+      if (mode === 'login' && all[nick] && all[nick].hash === hash) {
+        localStorage.setItem(SKEY, nick); applyUser(nick); closeM();
+      } else {
+        err.style.color = '#f87171';
+        err.textContent = 'Ошибка сети при обращении к облаку';
+        sub.disabled = false;
       }
     }
-    localStorage.setItem(SKEY, nick); applyUser(nick); closeM();
   };
 }
 
@@ -217,17 +273,17 @@ function logoutUser() { localStorage.removeItem(SKEY); applyUser(null); }
 const qProg = (u, q) => !u ? 0 : (Number((u.records || {})[q.g]) || 0);
 function updDot() {
   const dot = document.getElementById('q-dot'); if (!user) { dot.style.display = 'none'; return; }
-  const u = getU()[user], cl = (u && u.claimed) || [], aq = getActiveQuests();
-  const hasReady = ['daily', 'weekly', 'monthly'].some(t => aq[t].list.some(q => !cl.includes(aq[t].key + ':' + q.id) && qProg(u, q) >= q.goal));
+  const u = getU()[user], cl = (u && u.claimed) || new Array(), aq = getActiveQuests();
+  const hasReady = new Array('daily', 'weekly', 'monthly').some(t => aq[t].list.some(q => !cl.includes(aq[t].key + ':' + q.id) && qProg(u, q) >= q.goal));
   dot.style.display = u && hasReady ? 'block' : 'none';
 }
 
 function openQuests(tab = 'daily') {
   clearInterval(qTimer);
-  const box = modal('📋 Задания'), all = getU(), u = user ? all[user] : null, cl = (u && u.claimed) || [];
+  const box = modal('📋 Задания'), all = getU(), u = user ? all[user] : null, cl = (u && u.claimed) || new Array();
   const tabs = el('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px', null, box);
   const names = { daily: '☀️ Дневные', weekly: '📅 Недельные', monthly: '🗓️ Месячные' };
-  ['daily', 'weekly', 'monthly'].forEach(t => {
+  new Array('daily', 'weekly', 'monthly').forEach(t => {
     const b = el('button', 'font-size:11px;padding:7px 4px;' + (t === tab ? 'background:#6366f1' : ''), names[t], tabs);
     b.className = 'btn'; b.onclick = () => openQuests(t);
   });
@@ -247,7 +303,7 @@ function openQuests(tab = 'daily') {
     else if (got) el('span', 'color:#34d399;font-size:12px;font-weight:700', '✓ Получено', row);
     else if (done) {
       const b = el('button', 'background:#10b981', '+' + q.r + ' 🪙', row); b.className = 'btn-main';
-      b.onclick = () => { const a = getU(), p = a[user]; p.claimed = p.claimed || []; p.claimed.push(cid); p.coins = (Number(p.coins) || 0) + q.r; setU(a); applyUser(user); openQuests(tab); };
+      b.onclick = () => { const a = getU(), p = a[user]; p.claimed = p.claimed || new Array(); p.claimed.push(cid); p.coins = (Number(p.coins) || 0) + q.r; setU(a); applyUser(user); if (typeof saveToCloud === 'function') saveToCloud(true); openQuests(tab); };
     } else el('span', 'color:#fbbf24;font-size:12px;font-weight:700', '+' + q.r + ' 🪙', row);
   });
 }
@@ -263,19 +319,19 @@ function openShop() {
   const hb = el('button', 'background:' + (coins >= 50 ? '#10b981' : '#1e293b'), '🪙 50', hr); hb.className = 'btn-main';
   hb.onclick = () => {
     if (coins < 50) return;
-    if (u) { const a = getU(); a[user].coins -= 50; a[user].hints = (Number(a[user].hints) || 0) + 1; localStorage.setItem('gc_hints', String(a[user].hints)); setU(a); applyUser(user); }
+    if (u) { const a = getU(); a[user].coins -= 50; a[user].hints = (Number(a[user].hints) || 0) + 1; localStorage.setItem('gc_hints', String(a[user].hints)); setU(a); applyUser(user); if (typeof saveToCloud === 'function') saveToCloud(true); }
     else { localStorage.setItem('gc_coins', String(coins - 50)); localStorage.setItem('gc_hints', String(hints + 1)); applyUser(null); }
     openShop();
   };
-  const owned = (u && u.owned) || ['default'], eq = (u && u.eq) || 'default';
+  const owned = (u && u.owned) || new Array('default'), eq = (u && u.eq) || 'default';
   SKINS.forEach(s => {
     const row = el('div', null, null, list); row.className = 'row';
     const l = el('div', 'display:flex;align-items:center;gap:10px', null, row);
     el('div', 'width:24px;height:24px;border-radius:6px;background:' + s.c, null, l); el('div', 'font-weight:700', s.n, l);
     if (!u) return;
     if (eq === s.id) el('span', 'color:#34d399;font-size:12px;font-weight:700', '✓ Выбрано', row);
-    else if (owned.includes(s.id)) { const b = el('button', null, 'Надеть', row); b.className = 'btn'; b.onclick = () => { const a = getU(); a[user].eq = s.id; setU(a); applyUser(user); openShop(); }; }
-    else { const b = el('button', 'background:' + (coins >= s.p ? '#6366f1' : '#1e293b'), '🪙 ' + s.p, row); b.className = 'btn-main'; b.onclick = () => { const a = getU(), p = a[user]; if ((Number(p.coins) || 0) < s.p) return; p.coins -= s.p; p.owned = p.owned || ['default']; p.owned.push(s.id); p.eq = s.id; setU(a); applyUser(user); openShop(); }; }
+    else if (owned.includes(s.id)) { const b = el('button', null, 'Надеть', row); b.className = 'btn'; b.onclick = () => { const a = getU(); a[user].eq = s.id; setU(a); applyUser(user); if (typeof saveToCloud === 'function') saveToCloud(true); openShop(); }; }
+    else { const b = el('button', 'background:' + (coins >= s.p ? '#6366f1' : '#1e293b'), '🪙 ' + s.p, row); b.className = 'btn-main'; b.onclick = () => { const a = getU(), p = a[user]; if ((Number(p.coins) || 0) < s.p) return; p.coins -= s.p; p.owned = p.owned || new Array('default'); p.owned.push(s.id); p.eq = s.id; setU(a); applyUser(user); if (typeof saveToCloud === 'function') saveToCloud(true); openShop(); }; }
   });
 }
 
