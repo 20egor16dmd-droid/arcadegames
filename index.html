@@ -264,7 +264,6 @@
       </div>
       <div class="rec">🏆 <span id="r-osu">0</span></div>
     </div>
-
     <div class="card" style="--accent:#facc15;--glow:rgba(250,204,21,0.25)" onclick="goGame('mario.html')">
       <span class="badge">2D ONLINE</span>
       <div>
@@ -369,29 +368,94 @@
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 
-async function saveToCloud() {
-  const me = getActNick();
-  if (!me || !getU()[me]) { alert('Сначала войдите в аккаунт!'); return; }
+async function saveToCloud(silent) {
+  const me = (typeof getActNick === 'function') ? getActNick() : localStorage.getItem('gc_active_user_v1');
+  const all = (typeof getU === 'function') ? getU() : {};
+  if (!me || me === 'Гость' || !all[me]) {
+    if (!silent) alert('Сначала войдите в аккаунт!');
+    return;
+  }
   try {
-    const dataStr = JSON.stringify(getU()[me]);
-    await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(me), { method: 'DELETE', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
-    await fetch(SB_URL, { method: 'POST', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ player_id: 'ACC_' + me, save_data: dataStr }) });
-    alert('☁️ Прогресс сохранён в облако!');
-  } catch (e) { alert('❌ Ошибка сети'); }
+    const userPayload = Object.assign({}, all[me], {
+      coins: Number(localStorage.getItem('gc_coins') || all[me].coins || 0),
+      records: JSON.parse(localStorage.getItem('gc_records') || JSON.stringify(all[me].records || {})),
+      brawlSave: localStorage.getItem('gc_brawl_save_v7') || null
+    });
+    const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
+    await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(me), { method: 'DELETE', headers });
+    const res = await fetch(SB_URL, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ player_id: 'ACC_' + me, save_data: JSON.stringify(userPayload) })
+    });
+    if (!silent) {
+      if (res.ok) alert('☁️ Аккаунт "' + me + '" и все игры сохранены в облако!');
+      else alert('❌ Ошибка сохранения в базу');
+    }
+  } catch (e) {
+    if (!silent) alert('❌ Ошибка сети');
+  }
 }
 
 async function loadFromCloud() {
-  const me = getActNick();
-  if (!me) { alert('Сначала войдите в аккаунт!'); return; }
+  let targetNick = (typeof getActNick === 'function') ? getActNick() : localStorage.getItem('gc_active_user_v1');
+  const needLogin = !targetNick || targetNick === 'Гость';
+
+  if (needLogin) {
+    targetNick = (prompt('Введи свой ник для загрузки аккаунта из облака:') || '').trim();
+    if (!targetNick || targetNick === 'Гость') return;
+  }
+
   try {
-    const res = await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(me) + '&select=save_data', { headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY } });
-    const rows = await res.json();
-    const first = Array.isArray(rows) ? rows.at(0) : null;
-    if (first && first.save_data) {
-      const all = getU(); all[me] = JSON.parse(first.save_data); setU(all); applyUser(me);
-      alert('⬇️ Прогресс загружен из облака!');
-    } else alert('Сохранение не найдено');
-  } catch (e) { alert('❌ Ошибка сети'); }
+    const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+    const [resAcc, resBrawl] = await Promise.all([
+      fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(targetNick) + '&select=save_data', { headers }),
+      fetch(SB_URL + '?player_id=eq.BRAWL_' + encodeURIComponent(targetNick) + '&select=save_data', { headers })
+    ]);
+
+    const rowsAcc = resAcc.ok ? await resAcc.json() : new Array();
+    const rowsBrawl = resBrawl.ok ? await resBrawl.json() : new Array();
+
+    const accFirst = Array.isArray(rowsAcc) ? rowsAcc.at(0) : null;
+    const brawlFirst = Array.isArray(rowsBrawl) ? rowsBrawl.at(0) : null;
+
+    if ((!accFirst || !accFirst.save_data) && (!brawlFirst || !brawlFirst.save_data)) {
+      alert('⚠️ Аккаунт "' + targetNick + '" не найден в облаке! Сначала нажми "⬆️ В облако" на том устройстве, где ты играл.');
+      return;
+    }
+
+    const userData = (accFirst && accFirst.save_data) ? JSON.parse(accFirst.save_data) : { pass: '', coins: 0, records: {} };
+
+    if (needLogin && userData.pass) {
+      const passIn = prompt('Введи пароль от аккаунта "' + targetNick + '":');
+      if (passIn !== userData.pass) {
+        alert('❌ Неверный пароль!');
+        return;
+      }
+    }
+
+    if (brawlFirst && brawlFirst.save_data) {
+      localStorage.setItem('gc_brawl_save_v7', brawlFirst.save_data);
+    } else if (userData.brawlSave) {
+      localStorage.setItem('gc_brawl_save_v7', userData.brawlSave);
+    }
+
+    if (typeof userData.coins === 'number') localStorage.setItem('gc_coins', String(userData.coins));
+    if (userData.records) localStorage.setItem('gc_records', JSON.stringify(userData.records));
+
+    if (typeof getU === 'function' && typeof setU === 'function') {
+      const all = getU();
+      all[targetNick] = userData;
+      setU(all);
+    }
+    localStorage.setItem('gc_active_user_v1', targetNick);
+    if (typeof applyUser === 'function') applyUser(targetNick);
+
+    alert('✅ Аккаунт "' + targetNick + '" успешно загружен из облака!');
+    location.reload();
+  } catch (e) {
+    alert('❌ Ошибка сети при загрузке из облака');
+  }
 }
 
 async function updatePortalBadges() {
@@ -404,7 +468,7 @@ async function updatePortalBadges() {
     const now = Date.now();
     const onlineSet = new Set();
     const me = (typeof getActNick === 'function') ? getActNick() : null;
-    if (me) onlineSet.add(me);
+    if (me && me !== 'Гость') onlineSet.add(me);
 
     nicks.forEach(n => {
       if (all[n].online && all[n].lastSeen && (now - all[n].lastSeen) < 15000) {
@@ -444,6 +508,11 @@ window.addEventListener('DOMContentLoaded', () => {
   } catch (e) {}
   updatePortalBadges();
   setInterval(updatePortalBadges, 4000);
+
+  setTimeout(() => {
+    const me = (typeof getActNick === 'function') ? getActNick() : localStorage.getItem('gc_active_user_v1');
+    if (me && me !== 'Гость') saveToCloud(true);
+  }, 1500);
 });
 </script>
 <script src="menu.js"></script>
@@ -455,3 +524,4 @@ window.addEventListener('DOMContentLoaded', () => {
 <script src="dev.js"></script>
 </body>
 </html>
+
