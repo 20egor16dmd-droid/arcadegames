@@ -45,7 +45,7 @@
       <button class="btn" onclick="location.href='index.html'">← В меню</button>
     </div>
     <p style="font-size:12px;color:#94a3b8;margin:6px 0 14px">Карта 140×140 • Все постройки сохраняются в реальном времени и видны другим игрокам на сервере.</p>
-    <div style="display:flex;flex-direction:column;gap:10px" id="server-list">
+    <div style="display:flex;flex-direction:column;gap:10px">
       <div class="srv-card" onclick="joinServer(1)">
         <div><b style="font-size:16px;color:#fde047">🏭 Сервер 1 — Альфа</b><div style="font-size:11px;color:#94a3b8;margin-top:2px">Основной промышленный мир</div></div>
         <div class="pill" style="color:#34d399" id="srv-cnt-1">👥 0</div>
@@ -85,7 +85,7 @@
       <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь и Ручной Крафтер</h2>
       <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
     </div>
-    <div style="font-size:12px;color:#fbbf24;margin-top:6px">💡 Слитки выплавляются в 🔥 Печи (нужна руда + ⚫ уголь). Добыча 1 руды занимает 2 сек.</div>
+    <div style="font-size:12px;color:#fbbf24;margin-top:6px">💡 Слитки плавятся в 🔥 Печи или 💠 Бесконечной Печи (нужна руда + ⚫ уголь).</div>
     <div class="inv-grid" id="inv-grid"></div>
     <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-bottom:8px">🔨 Ручной крафт:</div>
     <div class="craft-list" id="craft-list"></div>
@@ -95,7 +95,7 @@
 <div class="modal" id="furnace-modal" onclick="if(event.target===this){this.style.display='none';openedFurnace=null;}">
   <div class="box" style="max-width:440px;border-color:#ea580c">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fb923c;font-size:18px">🔥 Плавильная Печь</h2>
+      <h2 style="color:#fb923c;font-size:18px" id="furnace-title">🔥 Плавильная Печь</h2>
       <button class="btn" onclick="document.getElementById('furnace-modal').style.display='none';openedFurnace=null;">✕</button>
     </div>
     <div id="furnace-body" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
@@ -121,14 +121,15 @@ const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 
 const TILE = 48, COLS = 140, ROWS = 140;
-const DIRS = [
+const DIRS = new Array(
   { dx: 1, dy: 0, arrow: '→' },
   { dx: 0, dy: 1, arrow: '↓' },
   { dx: -1, dy: 0, arrow: '←' },
   { dx: 0, dy: -1, arrow: '↑' }
-];
+);
 
 const RES_INFO = {
+  infFurnace:{ name: 'Бесконечная печь',ico: '💠' },
   ironOre:   { name: 'Железная руда',  ico: '🪨' },
   copperOre: { name: 'Медная руда',    ico: '🟠' },
   coal:      { name: 'Уголь (топливо)',ico: '⚫' },
@@ -138,29 +139,31 @@ const RES_INFO = {
   ammo:      { name: 'Патроны',        ico: '🔸' }
 };
 
-const TOOLS = [
+const TOOLS = new Array(
   { id: 'pickaxe',   name: 'Кирка',     ico: '⛏️', cost: {},                   col: '#38bdf8' },
   { id: 'pistol',    name: 'Пистолет',  ico: '🔫', cost: {},                   col: '#ef4444' },
   { id: 'belt',      name: 'Конвейер',  ico: '➡️', cost: { iron: 1 },          col: '#475569' },
   { id: 'drill',     name: 'Бур',       ico: '🏗️', cost: { iron: 4 },          col: '#f59e0b' },
   { id: 'furnace',   name: 'Печь',      ico: '🔥', cost: { iron: 5 },          col: '#ea580c' },
+  { id: 'infFurnace',name: 'Беск. Печь',ico: '💠', cost: { infFurnace: 1 },    col: '#0284c7' },
   { id: 'assembler', name: 'Сборщик',   ico: '⚙️', cost: { iron: 6, copper: 4 }, col: '#2563eb' },
   { id: 'lab',       name: 'Лаборатор.',ico: '🧪', cost: { gear: 4, copper: 5 }, col: '#9333ea' },
   { id: 'turret',    name: 'Турель',    ico: '🗼', cost: { iron: 8, gear: 3 },   col: '#dc2626' },
   { id: 'wall',      name: 'Стена',     ico: '🧱', cost: { iron: 2 },          col: '#64748b' },
   { id: 'erase',     name: 'Снести',    ico: '🗑️', cost: {},                   col: '#64748b' }
-];
+);
 
-const RECIPES = [
-  { out: 'gear',    cnt: 1,  name: 'Шестерня',                  ico: '⚙️', need: { iron: 2 } },
-  { out: 'ammo',    cnt: 10, name: 'Патроны (10 шт)',          ico: '🔸', need: { iron: 1, copper: 1 } },
+const RECIPES = new Array(
+  { out: 'gear',    cnt: 1,  name: 'Шестерня',                       ico: '⚙️', need: { iron: 2 } },
+  { out: 'ammo',    cnt: 10, name: 'Патроны (10 шт)',               ico: '🔸', need: { iron: 1, copper: 1 } },
   { out: 'pickUpg', cnt: 1,  name: 'Улучшить кирку (быстрее копать)',ico: '⛏️', need: { iron: 5, gear: 2 } }
-];
+);
 
+const SESSION_ID = Math.random().toString(36).slice(2, 7);
 let serverId = 0, selTool = 'pickaxe', buildDir = 0, science = 0, shootCd = 0, swingT = 0, pickLevel = 1, openedFurnace = null;
-let miningTask = null; // { c, r, progress, duration }
+let miningTask = null;
 
-const inv = { ironOre: 8, copperOre: 6, coal: 6, iron: 10, copper: 4, gear: 2, ammo: 35 };
+const inv = { infFurnace: 1, ironOre: 8, copperOre: 6, coal: 6, iron: 10, copper: 4, gear: 2, ammo: 35 };
 const ground = new Array(ROWS).fill(0).map(() => new Array(COLS).fill(null));
 const buildings = {};
 const items = new Array();
@@ -171,21 +174,19 @@ const particles = new Array();
 const floatTexts = new Array();
 const remoteEngineers = {};
 
-// Генерация огромной карты 140x140 (единая для всех игроков)
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
     const v = Math.sin(c * 0.16 + r * 0.12) + Math.cos(c * 0.09 - r * 0.19);
-    if (v > 1.52) ground[r][c] = 'ironOre';
-    else if (v < -1.52) ground[r][c] = 'copperOre';
-    else if (Math.abs(Math.sin(c * 0.21) * Math.cos(r * 0.21)) > 0.91) ground[r][c] = 'coal';
+    if (v > 1.52) ground.at(r)[c] = 'ironOre';
+    else if (v < -1.52) ground.at(r)[c] = 'copperOre';
+    else if (Math.abs(Math.sin(c * 0.21) * Math.cos(r * 0.21)) > 0.91) ground.at(r)[c] = 'coal';
   }
 }
-// Богатые стартовые месторождения вокруг центра (70, 70)
 for (let dy = -3; dy <= 3; dy++) {
   for (let dx = -3; dx <= 3; dx++) {
-    ground[66 + dy][64 + dx] = 'ironOre';
-    ground[66 + dy][76 + dx] = 'copperOre';
-    ground[75 + dy][70 + dx] = 'coal';
+    ground.at(66 + dy)[64 + dx] = 'ironOre';
+    ground.at(66 + dy)[76 + dx] = 'copperOre';
+    ground.at(75 + dy)[70 + dx] = 'coal';
   }
 }
 
@@ -245,8 +246,9 @@ function renderHotbar() {
     const d = document.createElement('div');
     d.className = 'slot' + (selTool === t.id ? ' active' : '');
     let costTxt = 'ПКМ / Тап';
-    if (t.id === 'pickaxe') costTxt = (2.0 / (1 + (pickLevel - 1) * 0.35)).toFixed(1) + 'с / руда';
+    if (t.id === 'pickaxe') costTxt = (1.0 / (1 + (pickLevel - 1) * 0.35)).toFixed(1) + 'с / руда';
     else if (t.id === 'pistol') costTxt = '🔸 ' + inv.ammo;
+    else if (t.id === 'infFurnace') costTxt = '💠 ' + (inv.infFurnace || 0);
     else if (Object.keys(t.cost).length) {
       costTxt = Object.entries(t.cost).map(([k, v]) => RES_INFO[k].ico + v).join(' ');
     }
@@ -263,7 +265,7 @@ function beginMineTile(c, r) {
     addFloat(c * TILE + 24, r * TILE, 'Встань или кликни на жилу (ЖЕЛ / МЕДЬ / УГЛ)!', '#94a3b8');
     return;
   }
-  const dur = Math.max(0.6, 2.0 / (1 + (pickLevel - 1) * 0.35));
+  const dur = Math.max(0.35, 1.0 / (1 + (pickLevel - 1) * 0.35));
   miningTask = { c, r, progress: 0, duration: dur };
   player.facing = Math.atan2((r * TILE + 24) - player.y, (c * TILE + 24) - player.x);
 }
@@ -273,10 +275,13 @@ function startMiningUnderPlayer() {
 }
 function openFurnaceModal(b) {
   openedFurnace = b;
+  const isInf = b.type === 'infFurnace';
+  document.getElementById('furnace-title').textContent = isInf ? '💠 Бесконечная Печь (на угле)' : '🔥 Плавильная Печь';
   const body = document.getElementById('furnace-body');
   const oreLabel = b.smeltType === 'copperOre' ? '🟠 Медная руда' : '🪨 Железная руда';
   body.innerHTML =
     '<div style="background:#060913;border:1px solid #334155;padding:10px;border-radius:12px;font-size:13px">' +
+      (b.owner ? '<div style="color:#fde047;margin-bottom:4px">👤 Владелец: <b>' + b.owner + '</b></div>' : '') +
       '<div>🔥 Топливо (Уголь): <b style="color:#fbbf24">' + (b.fuel || 0) + ' ед.</b> (в рюкзаке: ⚫ ' + inv.coal + ')</div>' +
       '<div style="margin-top:4px">📦 Руда в печи: <b style="color:#38bdf8">' + (b.bufIn || 0) + ' шт.</b> (' + oreLabel + ')</div>' +
       '<div style="margin-top:4px">✅ Готово слитков: <b style="color:#4ade80">🔩 ' + (b.outIron || 0) + ' • 🥉 ' + (b.outCopper || 0) + '</b></div>' +
@@ -326,7 +331,7 @@ function openInventoryModal() {
   const pickCard = document.createElement('div');
   pickCard.className = 'inv-item';
   pickCard.style.borderColor = '#38bdf8';
-  const curTime = (2.0 / (1 + (pickLevel - 1) * 0.35)).toFixed(1);
+  const curTime = (1.0 / (1 + (pickLevel - 1) * 0.35)).toFixed(1);
   pickCard.innerHTML = '<div style="font-size:22px">⛏️</div><div>Кирка Ур.' + pickLevel + '</div><div style="color:#38bdf8;font-size:13px;margin-top:2px">' + curTime + ' сек / руда</div>';
   grid.appendChild(pickCard);
 
@@ -406,15 +411,25 @@ function placeOrRemoveAt(c, r, forceErase) {
   if (serverId === 0) return;
   if (c < 1 || c >= COLS - 1 || r < 1 || r >= ROWS - 1) return;
   const key = c + '_' + r;
+  const myBaseNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+
   if (forceErase || selTool === 'erase') {
-    if (buildings[key]) {
+    const existing = buildings[key];
+    if (existing) {
+      if (existing.type === 'infFurnace' && (!existing.ownerSid || existing.ownerSid === SESSION_ID || existing.owner === myBaseNick)) {
+        inv.infFurnace = (inv.infFurnace || 0) + 1;
+        addFloat(c * TILE + 24, r * TILE, '+1 💠 Бесконечная печь вернулась в рюкзак!', '#38bdf8');
+      }
       delete buildings[key];
+      updHUD();
       syncFactoryCloud(true);
     }
     return;
   }
   if (buildings[key]) {
-    if (buildings[key].type === 'furnace') openFurnaceModal(buildings[key]);
+    if (buildings[key].type === 'furnace' || buildings[key].type === 'infFurnace') {
+      openFurnaceModal(buildings[key]);
+    }
     return;
   }
   if (selTool === 'pickaxe') {
@@ -431,7 +446,13 @@ function placeOrRemoveAt(c, r, forceErase) {
     return;
   }
   payCost(tool.cost);
-  buildings[key] = { type: tool.id, c, r, dir: buildDir, timer: 0, bufIn: 0, bufIn2: 0, fuel: 0, outIron: 0, outCopper: 0, hp: tool.id === 'wall' ? 260 : 110 };
+  buildings[key] = {
+    type: tool.id, c, r, dir: buildDir, timer: 0, bufIn: 0, bufIn2: 0, fuel: 0,
+    outIron: 0, outCopper: 0,
+    owner: myBaseNick,
+    ownerSid: SESSION_ID,
+    hp: tool.id === 'wall' ? 260 : (tool.id === 'infFurnace' ? 150 : 110)
+  };
   updHUD();
   syncFactoryCloud(true);
 }
@@ -482,7 +503,8 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 async function syncFactoryCloud(pushMap) {
   if (serverId === 0) return;
-  const myNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  const baseNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  const myNick = baseNick + '#' + SESSION_ID;
   const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
   const liveKey = 'FACT_S' + serverId + '_LIVE_' + myNick;
   const worldKey = 'FACT_S' + serverId + '_WORLD';
@@ -490,12 +512,12 @@ async function syncFactoryCloud(pushMap) {
     await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(liveKey), { method: 'DELETE', headers });
     await fetch(SB_URL, {
       method: 'POST', headers,
-      body: JSON.stringify({ player_id: liveKey, save_data: JSON.stringify({ srv: serverId, nick: myNick, x: Math.round(player.x), y: Math.round(player.y), t: Date.now() }) })
+      body: JSON.stringify({ player_id: liveKey, save_data: JSON.stringify({ srv: serverId, nick: baseNick, sid: SESSION_ID, x: Math.round(player.x), y: Math.round(player.y), t: Date.now() }) })
     });
     if (pushMap) {
       const compact = {};
       Object.entries(buildings).forEach(([k, b]) => {
-        compact[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, fuel: b.fuel || 0, bufIn: b.bufIn || 0, smeltType: b.smeltType || 'ironOre' };
+        compact[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, fuel: b.fuel || 0, bufIn: b.bufIn || 0, smeltType: b.smeltType || 'ironOre', owner: b.owner || '', ownerSid: b.ownerSid || '' };
       });
       await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(worldKey), { method: 'DELETE', headers });
       await fetch(SB_URL, {
@@ -503,14 +525,14 @@ async function syncFactoryCloud(pushMap) {
         body: JSON.stringify({ player_id: worldKey, save_data: JSON.stringify({ map: compact, sci: science }) })
       });
     }
-    const resLive = await fetch(SB_URL + '?player_id=like.' + encodeURIComponent('FACT_S' + serverId + '_LIVE_*') + '&select=save_data', { headers });
+    const resLive = await fetch(SB_URL + '?player_id=like.FACT_S' + serverId + '_LIVE_*&select=save_data', { headers });
     if (resLive.ok) {
-      const rows = await resLive.json(), now = Date.now(), seen = new Set(new Array(myNick));
+      const rows = await resLive.json(), now = Date.now(), seen = new Set(new Array(SESSION_ID));
       rows.forEach(r => {
         try {
           const p = JSON.parse(r.save_data);
-          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
-          seen.add(p.nick); remoteEngineers[p.nick] = p;
+          if (!p || !p.sid || p.sid === SESSION_ID || (now - p.t) > 20000) return;
+          seen.add(p.sid); remoteEngineers[p.sid] = p;
         } catch (e) {}
       });
       Object.keys(remoteEngineers).forEach(k => { if (!seen.has(k)) delete remoteEngineers[k]; });
@@ -523,10 +545,20 @@ async function syncFactoryCloud(pushMap) {
         if (first && first.save_data) {
           const wd = JSON.parse(first.save_data);
           if (wd && wd.map) {
-            Object.keys(buildings).forEach(k => { if (!wd.map[k]) delete buildings[k]; });
+            Object.keys(buildings).forEach(k => {
+              if (!wd.map[k]) {
+                const oldB = buildings[k];
+                if (oldB && oldB.type === 'infFurnace' && (oldB.ownerSid === SESSION_ID || oldB.owner === baseNick)) {
+                  inv.infFurnace = (inv.infFurnace || 0) + 1;
+                  addFloat(player.x, player.y - 26, '💠 Бесконечная печь вернулась в инвентарь!', '#38bdf8');
+                  updHUD();
+                }
+                delete buildings[k];
+              }
+            });
             Object.entries(wd.map).forEach(([k, b]) => {
               if (!buildings[k]) {
-                buildings[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: b.bufIn || 0, bufIn2: 0, fuel: b.fuel || 0, smeltType: b.smeltType || 'ironOre', outIron: 0, outCopper: 0, hp: b.type === 'wall' ? 260 : 110 };
+                buildings[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: b.bufIn || 0, bufIn2: 0, fuel: b.fuel || 0, smeltType: b.smeltType || 'ironOre', owner: b.owner || '', ownerSid: b.ownerSid || '', outIron: 0, outCopper: 0, hp: b.type === 'wall' ? 260 : 110 };
               }
             });
           }
@@ -544,7 +576,7 @@ function spawnItem(c, r, kind) {
 }
 
 function tryAcceptItem(b, kind) {
-  if (b.type === 'furnace') {
+  if (b.type === 'furnace' || b.type === 'infFurnace') {
     if (kind === 'coal' && (b.fuel || 0) < 20) {
       b.fuel = (b.fuel || 0) + 4;
       return true;
@@ -567,7 +599,6 @@ function tryAcceptItem(b, kind) {
   return false;
 }
 
-// Общий цикл День (5 мин = 300с) / Ночь (2 мин = 120с)
 const DAY_SEC = 300, NIGHT_SEC = 120, FULL_CYCLE = DAY_SEC + NIGHT_SEC;
 function getCycleInfo() {
   const secInCycle = Math.floor(Date.now() / 1000) % FULL_CYCLE;
@@ -578,7 +609,7 @@ function getCycleInfo() {
   return { isNight, label: (isNight ? '🌙 Ночь ' : '☀️ День ') + mm + ':' + ss };
 }
 
-let nightSpawnTimer = 8;
+let nightSpawnTimer = 10;
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -589,7 +620,6 @@ function loop(now) {
   document.getElementById('ui-time').textContent = cycle.label;
   document.getElementById('ui-time').style.color = cycle.isNight ? '#f87171' : '#fde047';
 
-  // Движение инженера (прерывает ручную добычу, если отошёл от жилы)
   let mx = 0, my = 0;
   if (keys['KeyA'] || keys['ArrowLeft'] || mKeys.left) mx -= 1;
   if (keys['KeyD'] || keys['ArrowRight'] || mKeys.right) mx += 1;
@@ -601,7 +631,6 @@ function loop(now) {
     player.y = Math.max(TILE, Math.min((ROWS - 1) * TILE, player.y + (my / len) * player.speed * dt));
   }
 
-  // Прогресс ручной добычи (2 секунды)
   if (miningTask) {
     const tx = miningTask.c * TILE + 24, ty = miningTask.r * TILE + 24;
     if (Math.hypot(tx - player.x, ty - player.y) > TILE * 2.9) {
@@ -633,7 +662,7 @@ function loop(now) {
         if (targetB && tryAcceptItem(targetB, res)) {}
         else spawnItem(tc, tr, res);
       }
-    } else if (b.type === 'furnace') {
+    } else if (b.type === 'furnace' || b.type === 'infFurnace') {
       if ((b.bufIn || 0) > 0 && (b.fuel || 0) > 0) {
         b.timer += dt;
         if (b.timer >= 1.8) {
@@ -712,18 +741,19 @@ function loop(now) {
     if (hit || bl.life <= 0) bullets.splice(i, 1);
   }
 
-  // Монстры появляются ТОЛЬКО ночью (ночь 2 минуты, день 5 минут)
+  // Монстры появляются ТОЛЬКО ночью (немного: по 1-2 жука раз в 22с)
   if (cycle.isNight && serverId !== 0) {
     nightSpawnTimer -= dt;
-    if (nightSpawnTimer <= 0) {
-      nightSpawnTimer = 14;
-      for (let i = 0; i < 4; i++) {
-        const ang = (Math.PI * 2 * i) / 4 + Math.random() * 0.6;
-        bugs.push({ x: player.x + Math.cos(ang) * 760, y: player.y + Math.sin(ang) * 760, hp: 65, speed: 82 });
+    if (nightSpawnTimer <= 0 && bugs.length < 4) {
+      nightSpawnTimer = 22;
+      const cnt = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < cnt; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        bugs.push({ x: player.x + Math.cos(ang) * 780, y: player.y + Math.sin(ang) * 780, hp: 50, speed: 70 });
       }
     }
   } else if (!cycle.isNight && bugs.length > 0) {
-    bugs.length = 0; // С рассветом ночные монстры исчезают
+    bugs.length = 0;
   }
 
   for (let i = bugs.length - 1; i >= 0; i--) {
@@ -745,6 +775,12 @@ function loop(now) {
     if (tb && Math.hypot(tx - bg.x, ty - bg.y) < 26) {
       tb.hp -= 16 * dt;
       if (tb.hp <= 0) {
+        const myBaseNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+        if (tb.type === 'infFurnace' && (tb.ownerSid === SESSION_ID || tb.owner === myBaseNick)) {
+          inv.infFurnace = (inv.infFurnace || 0) + 1;
+          addFloat(player.x, player.y - 26, '💠 Монстр сломал печь — она вернулась в инвентарь!', '#38bdf8');
+          updHUD();
+        }
         delete buildings[tb.c + '_' + tb.r];
         syncFactoryCloud(true);
       }
@@ -797,17 +833,23 @@ function loop(now) {
       const d = DIRS.at(b.dir);
       ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 16px Segoe UI, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(d.arrow, cx + d.dx * shift, cy + 6 + d.dy * shift);
-    } else if (b.type === 'furnace') {
-      ctx.fillStyle = '#431407'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
-      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.5; ctx.stroke();
+    } else if (b.type === 'furnace' || b.type === 'infFurnace') {
+      const isInf = b.type === 'infFurnace';
+      ctx.fillStyle = isInf ? '#0c4a6e' : '#431407';
+      ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
+      ctx.strokeStyle = isInf ? '#38bdf8' : '#ea580c'; ctx.lineWidth = 2.5; ctx.stroke();
       const burning = (b.bufIn || 0) > 0 && (b.fuel || 0) > 0;
-      ctx.fillStyle = burning ? '#f97316' : '#1c1917';
+      ctx.fillStyle = burning ? (isInf ? '#38bdf8' : '#f97316') : '#1c1917';
       ctx.beginPath(); ctx.arc(cx, cy + 4, 11, Math.PI, 0); ctx.fill();
       if (burning) {
         ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(cx, cy + 4, 6 + Math.sin(now * 0.02) * 2, Math.PI, 0); ctx.fill();
       }
       ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Segoe UI, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('⚫' + (b.fuel || 0) + ' 🪨' + (b.bufIn || 0), cx, y + 13);
+      if (isInf && b.owner) {
+        ctx.fillStyle = '#38bdf8'; ctx.font = '900 11px Segoe UI, sans-serif';
+        ctx.fillText('💠 ' + b.owner, cx, y - 6);
+      }
     } else if (b.type === 'drill') {
       ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
       ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.stroke();
@@ -830,7 +872,6 @@ function loop(now) {
     }
   });
 
-  // Прогресс-бар ручной добычи (2 секунды)
   if (miningTask) {
     const mx = miningTask.c * TILE, my = miningTask.r * TILE - 10;
     const pct = Math.min(1, miningTask.progress / miningTask.duration);
@@ -886,14 +927,14 @@ function loop(now) {
   ctx.fillStyle = 'rgba(6, 9, 19, 0.88)'; ctx.fillRect(mmX, mmY, mmSize, mmSize);
   ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
   Object.values(buildings).forEach(b => {
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = b.type === 'infFurnace' ? '#38bdf8' : '#f59e0b';
     ctx.fillRect(mmX + (b.c / COLS) * mmSize, mmY + (b.r / ROWS) * mmSize, 2, 2);
   });
   Object.values(remoteEngineers).forEach(re => {
     ctx.fillStyle = '#34d399';
     ctx.fillRect(mmX + (re.x / (COLS * TILE)) * mmSize - 1, mmY + (re.y / (ROWS * TILE)) * mmSize - 1, 3, 3);
   });
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = '#fde047';
   ctx.fillRect(mmX + (player.x / (COLS * TILE)) * mmSize - 2, mmY + (player.y / (ROWS * TILE)) * mmSize - 2, 4, 4);
 
   requestAnimationFrame(loop);
