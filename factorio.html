@@ -49,7 +49,7 @@
       <h2 style="color:#38bdf8;font-size:20px">🌐 Выбери общий сервер</h2>
       <button class="btn" onclick="location.href='index.html'">← В меню</button>
     </div>
-    <p style="font-size:12px;color:#94a3b8;margin:6px 0 14px">Мир 10080×10080 • Биомы, энергосеть, фермы, роботы, нефть, машины, умения и автосохранение.</p>
+    <p style="font-size:12px;color:#94a3b8;margin:6px 0 14px">Мир 10080×10080 • Биомы, энергосети, фермы, роботы, нефть, машины, уровни и умения.</p>
     <div style="display:flex;flex-direction:column;gap:10px">
       <div class="srv-card" onclick="joinServer(1)">
         <div><b style="font-size:16px;color:#fde047">🏭 Сервер 1 — Альфа</b><div style="font-size:11px;color:#94a3b8;margin-top:2px">Основной промышленный мир</div></div>
@@ -83,7 +83,7 @@
     <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openInventoryModal()">🎒 Инвентарь (E)</button>
     <button class="btn" style="border-color:#c084fc;color:#e9d5ff" id="ui-skills-btn" onclick="openSkillsModal()">🌟 Умения (0)</button>
     <button class="btn" style="border-color:#fde047;color:#fef08a" onclick="pickupNearbyDrops(true)">🧲 (G)</button>
-    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="startMiningUnderPlayer()">⛏️ Копать</button>
+    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="startMiningUnderPlayer()">⛏️ Копать (Пробел)</button>
     <button class="btn" style="border-color:#ef4444;color:#fca5a5" onclick="shootPistol()">🔫 (F)</button>
     <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="rotateDir()">🔄 (<span id="ui-dir">→</span>)</button>
   </div>
@@ -103,6 +103,7 @@
       <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь и Крафтер</h2>
       <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
     </div>
+    <div style="font-size:12px;color:#fbbf24;margin-top:4px">💡 Нажми «📌 На панель», чтобы положить предмет в один из 9 слотов внизу.</div>
     <div class="inv-grid" id="inv-grid"></div>
     <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-bottom:8px">🔨 Крафт предметов и механизмов:</div>
     <div class="craft-list" id="craft-list"></div>
@@ -130,1148 +131,1611 @@
   </div>
 </div>
 
-<div class="modal" id="furnace-modal" onclick="if(event.target===this){this.style.display='none';openedFurnace=null;}">
-  <div class="box" style="max-width:440px;border-color:#ea580c">
-    <div id="furnace-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="chest-modal" onclick="if(event.target===this){this.style.display='none';openedChest=null;}">
-  <div class="box" style="max-width:440px;border-color:#d97706">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fbbf24;font-size:18px">📦 Ящик хранения (до 500)</h2>
-      <button class="btn" onclick="document.getElementById('chest-modal').style.display='none';openedChest=null;">✕</button>
-    </div>
-    <div id="chest-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="power-modal" onclick="if(event.target===this){this.style.display='none';openedPower=null;}">
-  <div class="box" style="max-width:460px;border-color:#38bdf8">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#38bdf8;font-size:18px">🔌 Электросеть</h2>
-      <button class="btn" onclick="document.getElementById('power-modal').style.display='none';openedPower=null;">✕</button>
-    </div>
-    <div id="power-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="purifier-modal" onclick="if(event.target===this){this.style.display='none';openedPurifier=null;}">
-  <div class="box" style="max-width:440px;border-color:#06b6d4">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#22d3ee;font-size:18px">🚰 Очиститель воды</h2>
-      <button class="btn" onclick="document.getElementById('purifier-modal').style.display='none';openedPurifier=null;">✕</button>
-    </div>
-    <div id="purifier-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="refinery-modal" onclick="if(event.target===this){this.style.display='none';openedRefinery=null;}">
-  <div class="box" style="max-width:460px;border-color:#a855f7">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#c084fc;font-size:18px">🏭 Нефтепреобразователь (НПЗ)</h2>
-      <button class="btn" onclick="document.getElementById('refinery-modal').style.display='none';openedRefinery=null;">✕</button>
-    </div>
-    <div id="refinery-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="charger-modal" onclick="if(event.target===this){this.style.display='none';openedCharger=null;}">
-  <div class="box" style="max-width:480px;border-color:#22c55e">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#4ade80;font-size:18px">⚡ Зарядная станция и Склад</h2>
-      <button class="btn" onclick="document.getElementById('charger-modal').style.display='none';openedCharger=null;">✕</button>
-    </div>
-    <div id="charger-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="grinder-modal" onclick="if(event.target===this){this.style.display='none';openedGrinder=null;}">
-  <div class="box" style="max-width:450px;border-color:#eab308">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fde047;font-size:18px">⚙️ Электрический Измельчитель</h2>
-      <button class="btn" onclick="document.getElementById('grinder-modal').style.display='none';openedGrinder=null;">✕</button>
-    </div>
-    <div id="grinder-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="kitchen-modal" onclick="if(event.target===this){this.style.display='none';openedKitchen=null;}">
-  <div class="box" style="max-width:480px;border-color:#f97316">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fb923c;font-size:18px">🍳 Кухня — Приготовление еды</h2>
-      <button class="btn" onclick="document.getElementById('kitchen-modal').style.display='none';openedKitchen=null;">✕</button>
-    </div>
-    <p style="font-size:12px;color:#94a3b8;margin-top:4px">Смешай муку и воду в тесто, слепи сырой хлеб и запеки его в любой печи!</p>
-    <div id="kitchen-list" class="craft-list" style="margin-top:10px"></div>
-  </div>
-</div>
-
-<div class="modal" id="fridge-modal" onclick="if(event.target===this){this.style.display='none';openedFridge=null;}">
-  <div class="box" style="max-width:460px;border-color:#38bdf8">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#38bdf8;font-size:18px">🧊 Холодильник (хранение еды)</h2>
-      <button class="btn" onclick="document.getElementById('fridge-modal').style.display='none';openedFridge=null;">✕</button>
-    </div>
-    <div id="fridge-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
-  </div>
-</div>
-
-<div class="modal" id="trader-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box" style="max-width:480px;border-color:#eab308">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fde047;font-size:18px">🧙‍♂️ Бродячий Торговец</h2>
-      <button class="btn" onclick="document.getElementById('trader-modal').style.display='none'">✕</button>
-    </div>
-    <p style="font-size:12px;color:#94a3b8;margin:4px 0 10px">Уйдёт с наступлением ночи! У тебя: <b style="color:#4ade80" id="trader-em-cnt">💚 0</b></p>
-    <div class="craft-list" id="trader-list"></div>
-  </div>
-</div>
-
-<div class="hotbar" id="hotbar"></div>
-
-<div class="mob-pad">
-  <div></div><button class="m-btn" data-d="up">▲</button><div></div>
-  <button class="m-btn" data-d="left">◄</button><button class="m-btn" style="border-color:#4ade80" onclick="startMiningUnderPlayer()">⛏️</button><button class="m-btn" data-d="right">►</button>
-  <div></div><button class="m-btn" data-d="down">▼</button><div></div>
-</div>
-
-<canvas id="cv"></canvas>
-
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
 <script>
-const FB_CONFIG = {
-  apiKey: "AIzaSyA2u0x3x_example_public_demo_key_1234",
-  authDomain: "https://firebaseapp.com",
-  projectId: "factorio-online-demo",
-  storageBucket: "https://appspot.com",
-  messagingSenderId: "10482910482",
-  appId: "1:10482910482:web:9f8e7d6c5b4a3210"
-};
+const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co';
+const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
+const sbHeaders = { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Prefer': 'return=minimal' };
+const SESSION_ID = 'eng_' + Math.random().toString(36).slice(2, 9);
+let serverId = 0, lastChatId = 0, lastPlayerSave = 0;
 
-let db = null, cloudEnabled = false, serverId = 1;
-const playerId = localStorage.getItem('factorio_pid') || ('p_' + Math.random().toString(36).slice(2, 9));
-localStorage.setItem('factorio_pid', playerId);
-const playerName = localStorage.getItem('factorio_pname') || ('Инженер_' + playerId.slice(-3));
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+  document.getElementById('mob-pad').style.display = 'grid';
+}
 
-try {
-  if (typeof firebase !== 'undefined' && FB_CONFIG.projectId && !FB_CONFIG.projectId.includes('example')) {
-    firebase.initializeApp(FB_CONFIG);
-    db = firebase.firestore();
-    cloudEnabled = true;
-  }
-} catch (_) { cloudEnabled = false; }
-
-const TILE = 48, WORLD_TILES = 210, WORLD_PX = TILE * WORLD_TILES;
-const DIRS = [{dx:1,dy:0,sym:'→'}, {dx:0,dy:1,sym:'↓'}, {dx:-1,dy:0,sym:'←'}, {dx:0,dy:-1,sym:'↑'}];
-const PERISHABLE_IDS = new Set(['apple', 'ration', 'bread', 'stew', 'carrot', 'beet', 'melon', 'potato', 'carrotFert', 'beetFert', 'melonFert', 'potatoFert', 'breadFert', 'stewFert']);
+const TILE = 48, COLS = 210, ROWS = 210;
+const DIRS = [{ dx: 1, dy: 0, ico: '→' }, { dx: 0, dy: 1, ico: '↓' }, { dx: -1, dy: 0, ico: '←' }, { dx: 0, dy: -1, ico: '↑' }];
 
 const RES_INFO = {
-  wood: { name: 'Доски', ico: '🪵' }, iron: { name: 'Железо', ico: '🔩' }, copper: { name: 'Медь', ico: '🥉' },
-  coal: { name: 'Уголь', ico: '⚫' }, stone: { name: 'Камень', ico: '🪨' }, gear: { name: 'Шестерня', ico: '⚙️' },
-  belt: { name: 'Конвейер', ico: '➡️' }, inserter: { name: 'Манипулятор', ico: '🦾' }, drill: { name: 'Бур', ico: '⛏️' },
-  furnace: { name: 'Печь', ico: '🔥' }, chest: { name: 'Ящик', ico: '📦' }, panel: { name: 'Солн. панель', ico: '☀️' },
-  windmill: { name: 'Ветряк', ico: '💨' }, pole: { name: 'Электрощиток', ico: '🔌' }, efurnace: { name: 'Электропечь', ico: '⚡' },
-  lamp: { name: 'Фонарь', ico: '💡' }, autocrafter: { name: 'Автокрафтер', ico: '🏭' }, radar: { name: 'Радар', ico: '📡' },
-  pipe: { name: 'Труба', ico: '🚇' }, oilDrill: { name: 'Нефтяной бур', ico: '🛢️' }, refinery: { name: 'НПЗ', ico: '⚗️' },
-  oil: { name: 'Нефть', ico: '🖤' }, fuel: { name: 'Бензин', ico: '⛽' },
-  car: { name: 'Машина', ico: '🚗' }, magicBox: { name: 'Волш. коробка', ico: '🎁' },
-  charger: { name: 'Зарядная станция', ico: '🔋' }, battery: { name: 'Аккумулятор', ico: '🪫' },
-  lumberBot: { name: 'Робот-лесоруб', ico: '🤖' }, farmerBot: { name: 'Робот-фермер', ico: '🧑‍🌾' },
-  hoe: { name: 'Мотыга', ico: '🪴' }, wateringCan: { name: 'Лейка', ico: '🚿' },
-  grinder: { name: 'Измельчитель', ico: '⚙️' }, flour: { name: 'Мука', ico: '🥡' },
-  kitchen: { name: 'Кухня', ico: '🍳' }, dough: { name: 'Тесто', ico: '🥟' },
-  rawBread: { name: 'Сырой хлеб', ico: '🥖' }, bread: { name: 'Свежий хлеб (+45🍖)', ico: '🍞' },
-  stew: { name: 'Овощное рагу (+65🍖 +20💧)', ico: '🍲' },
-  fridge: { name: 'Холодильник', ico: '🧊' }, rottenFood: { name: 'Испорч. еда (удобр. ×1.5)', ico: '🤢' },
-  carrotFert: { name: '✨ Удобр. морковь (+38🍖)', ico: '🥕' }, beetFert: { name: '✨ Удобр. свёкла (+38🍖)', ico: '🫜' },
-  melonFert: { name: '✨ Удобр. арбуз (+23🍖 +30💧)', ico: '🍉' }, potatoFert: { name: '✨ Удобр. картофель (+45🍖)', ico: '🥔' },
-  breadFert: { name: '✨ Удобр. хлеб (+68🍖)', ico: '🍞' }, stewFert: { name: '✨ Удобр. рагу (+98🍖 +20💧)', ico: '🍲' },
-  seedWheat: { name: 'Семена пшеницы', ico: '🌾' }, wheat: { name: 'Пшеница', ico: '🌾' },
-  seedCarrot: { name: 'Семена моркови', ico: '🥕' }, carrot: { name: 'Морковь (+25🍖)', ico: '🥕' },
-  seedBeet: { name: 'Семена свёклы', ico: '🫜' }, beet: { name: 'Свёкла (+25🍖 +10💧)', ico: '🫜' },
-  seedMelon: { name: 'Семена арбуза', ico: '🍉' }, melon: { name: 'Арбуз (+15🍖 +20💧)', ico: '🍉' },
-  seedPotato: { name: 'Семена картофеля', ico: '🥔' }, potato: { name: 'Картофель (+30🍖)', ico: '🥔' },
-  dirtyWater: { name: 'Грязная вода', ico: '🟤' }, water: { name: 'Чистая вода (+30💧)', ico: '🥤' },
-  purifier: { name: 'Очиститель воды', ico: '🚰' }, apple: { name: 'Яблоко (+20🍖 +10💧)', ico: '🍎' },
-  ration: { name: 'Сухпаёк (+55🍖 +15💧)', ico: '🥫' }, emerald: { name: 'Изумруд', ico: '💚' },
-  science: { name: 'Колба науки', ico: '🧪' }, upgStation: { name: 'Станция упр.', ico: '🌟' },
-  infDrill: { name: 'Беск. бур', ico: '💠' }, infFurnace: { name: 'Беск. печь', ico: '🔮' }
+  infFurnace:  { name: 'Бесконечная печь', ico: '💠' },
+  emerald:     { name: 'Изумруд',          ico: '💚' },
+  ironOre:     { name: 'Железная руда',    ico: '🪨' },
+  copperOre:   { name: 'Медная руда',      ico: '🟠' },
+  coal:        { name: 'Уголь',            ico: '⚫' },
+  wood:        { name: 'Доски',            ico: '🪵' },
+  iron:        { name: 'Железный слиток',  ico: '🔩' },
+  copper:      { name: 'Медный слиток',    ico: '🥉' },
+  gear:        { name: 'Шестерня',         ico: '⚙️' },
+  ammo:        { name: 'Патроны',          ico: '🔸' },
+  belt:        { name: 'Конвейер',         ico: '➡️' },
+  inserter:    { name: 'Манипулятор',      ico: '🦾' },
+  chest:       { name: 'Ящик (500)',       ico: '📦' },
+  drill:       { name: 'Бур',              ico: '🏗️' },
+  furnace:     { name: 'Печь',             ico: '🔥' },
+  panel:       { name: 'Электрощиток',     ico: '🔌' },
+  windmill:    { name: 'Ветрогенератор',   ico: '🌬️' },
+  pole:        { name: 'Удлинитель ЛЭП',   ico: '🗼' },
+  efurnace:    { name: 'Электропечь',      ico: '⚡' },
+  lamp:        { name: 'Лампа',            ico: '💡' },
+  autocrafter: { name: 'Автокрафтер',      ico: '🤖' },
+  radar:       { name: 'Радар',            ico: '📡' },
+  assembler:   { name: 'Сборщик',          ico: '🏭' },
+  lab:         { name: 'Лаборатория',      ico: '🧪' },
+  upgrader:    { name: 'Станция улучшений',ico: '🌟' },
+  turret:      { name: 'Турель',           ico: '🔫' },
+  wall:        { name: 'Стена',            ico: '🧱' },
+  woodWall:    { name: 'Деревянный забор', ico: '🚧' },
+  ironBlock:   { name: 'Железный блок',    ico: '🛡️' },
+  ironDoor:    { name: 'Железная дверь',   ico: '🚪' },
+  bridge:      { name: 'Мост через воду',  ico: '🌉' },
+  bottle:      { name: 'Пустая бутылка',   ico: '🍶' },
+  dirtyWater:  { name: 'Грязная вода',     ico: '🟤' },
+  filter:      { name: 'Фильтр (10 бут.)', ico: '🧽' },
+  purifier:    { name: 'Очиститель воды',  ico: '🚰' },
+  water:       { name: 'Чистая вода (+50💧)',ico: '🥤' },
+  apple:       { name: 'Яблоко (+25🍖 +10💧)',ico: '🍎' },
+  ration:      { name: 'Сухпаёк (+55🍖)',  ico: '🥫' },
+  hoe:         { name: 'Мотыга',           ico: '🪓' },
+  wateringCan: { name: 'Лейка',            ico: '🚿' },
+  seedWheat:   { name: 'Семена пшеницы',   ico: '🌾' },
+  seedCarrot:  { name: 'Семена моркови',   ico: '🥕' },
+  seedBeet:    { name: 'Семена свёклы',    ico: '🫜' },
+  seedMelon:   { name: 'Семена арбуза',    ico: '🍉' },
+  seedPotato:  { name: 'Семена картофеля', ico: '🥔' },
+  wheat:       { name: 'Пшеница',          ico: '🌾' },
+  carrot:      { name: 'Морковь (+25🍖)',  ico: '🥕' },
+  beet:        { name: 'Свёкла (+25🍖 +10💧)',ico: '🫜' },
+  melon:       { name: 'Арбуз (+15🍖 +30💧)',ico: '🍉' },
+  potato:      { name: 'Картофель (+30🍖)',ico: '🥔' },
+  carrotFert:  { name: '✨ Удобр. морковь (+38🍖)', ico: '🥕' },
+  beetFert:    { name: '✨ Удобр. свёкла (+38🍖)',  ico: '🫜' },
+  melonFert:   { name: '✨ Удобр. арбуз (+23🍖)',   ico: '🍉' },
+  potatoFert:  { name: '✨ Удобр. картофель (+45🍖)',ico: '🥔' },
+  grinder:     { name: 'Измельчитель',     ico: '⚙️' },
+  flour:       { name: 'Мука',             ico: '🥡' },
+  kitchen:     { name: 'Кухня',            ico: '🍳' },
+  dough:       { name: 'Тесто',            ico: '🥟' },
+  rawBread:    { name: 'Сырой хлеб',       ico: '🥖' },
+  bread:       { name: 'Свежий хлеб (+45🍖)',ico: '🍞' },
+  stew:        { name: 'Овощное рагу (+65🍖)',ico: '🍲' },
+  stewFert:    { name: '✨ Удобр. рагу (+98🍖)',ico: '🍲' },
+  fridge:      { name: 'Холодильник',      ico: '🧊' },
+  rottenFood:  { name: 'Испорч. еда (удобр. ×1.5)', ico: '🤢' },
+  crudeOil:    { name: 'Сырая нефть',      ico: '🛢️' },
+  gasoline:    { name: 'Канистра бензина', ico: '⛽' },
+  pumpjack:    { name: 'Нефтяной добытчик',ico: '🏗️' },
+  refinery:    { name: 'Нефтепреобразователь',ico: '🏭' },
+  car:         { name: 'Машина на бензине',ico: '🚙' },
+  carBox:      { name: 'Волшебная коробочка',ico: '🪄' },
+  battery:     { name: 'Аккумулятор',      ico: '🔋' },
+  charger:     { name: 'Зарядная станция', ico: '⚡' },
+  lumberBot:   { name: 'Робот-лесоруб',    ico: '🤖' },
+  farmerBot:   { name: 'Робот-фермер',     ico: '🧑‍🌾' }
 };
 
-const PLACEABLE = new Set([
-  'belt', 'inserter', 'drill', 'furnace', 'chest', 'panel', 'windmill', 'pole', 'efurnace',
-  'lamp', 'autocrafter', 'radar', 'pipe', 'oilDrill', 'refinery', 'car', 'charger',
-  'grinder', 'kitchen', 'fridge', 'purifier', 'upgStation', 'infDrill', 'infFurnace'
+const PLACEABLE_IDS = new Set([
+  'infFurnace', 'belt', 'inserter', 'chest', 'drill', 'furnace', 'panel', 'windmill', 'pole',
+  'efurnace', 'lamp', 'autocrafter', 'radar', 'assembler', 'lab', 'upgrader', 'turret',
+  'wall', 'woodWall', 'ironBlock', 'ironDoor', 'bridge', 'bottle', 'purifier', 'water',
+  'apple', 'ration', 'hoe', 'wateringCan', 'seedWheat', 'seedCarrot', 'seedBeet', 'seedMelon',
+  'seedPotato', 'carrot', 'beet', 'melon', 'potato', 'carrotFert', 'beetFert', 'melonFert',
+  'potatoFert', 'grinder', 'kitchen', 'bread', 'stew', 'stewFert', 'fridge', 'rottenFood',
+  'pumpjack', 'refinery', 'car', 'carBox', 'charger', 'lumberBot', 'farmerBot'
 ]);
 
-const FOOD_STATS = {
-  apple: { h: 20, w: 10 }, ration: { h: 55, w: 15 }, water: { h: 0, w: 30 },
-  bread: { h: 45, w: 0 }, stew: { h: 65, w: 20 },
-  carrot: { h: 25, w: 5 }, beet: { h: 25, w: 10 }, melon: { h: 15, w: 20 }, potato: { h: 30, w: 0 },
-  carrotFert: { h: 38, w: 8 }, beetFert: { h: 38, w: 15 }, melonFert: { h: 23, w: 30 },
-  potatoFert: { h: 45, w: 0 }, breadFert: { h: 68, w: 0 }, stewFert: { h: 98, w: 30 }
+const PERISHABLE_IDS = new Set(['apple', 'ration', 'bread', 'stew', 'stewFert', 'carrot', 'beet', 'melon', 'potato', 'carrotFert', 'beetFert', 'melonFert', 'potatoFert']);
+const FOOD_ITEMS = {
+  apple: { food: 25, water: 10 }, ration: { food: 55, water: 0 }, water: { food: 0, water: 50 },
+  bread: { food: 45, water: 0 }, stew: { food: 65, water: 20 }, stewFert: { food: 98, water: 30 },
+  carrot: { food: 25, water: 5 }, beet: { food: 25, water: 10 }, melon: { food: 15, water: 30 }, potato: { food: 30, water: 0 },
+  carrotFert: { food: 38, water: 8 }, beetFert: { food: 38, water: 15 }, melonFert: { food: 23, water: 45 }, potatoFert: { food: 45, water: 0 }
+};
+
+const CROP_MAP = {
+  seedWheat: { out: 'wheat', ico: '🌾', name: 'Пшеница' }, seedCarrot: { out: 'carrot', ico: '🥕', name: 'Морковь' },
+  seedBeet: { out: 'beet', ico: '🫜', name: 'Свёкла' }, seedMelon: { out: 'melon', ico: '🍉', name: 'Арбуз' },
+  seedPotato: { out: 'potato', ico: '🥔', name: 'Картофель' }
 };
 
 const RECIPES = [
-  { out: 'gear', cnt: 2, name: 'Шестерни', need: { iron: 2 } },
-  { out: 'belt', cnt: 4, name: 'Конвейеры', need: { iron: 2, gear: 1 } },
-  { out: 'inserter', cnt: 1, name: 'Манипулятор', need: { iron: 2, gear: 2, copper: 1 } },
-  { out: 'drill', cnt: 1, name: 'Бур', need: { iron: 5, gear: 3 } },
-  { out: 'furnace', cnt: 1, name: 'Печь', need: { stone: 8 } },
-  { out: 'chest', cnt: 1, name: 'Ящик (500)', need: { wood: 6, iron: 2 } },
-  { out: 'pole', cnt: 1, name: 'Электрощиток', need: { iron: 4, copper: 4 } },
-  { out: 'panel', cnt: 1, name: 'Солн. панель', need: { iron: 6, copper: 8 } },
-  { out: 'windmill', cnt: 1, name: 'Ветряк', need: { iron: 8, gear: 4, wood: 4 } },
-  { out: 'efurnace', cnt: 1, name: 'Электропечь', need: { iron: 10, copper: 6, gear: 4 } },
-  { out: 'lamp', cnt: 2, name: 'Фонари', need: { iron: 2, copper: 2 } },
-  { out: 'autocrafter', cnt: 1, name: 'Автокрафтер', need: { iron: 12, gear: 8, copper: 6 } },
-  { out: 'radar', cnt: 1, name: 'Радар', need: { iron: 10, copper: 10, gear: 5 } },
-  { out: 'pipe', cnt: 4, name: 'Трубы', need: { iron: 3 } },
-  { out: 'oilDrill', cnt: 1, name: 'Нефтяной бур', need: { iron: 15, gear: 8, pipe: 4 } },
-  { out: 'refinery', cnt: 1, name: 'НПЗ (5 мин -> бензин)', need: { iron: 20, copper: 12, pipe: 6 } },
-  { out: 'car', cnt: 1, name: 'Машина на бензине', need: { iron: 25, gear: 15, copper: 10 } },
-  { out: 'magicBox', cnt: 1, name: 'Волшебная коробка', need: { iron: 10, copper: 10, emerald: 1 } },
-  { out: 'battery', cnt: 1, name: 'Аккумулятор', need: { coal: 50, iron: 20 } },
-  { out: 'charger', cnt: 1, name: 'Зарядная станция', need: { iron: 15, copper: 10, gear: 5 } },
-  { out: 'lumberBot', cnt: 1, name: 'Робот-лесоруб', need: { gear: 200, iron: 100, battery: 1 } },
-  { out: 'farmerBot', cnt: 1, name: 'Робот-фермер', need: { gear: 180, iron: 90, battery: 1, wateringCan: 1 } },
-  { out: 'hoe', cnt: 1, name: 'Мотыга', need: { wood: 3, iron: 2 } },
-  { out: 'wateringCan', cnt: 1, name: 'Лейка', need: { iron: 4 } },
-  { out: 'grinder', cnt: 1, name: 'Измельчитель', need: { iron: 8, gear: 6, copper: 4 } },
-  { out: 'kitchen', cnt: 1, name: 'Кухня', need: { iron: 10, wood: 8, stone: 6 } },
-  { out: 'fridge', cnt: 1, name: 'Холодильник', need: { iron: 12, copper: 8, gear: 4 } },
-  { out: 'purifier', cnt: 1, name: 'Очиститель воды', need: { iron: 8, copper: 4, pipe: 2 } },
-  { out: 'upgStation', cnt: 1, name: 'Станция улучшений', need: { iron: 15, copper: 15, gear: 10 } },
-  { out: 'science', cnt: 1, name: 'Колба науки', need: { copper: 2, gear: 2 } }
+  { out: 'gear', cnt: 1, name: 'Шестерня', ico: '⚙️', need: { iron: 2 } },
+  { out: 'ammo', cnt: 10, name: 'Патроны (10 шт)', ico: '🔸', need: { iron: 1, copper: 1 } },
+  { out: 'belt', cnt: 4, name: 'Конвейер (4 шт)', ico: '➡️', need: { iron: 2 } },
+  { out: 'inserter', cnt: 1, name: 'Манипулятор', ico: '🦾', need: { iron: 2, gear: 1 } },
+  { out: 'chest', cnt: 1, name: 'Ящик (до 500)', ico: '📦', need: { wood: 6 } },
+  { out: 'bridge', cnt: 4, name: 'Мост через воду (4 шт)', ico: '🌉', need: { wood: 4 } },
+  { out: 'woodWall', cnt: 2, name: 'Деревянный забор (2 шт)', ico: '🚧', need: { wood: 3 } },
+  { out: 'drill', cnt: 1, name: 'Бур', ico: '🏗️', need: { iron: 4 } },
+  { out: 'furnace', cnt: 1, name: 'Печь', ico: '🔥', need: { iron: 5 } },
+  { out: 'panel', cnt: 1, name: 'Электрощиток', ico: '🔌', need: { iron: 4, copper: 4 } },
+  { out: 'windmill', cnt: 1, name: 'Ветрогенератор', ico: '🌬️', need: { iron: 6, gear: 3 } },
+  { out: 'pole', cnt: 2, name: 'Удлинитель ЛЭП (2 шт)', ico: '🗼', need: { iron: 2, copper: 2 } },
+  { out: 'efurnace', cnt: 1, name: 'Электропечь', ico: '⚡', need: { iron: 8, copper: 6 } },
+  { out: 'lamp', cnt: 2, name: 'Лампа (2 шт)', ico: '💡', need: { iron: 2, copper: 2 } },
+  { out: 'autocrafter', cnt: 1, name: 'Автокрафтер', ico: '🤖', need: { gear: 5, copper: 6 } },
+  { out: 'radar', cnt: 1, name: 'Радар', ico: '📡', need: { iron: 10, gear: 5, copper: 8 } },
+  { out: 'assembler', cnt: 1, name: 'Сборщик', ico: '🏭', need: { iron: 6, copper: 4 } },
+  { out: 'lab', cnt: 1, name: 'Лаборатория', ico: '🧪', need: { gear: 4, copper: 5 } },
+  { out: 'upgrader', cnt: 1, name: 'Станция улучшений', ico: '🌟', need: { iron: 8, gear: 4 } },
+  { out: 'turret', cnt: 1, name: 'Турель', ico: '🔫', need: { iron: 8, gear: 3 } },
+  { out: 'wall', cnt: 2, name: 'Каменная стена (2 шт)', ico: '🧱', need: { iron: 2 } },
+  { out: 'ironBlock', cnt: 1, name: 'Железный блок', ico: '🛡️', need: { iron: 10 } },
+  { out: 'ironDoor', cnt: 1, name: 'Железная дверь', ico: '🚪', need: { iron: 6, gear: 2 } },
+  { out: 'bottle', cnt: 2, name: 'Пустая бутылка (2 шт)', ico: '🍶', need: { iron: 2 } },
+  { out: 'filter', cnt: 1, name: 'Фильтр воды (на 10 бут.)', ico: '🧽', need: { coal: 3, iron: 1 } },
+  { out: 'purifier', cnt: 1, name: 'Очиститель воды', ico: '🚰', need: { iron: 6, copper: 3, gear: 2 } },
+  { out: 'hoe', cnt: 1, name: 'Мотыга (вспахать грядку)', ico: '🪓', need: { wood: 2, iron: 2 } },
+  { out: 'wateringCan', cnt: 1, name: 'Лейка (полив грядок)', ico: '🚿', need: { iron: 3, wood: 1 } },
+  { out: 'grinder', cnt: 1, name: 'Измельчитель (пшеница -> мука)', ico: '⚙️', need: { iron: 8, gear: 4, copper: 4 } },
+  { out: 'kitchen', cnt: 1, name: 'Кухня (тесто и готовка)', ico: '🍳', need: { iron: 8, wood: 6, copper: 4 } },
+  { out: 'fridge', cnt: 1, name: 'Холодильник (защита от порчи)', ico: '🧊', need: { iron: 8, copper: 4, gear: 2 } },
+  { out: 'pumpjack', cnt: 1, name: 'Нефтяной добытчик', ico: '🏗️', need: { iron: 12, gear: 6, copper: 4 } },
+  { out: 'refinery', cnt: 1, name: 'Нефтепреобразователь (НПЗ)', ico: '🏭', need: { iron: 15, gear: 8, copper: 10 } },
+  { out: 'car', cnt: 1, name: 'Машина на бензине', ico: '🚙', need: { iron: 20, gear: 12, copper: 8 } },
+  { out: 'carBox', cnt: 1, name: 'Волшебная коробочка', ico: '🪄', need: { iron: 4, gear: 2, emerald: 1 } },
+  { out: 'battery', cnt: 1, name: 'Аккумулятор', ico: '🔋', need: { coal: 50, iron: 20 } },
+  { out: 'charger', cnt: 1, name: 'Зарядная станция роботов', ico: '⚡', need: { iron: 15, copper: 10, gear: 8 } },
+  { out: 'lumberBot', cnt: 1, name: 'Робот-лесоруб', ico: '🤖', need: { gear: 200, iron: 100, battery: 1 } },
+  { out: 'farmerBot', cnt: 1, name: 'Робот-фермер', ico: '🧑‍🌾', need: { gear: 180, iron: 90, battery: 1, wateringCan: 1 } }
 ];
 
 const KITCHEN_RECIPES = [
-  { out: 'dough', cnt: 1, name: 'Замесить тесто', need: { flour: 2, water: 1 } },
-  { out: 'rawBread', cnt: 1, name: 'Слепить сырой хлеб', need: { dough: 1 } },
-  { out: 'stew', cnt: 1, name: 'Овощное рагу', need: { carrot: 1, potato: 1, beet: 1 } },
-  { out: 'stewFert', cnt: 1, name: '✨ Удобренное рагу', need: { carrotFert: 1, potatoFert: 1, beetFert: 1 } }
+  { out: 'dough', cnt: 1, name: 'Замесить тесто', ico: '🥟', need: { flour: 2, water: 1 } },
+  { out: 'rawBread', cnt: 1, name: 'Слепить сырой хлеб', ico: '🥖', need: { dough: 1 } },
+  { out: 'stew', cnt: 1, name: 'Овощное рагу', ico: '🍲', need: { carrot: 1, potato: 1, beet: 1 } },
+  { out: 'stewFert', cnt: 1, name: '✨ Удобренное рагу', ico: '🍲', need: { carrotFert: 1, potatoFert: 1, beetFert: 1 } }
+];
+
+const UPGRADES = [
+  { id: 'mineSpd', name: 'Скорость копания', ico: '⛏️', baseCost: 15, step: 12, max: 6 },
+  { id: 'moveSpd', name: 'Скорость бега', ico: '🏃', baseCost: 15, step: 15, max: 5 },
+  { id: 'pistolDmg', name: 'Урон пистолета', ico: '💥', baseCost: 20, step: 15, max: 6 },
+  { id: 'autoProd', name: 'Автодобыча руд/с', ico: '🤖', baseCost: 25, step: 20, max: 5 }
 ];
 
 const SKILL_DEFS = [
-  { id: 'accuracy', name: 'Снайперская точность', ico: '🎯', max: 5, desc: l => `Крит ×2: ${l * 15}% • Точнее выстрел` },
-  { id: 'doubleOre', name: 'Удачливый шахтёр', ico: '⛏️', max: 5, desc: l => `Шанс 2 руды вместо 1: ${l * 15}%` },
-  { id: 'sprint', name: 'Спринтер', ico: '🏃', max: 5, desc: l => `Скорость бега: +${l * 10}%` },
-  { id: 'craftSave', name: 'Экономный мастер', ico: '🛠️', max: 5, desc: l => `Шанс не потратить ресурсы: ${l * 12}%` },
-  { id: 'metabolism', name: 'Выносливость', ico: '🔋', max: 5, desc: l => `Расход голода/жажды: -${l * 12}%` }
+  { id: 'accuracy', name: 'Снайперская точность', ico: '🎯', max: 5, desc: l => 'Крит ×2: ' + (l * 15) + '% • Меньше разброс' },
+  { id: 'doubleOre', name: 'Удачливый шахтёр', ico: '⛏️', max: 5, desc: l => 'Шанс 2 руды вместо 1: ' + (l * 15) + '%' },
+  { id: 'sprint', name: 'Спринтер', ico: '🏃', max: 5, desc: l => 'Бонус скорости бега: +' + (l * 10) + '%' },
+  { id: 'craftSave', name: 'Экономный мастер', ico: '🛠️', max: 5, desc: l => 'Шанс сохранить ресурсы: ' + (l * 12) + '%' },
+  { id: 'metabolism', name: 'Выносливость', ico: '🔋', max: 5, desc: l => 'Снижение расхода голода/воды: -' + (l * 12) + '%' }
 ];
 
-let inv = { wood: 12, iron: 16, copper: 8, coal: 10, stone: 12, gear: 4, hoe: 1, wateringCan: 1, seedWheat: 3, seedCarrot: 2, apple: 3, water: 3 };
-let hotbar = ['wood', 'iron', 'belt', 'drill', 'furnace', 'hoe', 'wateringCan', 'seedWheat', 'apple'];
-let selSlot = 0, buildDir = 0, hunger = 100, thirst = 100, coins = 0, sciencePts = 0;
+let inv = {
+  infFurnace: 1, emerald: 2, wood: 8, iron: 12, copper: 6, coal: 6, gear: 3, ammo: 30,
+  apple: 3, water: 3, bottle: 2, filter: 1, hoe: 1, wateringCan: 1,
+  seedWheat: 3, seedCarrot: 2, seedBeet: 2, seedMelon: 1, seedPotato: 2,
+  belt: 8, inserter: 2, chest: 1, drill: 2, furnace: 2, panel: 1, windmill: 2, pole: 4
+};
+let upgLvl = { mineSpd: 0, moveSpd: 0, pistolDmg: 0, autoProd: 0 };
+let hotbarSlots = ['pickaxe', 'pistol', 'infFurnace', 'erase', 'hoe', 'wateringCan', 'seedWheat', 'apple', 'water'];
+let activeSlotIdx = 0;
+
+let science = 0, dirIdx = 0, selTool = 'pickaxe';
+let hunger = 100, thirst = 100, wateringCharges = 10;
 let playerLvl = 1, playerXp = 0, skillStars = 0;
 let skills = { accuracy: 0, doubleOre: 0, sprint: 0, craftSave: 0, metabolism: 0 };
-let upg = { speed: 0, mine: 0, damage: 0, magnet: 0 };
-let waterInCan = 10, packedCarFuel = null, inCar = false, carFuel = 0;
+let packedCarFuel = null, drivingCar = null;
 
-let player = { x: WORLD_PX / 2, y: WORLD_PX / 2, hp: 100, maxHp: 100, lastShot: 0 };
-let buildings = {}, drops = [], bullets = [], mobs = [], robots = [], otherPlayers = {};
+let player = { x: 105 * TILE + 24, y: 105 * TILE + 24, vx: 0, vy: 0, facing: 0 };
+let keys = {}, swingT = 0, miningTask = null, autoMineAcc = 0, shootCd = 0;
+let buildings = {}, items = [], groundDrops = [], bullets = [], bugs = [], lasers = [], particles = [], floatTexts = [];
+let lumberBots = [], farmerBots = [], powerWires = [], radarActive = false, remoteEngineers = {};
+let airdrop = null, airdropTimer = 45, trader = null, traderTimer = 30;
 let openedFurnace = null, openedChest = null, openedPower = null, openedPurifier = null;
 let openedRefinery = null, openedCharger = null, openedGrinder = null, openedKitchen = null, openedFridge = null;
-let trader = null, traderTimer = 0, lastChatRender = '';
 
-function hash2D(x, y) {
-  let n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-  return n - Math.floor(n);
+const DAY_LEN_SEC = 180;
+const choppedTrees = new Set(), brokenRuins = new Set();
+
+function getDayCycle() {
+  const globalSec = Math.floor(Date.now() / 1000);
+  const dayPos = (globalSec % DAY_LEN_SEC) / DAY_LEN_SEC;
+  const totalMins = Math.floor(dayPos * 1440);
+  const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+  const mm = String(totalMins % 60).padStart(2, '0');
+  const isNight = dayPos >= 0.72 || dayPos < 0.22;
+  const dayNum = (Math.floor(globalSec / DAY_LEN_SEC) % 999) + 1;
+  return { isNight, label: (isNight ? '🌙 Ночь ' : '☀️ День ') + 'Д' + dayNum + ' ' + hh + ':' + mm };
 }
 
-function getBiome(tx, ty) {
-  const n = Math.sin(tx * 0.025) + Math.cos(ty * 0.025);
-  if (n > 0.85) return 'desert';
-  if (n < -0.85) return 'snow';
-  if (Math.sin((tx + ty) * 0.018) > 0.65) return 'swamp';
+function getNextLvlXp(lvl) { return lvl * 100; }
+function addPlayerXp(amount) {
+  if (!serverId || amount <= 0 || playerLvl >= 50) return;
+  playerXp += amount;
+  while (playerLvl < 50 && playerXp >= getNextLvlXp(playerLvl)) {
+    playerXp -= getNextLvlXp(playerLvl);
+    playerLvl += 1;
+    const bonusCoins = playerLvl * 15, bonusEm = playerLvl % 2 === 0 ? 2 : 1;
+    localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || '0') + bonusCoins));
+    inv.emerald = (inv.emerald || 0) + bonusEm;
+    inv.iron = (inv.iron || 0) + (6 + playerLvl * 2);
+    const gotSuperStar = (playerLvl % 5 === 0 && playerLvl <= 50);
+    if (gotSuperStar) skillStars += 1;
+    spawnParticles(player.x, player.y, gotSuperStar ? '#fde047' : '#c084fc', 24);
+    addFloat(player.x, player.y - 36, '🎉 УРОВЕНЬ ' + playerLvl + '! +' + bonusCoins + '🪙 +' + bonusEm + '💚' + (gotSuperStar ? ' +1 🌟 СУПЕР-ЗВЕЗДА!' : ''), '#fde047');
+  }
+  updHUD();
+}
+
+function getMineDuration() {
+  const debuff = (hunger < 20 || thirst < 20) ? 1.8 : 1;
+  return Math.max(0.22, 0.75 * Math.pow(0.84, upgLvl.mineSpd || 0) * debuff);
+}
+function getMoveSpeed() {
+  const debuff = (hunger < 20 || thirst < 20) ? 0.55 : 1;
+  return (195 + (upgLvl.moveSpd || 0) * 28) * (1 + (skills.sprint || 0) * 0.10) * debuff;
+}
+function getPistolDmg() { return 28 + (upgLvl.pistolDmg || 0) * 14; }
+
+function getBiomeAt(c, r) {
+  if (Math.hypot(c - 105, r - 105) < 18) return 'meadow';
+  const bx = Math.sin(c * 0.028) + Math.cos(r * 0.024);
+  const by = Math.cos(c * 0.022 - r * 0.031);
+  if (by > 0.65) return 'snow';
+  if (bx > 0.55) return 'desert';
+  if (bx < -0.65) return 'volcano';
   return 'meadow';
 }
 
-function getTileData(tx, ty) {
-  const key = tx + ',' + ty;
-  if (buildings[key]?.terrainOverride) return buildings[key].terrainOverride;
-  const cx = Math.floor(WORLD_TILES / 2), cy = Math.floor(WORLD_TILES / 2);
-  const distSpawn = Math.hypot(tx - cx, ty - cy);
-  if (distSpawn < 6) return { type: 'ground', biome: 'meadow' };
+function getTileAt(c, r) {
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return 'water';
+  const distSpawn = Math.hypot(c - 105, r - 105);
+  if (Math.hypot(c - 99, r - 100) <= 3.3) return 'ironOre';
+  if (Math.hypot(c - 111, r - 100) <= 3.3) return 'copperOre';
+  if (Math.hypot(c - 105, r - 111) <= 3.3) return 'coal';
+  if (Math.hypot(c - 114, r - 113) <= 3.4) return 'water';
+  if (Math.hypot(c - 122, r - 96) <= 1.8) return 'oilSpot';
+  if (distSpawn < 8) return null;
 
-  const river = Math.abs(Math.sin(tx * 0.04) * 18 + ty - cy - 22) < 2.2;
-  const lake = Math.sin(tx * 0.06) * Math.cos(ty * 0.06) > 0.72;
-  if (river || lake) return { type: 'water', biome: getBiome(tx, ty) };
+  const riverPath = 105 + Math.sin(r * 0.055) * 28 + Math.cos(r * 0.02) * 14;
+  if (Math.abs(c - (riverPath + 36)) < 2.2) return 'water';
+  const lakeNoise = Math.sin(c * 0.085 + r * 0.07) + Math.cos(c * 0.065 - r * 0.095);
+  if (lakeNoise > 1.62) return 'water';
 
-  const biome = getBiome(tx, ty);
-  const r = hash2D(tx, ty);
-  if (r < 0.0025) return { type: 'oil', biome };
-  if (r < 0.009) return { type: 'iron', biome };
-  if (r < 0.014) return { type: 'copper', biome };
-  if (r < 0.019) return { type: 'coal', biome };
-  if (r < 0.025) return { type: 'stone', biome };
-  if (r < 0.055 && biome !== 'desert') return { type: 'tree', biome };
-  if (r < 0.058) return { type: 'ruin', biome };
-  return { type: 'ground', biome };
+  const biome = getBiomeAt(c, r);
+  const oilThreshold = (biome === 'desert' || biome === 'volcano') ? 0.945 : 0.972;
+  const oilNoise = Math.sin(c * 0.27 - r * 0.23) * Math.cos(c * 0.19 + r * 0.31);
+  if (oilNoise > oilThreshold) return 'oilSpot';
+
+  const ruinHash = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1;
+  if (ruinHash < 0.0022 && !brokenRuins.has(c + '_' + r)) return 'ruin';
+
+  const v = Math.sin(c * 0.075 + r * 0.055) + Math.cos(c * 0.045 - r * 0.085);
+  const patchMask = Math.sin(c * 0.032) * Math.cos(r * 0.032);
+  if (patchMask > 0.25) {
+    if (v > 1.66) return 'ironOre';
+    if (v < -1.66) return 'copperOre';
+  }
+  if (patchMask < -0.35 && Math.abs(Math.sin(c * 0.09) * Math.cos(r * 0.09)) > 0.945) return 'coal';
+
+  if (!choppedTrees.has(c + '_' + r) && (biome === 'meadow' || biome === 'snow')) {
+    const treeCluster = Math.sin(c * 0.14 - r * 0.17) + Math.cos(c * 0.11 + r * 0.13);
+    const treeHash = Math.abs(Math.sin(c * 45.123 + r * 91.771) * 19341.13) % 1;
+    if (treeCluster > 0.75 && treeHash < (biome === 'meadow' ? 0.38 : 0.18)) return 'tree';
+  }
+  return null;
 }
-function getXpNeed(lvl) { return 100 + (lvl - 1) * 45; }
 
-function gainXp(amount) {
-  playerXp += amount;
-  while (playerLvl < 50 && playerXp >= getXpNeed(playerLvl)) {
-    playerXp -= getXpNeed(playerLvl);
-    playerLvl++;
-    const bonusCoins = playerLvl * 15;
-    coins += bonusCoins;
-    const isSuper = (playerLvl % 5 === 0);
-    if (isSuper) skillStars += 1;
-    addChat('⭐', `${playerName} достиг ${playerLvl} уровня! +${bonusCoins}🪙` + (isSuper ? ' +1 🌟 СУПЕР-ЗВЕЗДА!' : ''));
+function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', life: 1.1 }); }
+function spawnParticles(x, y, col, cnt) {
+  for (let i = 0; i < (cnt || 6); i++) {
+    const a = Math.random() * Math.PI * 2, sp = 35 + Math.random() * 85;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.35 + Math.random() * 0.25 });
+  }
+}
+function rotateDir() { dirIdx = (dirIdx + 1) % 4; document.getElementById('ui-dir').textContent = DIRS[dirIdx].ico; }
+
+function assignToHotbar(itemId) {
+  const existIdx = hotbarSlots.indexOf(itemId);
+  if (existIdx !== -1) { activeSlotIdx = existIdx; selTool = itemId; renderHotbar(); return; }
+  let targetIdx = hotbarSlots.findIndex(s => s === null);
+  if (targetIdx === -1) targetIdx = (activeSlotIdx >= 2 && hotbarSlots[activeSlotIdx] !== 'erase') ? activeSlotIdx : 4;
+  hotbarSlots[targetIdx] = itemId; activeSlotIdx = targetIdx; selTool = itemId; renderHotbar();
+  addFloat(player.x, player.y - 24, 'Слот ' + (targetIdx + 1) + ': ' + RES_INFO[itemId].name, '#4ade80');
+}
+
+function clearHotbarSlot(idx, e) {
+  if (e) e.stopPropagation();
+  const id = hotbarSlots[idx];
+  if (!id || id === 'pickaxe' || id === 'pistol' || id === 'erase') return;
+  hotbarSlots[idx] = null;
+  if (activeSlotIdx === idx) { activeSlotIdx = 0; selTool = 'pickaxe'; }
+  renderHotbar();
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar');
+  hb.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    let id = hotbarSlots[i];
+    if (id && PLACEABLE_IDS.has(id) && (inv[id] || 0) <= 0) {
+      hotbarSlots[i] = null; id = null;
+      if (activeSlotIdx === i) { activeSlotIdx = 0; selTool = 'pickaxe'; }
+    }
+    const d = document.createElement('div');
+    d.className = 'slot' + (activeSlotIdx === i ? ' active' : '');
+    if (!id) {
+      d.innerHTML = '<div style="font-size:9px;color:#64748b;font-weight:800">' + (i + 1) + '</div><div class="slot-ico" style="opacity:0.25">➕</div><div class="slot-name" style="color:#64748b">Пусто</div>';
+      d.onclick = () => { activeSlotIdx = i; selTool = 'pickaxe'; renderHotbar(); openInventoryModal(); };
+    } else if (id === 'pickaxe') {
+      d.innerHTML = '<div class="slot-ico">⛏️</div><div class="slot-name">Кирка</div><div class="slot-cost">' + getMineDuration().toFixed(2) + 'с</div>';
+      d.onclick = () => { activeSlotIdx = i; selTool = 'pickaxe'; renderHotbar(); };
+    } else if (id === 'pistol') {
+      d.innerHTML = '<div class="slot-ico">🔫</div><div class="slot-name">Пистолет</div><div class="slot-cost">🔸 ' + (inv.ammo || 0) + '</div>';
+      d.onclick = () => { activeSlotIdx = i; selTool = 'pistol'; renderHotbar(); };
+    } else if (id === 'erase') {
+      d.innerHTML = '<div class="slot-ico">🗑️</div><div class="slot-name">Снести</div><div class="slot-cost">ПКМ / ЛКМ</div>';
+      d.onclick = () => { activeSlotIdx = i; selTool = 'erase'; renderHotbar(); };
+    } else {
+      const info = RES_INFO[id] || { name: id, ico: '📦' }, cnt = inv[id] || 0;
+      const costTxt = id === 'wateringCan' ? ('💧 ' + wateringCharges + '/10') : (id === 'carBox' ? (packedCarFuel !== null ? ('🚙 ⛽' + packedCarFuel + '%') : 'Пустая') : (cnt + ' шт.'));
+      const removeBtn = '<span onclick="clearHotbarSlot(' + i + ', event)" style="position:absolute;top:2px;right:4px;font-size:9px;color:#94a3b8">✕</span>';
+      d.innerHTML = removeBtn + '<div class="slot-ico">' + (id === 'carBox' && packedCarFuel !== null ? '🎁' : info.ico) + '</div><div class="slot-name">' + info.name + '</div><div class="slot-cost">' + costTxt + '</div>';
+      d.onclick = () => { activeSlotIdx = i; selTool = id; renderHotbar(); };
+    }
+    hb.appendChild(d);
   }
 }
 
 function updHUD() {
-  document.getElementById('ui-srv').textContent = `🌐 Сервер ${serverId}`;
-  const onlineCnt = 1 + Object.keys(otherPlayers).length;
-  document.getElementById('ui-online').textContent = `👥 ${onlineCnt}`;
-  const sec = Math.floor(Date.now() / 1000) % 600;
-  const isNight = sec >= 360;
-  document.getElementById('ui-time').textContent = isNight ? `🌙 Ночь (${Math.ceil((600 - sec) / 60)}м)` : `☀️ День (${Math.ceil((360 - sec) / 60)}м)`;
-  document.getElementById('ui-hunger').textContent = `🍖 ${Math.round(hunger)}%`;
-  document.getElementById('ui-thirst').textContent = `💧 ${Math.round(thirst)}%`;
-  document.getElementById('ui-lvl').textContent = `⭐ Ур. ${playerLvl} (${playerXp}/${getXpNeed(playerLvl)} XP)`;
-  document.getElementById('ui-coins').textContent = `🪙 ${coins}`;
-  document.getElementById('ui-sci').textContent = `🧪 ${sciencePts}`;
-  document.getElementById('ui-skills-btn').textContent = `🌟 Умения (${skillStars})`;
-  document.getElementById('ui-dir').textContent = DIRS[buildDir].sym;
-
-  const hb = document.getElementById('hotbar');
-  hb.innerHTML = '';
-  hotbar.forEach((id, idx) => {
-    const info = RES_INFO[id] || { name: id, ico: '❓' };
-    const cnt = id === 'wateringCan' ? `${waterInCan}💧` : (inv[id] || 0);
-    const div = document.createElement('div');
-    div.className = 'slot' + (idx === selSlot ? ' active' : '');
-    div.innerHTML = `<div class="slot-ico">${info.ico}</div><div class="slot-name">${info.name.split(' ')[0]}</div><div class="slot-cost">${idx + 1} • ${cnt}</div>`;
-    div.onclick = () => { selSlot = idx; updHUD(); };
-    hb.appendChild(div);
-  });
+  document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || '0');
+  document.getElementById('ui-sci').textContent = '🧪 ' + science;
+  document.getElementById('ui-hunger').textContent = '🍖 ' + Math.ceil(hunger) + '%';
+  document.getElementById('ui-hunger').style.color = hunger < 20 ? '#ef4444' : '#fb923c';
+  document.getElementById('ui-thirst').textContent = '💧 ' + Math.ceil(thirst) + '%';
+  document.getElementById('ui-thirst').style.color = thirst < 20 ? '#ef4444' : '#38bdf8';
+  document.getElementById('ui-lvl').textContent = '⭐ Ур. ' + playerLvl + ' (' + playerXp + '/' + getNextLvlXp(playerLvl) + ' XP)';
+  document.getElementById('ui-skills-btn').textContent = '🌟 Умения (' + skillStars + ')';
+  renderHotbar();
+  savePlayerProgressLocal();
 }
 
-function rotateDir() { buildDir = (buildDir + 1) % 4; updHUD(); }
+function exchangeScienceToCoins() {
+  if (science < 5) { addFloat(player.x, player.y - 24, 'Нужно 5 🧪 Науки!', '#f87171'); return; }
+  science -= 5;
+  localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || '0') + 15));
+  addFloat(player.x, player.y - 24, '+15 🪙 Монет Портала!', '#fde047'); updHUD();
+}
 
-function assignToHotbar(itemId) {
-  if (hotbar.includes(itemId)) { selSlot = hotbar.indexOf(itemId); updHUD(); return; }
-  hotbar[selSlot] = itemId;
+function consumeFoodItem(k) {
+  const st = FOOD_ITEMS[k];
+  if (!st || (inv[k] || 0) <= 0) return;
+  inv[k]--;
+  hunger = Math.min(100, hunger + (st.food || 0));
+  thirst = Math.min(100, thirst + (st.water || 0));
+  addFloat(player.x, player.y - 24, (st.food ? '+' + st.food + '🍖 ' : '') + (st.water ? '+' + st.water + '💧' : ''), '#4ade80');
   updHUD();
+  if (document.getElementById('inv-modal').style.display === 'flex') openInventoryModal();
 }
 
 function openInventoryModal() {
-  const g = document.getElementById('inv-grid');
-  g.innerHTML = '';
-  Object.entries(inv).forEach(([k, v]) => {
-    if (v <= 0 && k !== 'hoe' && k !== 'wateringCan') return;
-    const info = RES_INFO[k] || { name: k, ico: '📦' };
-    const el = document.createElement('div');
-    el.className = 'inv-item';
-    el.style.cursor = 'pointer';
-    el.innerHTML = `${info.ico} <b>${v}</b><div style="font-size:10px;color:#94a3b8;margin-top:2px">${info.name}</div>`;
-    el.onclick = () => { assignToHotbar(k); document.getElementById('inv-modal').style.display = 'none'; };
-    g.appendChild(el);
+  const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
+  Object.keys(RES_INFO).forEach(k => {
+    const cnt = inv[k] || 0;
+    if (PLACEABLE_IDS.has(k) && cnt <= 0) return;
+    const card = document.createElement('div'); card.className = 'inv-item';
+    const eatBtn = (FOOD_ITEMS[k] && cnt > 0) ? '<button class="btn" style="padding:3px 7px;font-size:10px;border-color:#4ade80;color:#86efac;margin-top:4px" onclick="consumeFoodItem(\'' + k + '\')">🍽️ Употребить</button>' : '';
+    const equipBtn = (PLACEABLE_IDS.has(k) && cnt > 0) ? '<button class="btn" style="padding:3px 7px;font-size:10px;border-color:#38bdf8;color:#7dd3fc;margin-top:4px" onclick="assignToHotbar(\'' + k + '\')">📌 На панель</button>' : '';
+    const dropBtns = (k !== 'infFurnace' && cnt > 0) ? '<div style="display:flex;gap:4px;justify-content:center;margin-top:4px"><button class="btn" style="padding:2px 6px;font-size:10px" onclick="dropItemToGround(\'' + k + '\',1)">⬇1</button>' + (cnt >= 5 ? '<button class="btn" style="padding:2px 6px;font-size:10px" onclick="dropItemToGround(\'' + k + '\',5)">⬇5</button>' : '') + '</div>' : '';
+    card.innerHTML = '<div style="font-size:20px">' + RES_INFO[k].ico + '</div><div>' + RES_INFO[k].name + '</div><div style="color:#fde047;font-size:13px">' + cnt + ' шт.</div>' + eatBtn + equipBtn + dropBtns;
+    grid.appendChild(card);
   });
 
-  const list = document.getElementById('craft-list');
-  list.innerHTML = '';
-  RECIPES.forEach(r => {
-    const ok = Object.entries(r.need).every(([k, n]) => (inv[k] || 0) >= n);
-    const reqStr = Object.entries(r.need).map(([k, n]) => `${RES_INFO[k]?.ico || ''} ${n}`).join(' ');
-    const row = document.createElement('div');
-    row.className = 'craft-row';
-    row.innerHTML = `<div><b>${RES_INFO[r.out]?.ico || ''} ${r.name} ×${r.cnt}</b><div style="font-size:11px;color:#94a3b8">${reqStr}</div></div>`;
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.disabled = !ok;
-    btn.textContent = ok ? 'Создать' : 'Мало рес.';
+  const cList = document.getElementById('craft-list'); cList.innerHTML = '';
+  RECIPES.forEach(rec => {
+    const can = Object.entries(rec.need).every(([k, v]) => (inv[k] || 0) >= v);
+    const reqTxt = Object.entries(rec.need).map(([k, v]) => RES_INFO[k].ico + ' ' + v + ' (' + (inv[k] || 0) + ')').join(' + ');
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<div><b style="font-size:13px">' + rec.ico + ' ' + rec.name + ' (+' + rec.cnt + ')</b><div style="font-size:11px;color:#94a3b8">' + reqTxt + '</div></div>';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.style.opacity = can ? '1' : '0.45'; btn.textContent = 'Скрафтить';
     btn.onclick = () => {
-      if (!Object.entries(r.need).every(([k, n]) => (inv[k] || 0) >= n)) return;
-      const saved = Math.random() < (skills.craftSave || 0) * 0.12;
-      if (!saved) Object.entries(r.need).forEach(([k, n]) => { inv[k] -= n; });
-      inv[r.out] = (inv[r.out] || 0) + r.cnt;
-      if (r.out === 'lumberBot') robots.push({ type: 'lumber', x: player.x, y: player.y, bat: 100, wood: 0, apples: 0, state: 'idle', tx: 0, ty: 0 });
-      if (r.out === 'farmerBot') robots.push({ type: 'farmer', x: player.x, y: player.y, bat: 100, water: 20, cargo: {}, state: 'idle', tx: 0, ty: 0, task: null });
-      assignToHotbar(r.out);
-      gainXp(12);
-      openInventoryModal();
-      updHUD();
+      if (!Object.entries(rec.need).every(([k, v]) => (inv[k] || 0) >= v)) return;
+      if (Math.random() >= (skills.craftSave || 0) * 0.12) Object.entries(rec.need).forEach(([k, v]) => { inv[k] -= v; });
+      else addFloat(player.x, player.y - 24, '🛠️ Умение: ресурсы сохранены!', '#c084fc');
+      inv[rec.out] = (inv[rec.out] || 0) + rec.cnt;
+      if (PLACEABLE_IDS.has(rec.out) && !hotbarSlots.includes(rec.out)) assignToHotbar(rec.out);
+      addPlayerXp(15); updHUD(); openInventoryModal();
     };
-    row.appendChild(btn);
-    list.appendChild(row);
+    row.appendChild(btn); cList.appendChild(row);
   });
   document.getElementById('inv-modal').style.display = 'flex';
 }
 
 function openSkillsModal() {
-  document.getElementById('skills-stars-cnt').textContent = `🌟 ${skillStars}`;
-  const list = document.getElementById('skills-list');
-  list.innerHTML = '';
-  SKILL_DEFS.forEach(s => {
-    const cur = skills[s.id] || 0;
-    const maxOut = cur >= s.max;
-    const can = !maxOut && skillStars >= 1;
-    const row = document.createElement('div');
-    row.className = 'craft-row';
-    row.innerHTML = `<div><b>${s.ico} ${s.name} (${cur}/${s.max})</b><div style="font-size:11px;color:#cbd5e1">${s.desc(cur)}</div></div>`;
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.disabled = !can;
-    btn.textContent = maxOut ? 'МАКС' : '🌟 Вкачать (1)';
-    btn.onclick = () => {
-      if (!can) return;
-      skillStars -= 1;
-      skills[s.id] = cur + 1;
-      openSkillsModal();
-      updHUD();
-    };
-    row.appendChild(btn);
-    list.appendChild(row);
+  document.getElementById('skills-stars-cnt').textContent = '🌟 ' + skillStars;
+  const list = document.getElementById('skills-list'); list.innerHTML = '';
+  SKILL_DEFS.forEach(sk => {
+    const lvl = skills[sk.id] || 0, isMax = lvl >= sk.max, can = !isMax && skillStars >= 1;
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<div><b>' + sk.ico + ' ' + sk.name + ' (Ур. ' + lvl + '/' + sk.max + ')</b><div style="font-size:11px;color:#cbd5e1">' + sk.desc(lvl) + '</div></div>';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = !can; btn.textContent = isMax ? '✅ Макс.' : '🌟 Улучшить (1)';
+    btn.onclick = () => { if (!can) return; skillStars--; skills[sk.id] = lvl + 1; updHUD(); openSkillsModal(); };
+    row.appendChild(btn); list.appendChild(row);
   });
   document.getElementById('skills-modal').style.display = 'flex';
 }
 
-function openUpgModal() {
-  const list = document.getElementById('upg-list');
-  list.innerHTML = '';
-  const items = [
-    { k: 'speed', name: 'Скорость шага', ico: '👟', cost: 2 },
-    { k: 'mine', name: 'Скорость добычи', ico: '⛏️', cost: 2 },
-    { k: 'damage', name: 'Урон оружия', ico: '🔫', cost: 3 },
-    { k: 'magnet', name: 'Магнит подбора', ico: '🧲', cost: 2 }
-  ];
-  items.forEach(u => {
-    const lv = upg[u.k] || 0;
-    const price = u.cost * (lv + 1);
-    const row = document.createElement('div');
-    row.className = 'craft-row';
-    row.innerHTML = `<div><b>${u.ico} ${u.name} (Ур. ${lv})</b><div style="font-size:11px;color:#94a3b8">Цена: 🧪 ${price}</div></div>`;
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.disabled = sciencePts < price;
-    btn.textContent = 'Улучшить';
-    btn.onclick = () => {
-      if (sciencePts < price) return;
-      sciencePts -= price;
-      upg[u.k] = lv + 1;
-      openUpgModal();
-      updHUD();
-    };
-    row.appendChild(btn);
-    list.appendChild(row);
-  });
-  document.getElementById('upg-modal').style.display = 'flex';
-}
-
-function exchangeScienceToCoins() {
-  if (sciencePts <= 0) return;
-  const gain = sciencePts * 25;
-  coins += gain;
-  sciencePts = 0;
-  updHUD();
-}
-
-function openBuildingModal(b) {
-  if (b.type === 'furnace' || b.type === 'efurnace' || b.type === 'infFurnace') {
-    openedFurnace = b;
-    document.getElementById('furnace-title').textContent = `${RES_INFO[b.type]?.ico || '🔥'} ${RES_INFO[b.type]?.name || 'Печь'}`;
-    renderFurnaceModal();
-    document.getElementById('furnace-modal').style.display = 'flex';
-  } else if (b.type === 'chest') {
-    openedChest = b; b.store = b.store || {};
-    renderChestModal();
-    document.getElementById('chest-modal').style.display = 'flex';
-  } else if (b.type === 'fridge') {
-    openedFridge = b; b.store = b.store || {};
-    renderFridgeModal();
-    document.getElementById('fridge-modal').style.display = 'flex';
-  } else if (b.type === 'purifier') {
-    openedPurifier = b;
-    renderPurifierModal();
-    document.getElementById('purifier-modal').style.display = 'flex';
-  } else if (b.type === 'refinery') {
-    openedRefinery = b;
-    renderRefineryModal();
-    document.getElementById('refinery-modal').style.display = 'flex';
-  } else if (b.type === 'charger') {
-    openedCharger = b; b.store = b.store || {};
-    renderChargerModal();
-    document.getElementById('charger-modal').style.display = 'flex';
-  } else if (b.type === 'grinder') {
-    openedGrinder = b;
-    renderGrinderModal();
-    document.getElementById('grinder-modal').style.display = 'flex';
-  } else if (b.type === 'kitchen') {
-    openedKitchen = b;
-    renderKitchenModal();
-    document.getElementById('kitchen-modal').style.display = 'flex';
-  } else if (b.type === 'upgStation') {
-    openUpgModal();
-  } else if (b.type === 'pole' || b.type === 'panel' || b.type === 'windmill') {
-    openedPower = b;
-    renderPowerModal();
-    document.getElementById('power-modal').style.display = 'flex';
+function dropItemToGround(kind, cnt) {
+  const real = Math.min(cnt, inv[kind] || 0); if (real <= 0) return;
+  inv[kind] -= real;
+  for (let i = 0; i < real; i++) {
+    const ang = player.facing + (Math.random() - 0.5) * 0.7;
+    const dx = player.x + Math.cos(ang) * 38, dy = player.y + Math.sin(ang) * 38;
+    const bc = Math.floor(dx / TILE), br = Math.floor(dy / TILE);
+    if (buildings[bc + '_' + br]?.type === 'belt') items.push({ x: bc * TILE + 24, y: br * TILE + 24, kind });
+    else groundDrops.push({ x: dx, y: dy, kind, delay: 1.3 });
   }
-}
-
-function renderFurnaceModal() {
-  const b = openedFurnace; if (!b) return;
-  const body = document.getElementById('furnace-body');
-  const fuelRow = b.type === 'furnace' ? `<div>⚫ Топливо: <b>${b.fuel || 0}</b> <button class="btn" onclick="if((inv.coal||0)>0){inv.coal--;openedFurnace.fuel=(openedFurnace.fuel||0)+5;renderFurnaceModal();updHUD();}">+⚫</button></div>` : `<div style="color:#38bdf8">⚡ Питание от сети: ${Math.round((b.powerRatio || 0) * 100)}%</div>`;
-  body.innerHTML = `${fuelRow}
-    <div>Сырьё: <b>${RES_INFO[b.inItem]?.ico || '—'} ${b.inCnt || 0}</b>
-      <button class="btn" onclick="loadFurnace('iron')">+🔩</button>
-      <button class="btn" onclick="loadFurnace('copper')">+🥉</button>
-      <button class="btn" onclick="loadFurnace('rawBread')">+🥖</button>
-    </div>
-    <div>Готово: <b>${RES_INFO[b.outItem]?.ico || '—'} ${b.outCnt || 0}</b>
-      <button class="btn" onclick="if(openedFurnace.outCnt>0){inv[openedFurnace.outItem]=(inv[openedFurnace.outItem]||0)+openedFurnace.outCnt;openedFurnace.outCnt=0;openedFurnace.outItem=null;renderFurnaceModal();updHUD();}">Забрать</button>
-    </div>`;
-}
-
-function loadFurnace(item) {
-  const b = openedFurnace; if (!b || (inv[item] || 0) <= 0) return;
-  if (b.inItem && b.inItem !== item && (b.inCnt || 0) > 0) return;
-  inv[item]--; b.inItem = item; b.inCnt = (b.inCnt || 0) + 1;
-  renderFurnaceModal(); updHUD();
-}
-
-function renderChestModal() {
-  const b = openedChest; if (!b) return;
-  const body = document.getElementById('chest-body');
-  const entries = Object.entries(b.store || {}).filter(([, v]) => v > 0);
-  body.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="craft-row"><span>${RES_INFO[k]?.ico || ''} ${RES_INFO[k]?.name || k}: <b>${v}</b></span><button class="btn" onclick="inv['${k}']=(inv['${k}']||0)+${v};delete openedChest.store['${k}'];renderChestModal();updHUD();">Взять</button></div>`).join('') : '<div style="color:#94a3b8">Ящик пуст</div>';
-}
-
-function renderFridgeModal() {
-  const b = openedFridge; if (!b) return;
-  const body = document.getElementById('fridge-body');
-  const pwr = Math.round((b.powerRatio || 0) * 100);
-  const foodInInv = Object.keys(inv).filter(k => PERISHABLE_IDS.has(k) && inv[k] > 0);
-  const putBtns = foodInInv.map(k => `<button class="btn" onclick="inv['${k}']--;openedFridge.store['${k}']=(openedFridge.store['${k}']||0)+1;renderFridgeModal();updHUD();">+${RES_INFO[k].ico}</button>`).join(' ');
-  const entries = Object.entries(b.store || {}).filter(([, v]) => v > 0);
-  body.innerHTML = `<div style="font-size:12px;color:${pwr > 0 ? '#4ade80' : '#f87171'}">⚡ Охлаждение: ${pwr}% (${pwr > 0 ? 'Еда не портится' : 'БЕЗ ТОКА ПОРТИТСЯ!'})</div>
-    <div>Положить из инвентаря: ${putBtns || 'нет еды'}</div>` +
-    (entries.length ? entries.map(([k, v]) => `<div class="craft-row"><span>${RES_INFO[k]?.ico || ''} ${RES_INFO[k]?.name || k}: <b>${v}</b></span><button class="btn" onclick="inv['${k}']=(inv['${k}']||0)+${v};delete openedFridge.store['${k}'];renderFridgeModal();updHUD();">Взять</button></div>`).join('') : '<div style="color:#94a3b8">Холодильник пуст</div>');
-}
-
-function renderPurifierModal() {
-  const b = openedPurifier; if (!b) return;
-  document.getElementById('purifier-body').innerHTML = `
-    <div>🟤 Грязная вода: <b>${b.dirty || 0}</b> <button class="btn" onclick="if((inv.dirtyWater||0)>0){inv.dirtyWater--;openedPurifier.dirty=(openedPurifier.dirty||0)+1;renderPurifierModal();updHUD();}">+🟤</button></div>
-    <div>⚫ Фильтр (уголь): <b>${b.filter || 0}</b> <button class="btn" onclick="if((inv.coal||0)>0){inv.coal--;openedPurifier.filter=(openedPurifier.filter||0)+5;renderPurifierModal();updHUD();}">+⚫</button></div>
-    <div>🥤 Чистая вода: <b>${b.clean || 0}</b> <button class="btn" onclick="if((openedPurifier.clean||0)>0){inv.water=(inv.water||0)+openedPurifier.clean;openedPurifier.clean=0;renderPurifierModal();updHUD();}">Забрать</button></div>`;
-}
-
-function renderRefineryModal() {
-  const b = openedRefinery; if (!b) return;
-  const pwr = Math.round((b.powerRatio || 0) * 100);
-  const prog = Math.min(100, Math.round(((b.timer || 0) / 300) * 100));
-  document.getElementById('refinery-body').innerHTML = `
-    <div style="color:#c084fc">⚡ Питание НПЗ: ${pwr}% • Прогресс (5 мин): <b>${prog}%</b></div>
-    <div>🖤 Нефть в баке: <b>${b.oil || 0}</b> <button class="btn" onclick="if((inv.oil||0)>0){inv.oil--;openedRefinery.oil=(openedRefinery.oil||0)+1;renderRefineryModal();updHUD();}">+🖤</button></div>
-    <div>⛽ Готовый бензин: <b>${b.fuel || 0}</b> <button class="btn" onclick="if((openedRefinery.fuel||0)>0){inv.fuel=(inv.fuel||0)+openedRefinery.fuel;openedRefinery.fuel=0;renderRefineryModal();updHUD();}">Забрать</button></div>`;
-}
-
-function renderChargerModal() {
-  const b = openedCharger; if (!b) return;
-  const pwr = Math.round((b.powerRatio || 0) * 100);
-  const seeds = ['seedWheat', 'seedCarrot', 'seedBeet', 'seedMelon', 'seedPotato', 'rottenFood'];
-  const loadBtns = seeds.map(s => `<button class="btn" onclick="if((inv['${s}']||0)>0){inv['${s}']--;openedCharger.store['${s}']=(openedCharger.store['${s}']||0)+1;renderChargerModal();updHUD();}">+${RES_INFO[s].ico}</button>`).join(' ');
-  const entries = Object.entries(b.store || {}).filter(([, v]) => v > 0);
-  document.getElementById('charger-body').innerHTML = `
-    <div style="color:#4ade80">⚡ Питание станции: ${pwr}% (зарядка роботов ~3 мин при <20%)</div>
-    <div>Загрузить семена / удобрение (🤢): ${loadBtns}</div>` +
-    (entries.length ? entries.map(([k, v]) => `<div class="craft-row"><span>${RES_INFO[k]?.ico || ''} ${RES_INFO[k]?.name || k}: <b>${v}</b></span><button class="btn" onclick="inv['${k}']=(inv['${k}']||0)+${v};delete openedCharger.store['${k}'];renderChargerModal();updHUD();">Взять</button></div>`).join('') : '<div style="color:#94a3b8">Отсек пуст</div>');
-}
-
-function renderGrinderModal() {
-  const b = openedGrinder; if (!b) return;
-  const pwr = Math.round((b.powerRatio || 0) * 100);
-  document.getElementById('grinder-body').innerHTML = `
-    <div style="color:#fde047">⚡ Питание: ${pwr}%</div>
-    <div>🌾 Пшеница: <b>${b.wheat || 0}</b> <button class="btn" onclick="if((inv.wheat||0)>0){inv.wheat--;openedGrinder.wheat=(openedGrinder.wheat||0)+1;renderGrinderModal();updHUD();}">+🌾</button></div>
-    <div>🥡 Мука: <b>${b.flour || 0}</b> <button class="btn" onclick="if((openedGrinder.flour||0)>0){inv.flour=(inv.flour||0)+openedGrinder.flour;openedGrinder.flour=0;renderGrinderModal();updHUD();}">Забрать</button></div>`;
-}
-
-function renderKitchenModal() {
-  const list = document.getElementById('kitchen-list');
-  list.innerHTML = '';
-  KITCHEN_RECIPES.forEach(r => {
-    const ok = Object.entries(r.need).every(([k, n]) => (inv[k] || 0) >= n);
-    const reqStr = Object.entries(r.need).map(([k, n]) => `${RES_INFO[k]?.ico || ''} ${n}`).join(' ');
-    const row = document.createElement('div');
-    row.className = 'craft-row';
-    row.innerHTML = `<div><b>${RES_INFO[r.out]?.ico || ''} ${r.name}</b><div style="font-size:11px;color:#94a3b8">${reqStr}</div></div>`;
-    const btn = document.createElement('button');
-    btn.className = 'btn'; btn.disabled = !ok; btn.textContent = 'Приготовить';
-    btn.onclick = () => {
-      if (!Object.entries(r.need).every(([k, n]) => (inv[k] || 0) >= n)) return;
-      Object.entries(r.need).forEach(([k, n]) => { inv[k] -= n; });
-      inv[r.out] = (inv[r.out] || 0) + r.cnt;
-      gainXp(10); renderKitchenModal(); updHUD();
-    };
-    row.appendChild(btn); list.appendChild(row);
-  });
-}
-
-function renderPowerModal() {
-  const b = openedPower; if (!b) return;
-  document.getElementById('power-body').innerHTML = `
-    <div>Выработка сети: <b style="color:#4ade80">${b.netProd || 0} кВт</b></div>
-    <div>Потребление: <b style="color:#fbbf24">${b.netUse || 0} кВт</b></div>
-    <div>Обеспеченность приборов: <b style="color:#38bdf8">${Math.round((b.powerRatio || 0) * 100)}%</b></div>`;
-}
-
-function updatePowerNetwork() {
-  const all = Object.values(buildings);
-  const poles = all.filter(b => b.type === 'pole');
-  const gens = all.filter(b => b.type === 'panel' || b.type === 'windmill');
-  const consumers = all.filter(b => new Set(['efurnace', 'autocrafter', 'radar', 'refinery', 'charger', 'grinder', 'fridge', 'lamp']).has(b.type));
-
-  all.forEach(b => { b.powerRatio = 0; b.netProd = 0; b.netUse = 0; });
-  const visited = new Set();
-
-  poles.forEach(start => {
-    if (visited.has(start)) return;
-    const netPoles = new Array();
-    const q = new Array(start);
-    visited.add(start);
-    while (q.length) {
-      const cur = q.shift();
-      netPoles.push(cur);
-      poles.forEach(p => {
-        if (!visited.has(p) && Math.hypot(p.tx - cur.tx, p.ty - cur.ty) <= 7) {
-          visited.add(p); q.push(p);
-        }
-      });
-    }
-    const near = b => netPoles.some(p => Math.hypot(b.tx - p.tx, b.ty - p.ty) <= 5.5);
-    const netGens = gens.filter(near);
-    const netCons = consumers.filter(near);
-    const prod = netGens.reduce((s, g) => s + (g.type === 'windmill' ? 60 : 40), 0);
-    const use = netCons.reduce((s, c) => s + (c.type === 'lamp' ? 5 : 30), 0);
-    const ratio = use === 0 ? (prod > 0 ? 1 : 0) : Math.min(1, prod / use);
-    [...netPoles, ...netGens, ...netCons].forEach(b => { b.powerRatio = ratio; b.netProd = prod; b.netUse = use; });
-  });
-}
-
-function startMiningUnderPlayer() {
-  const tx = Math.floor(player.x / TILE), ty = Math.floor(player.y / TILE);
-  const td = getTileData(tx, ty);
-  const mult = 1 + (Math.random() < (skills.doubleOre || 0) * 0.15 ? 1 : 0);
-  if (new Set(['iron', 'copper', 'coal', 'stone']).has(td.type)) {
-    inv[td.type] = (inv[td.type] || 0) + mult;
-    gainXp(8); updHUD();
-  } else if (td.type === 'tree') {
-    const got = (2 + Math.floor(Math.random() * 2)) * mult;
-    inv.wood = (inv.wood || 0) + got;
-    if (Math.random() < 0.30) inv.apple = (inv.apple || 0) + 1;
-    buildings[tx + ',' + ty] = { terrainOverride: { type: 'ground', biome: td.biome } };
-    gainXp(10); updHUD();
-  } else if (td.type === 'ruin') {
-    inv.emerald = (inv.emerald || 0) + 1;
-    inv.gear = (inv.gear || 0) + 5;
-    buildings[tx + ',' + ty] = { terrainOverride: { type: 'ground', biome: td.biome } };
-    gainXp(35); updHUD();
-  }
-}
-
-function shootPistol() {
-  const now = performance.now();
-  if (now - player.lastShot < 280) return;
-  player.lastShot = now;
-  const spread = Math.max(0.02, 0.18 - (skills.accuracy || 0) * 0.03);
-  const ang = mouseAngle + (Math.random() - 0.5) * spread;
-  const crit = Math.random() < (skills.accuracy || 0) * 0.15;
-  const dmg = (25 + (upg.damage || 0) * 12) * (crit ? 2 : 1);
-  bullets.push({ x: player.x, y: player.y, vx: Math.cos(ang) * 580, vy: Math.sin(ang) * 580, dmg, life: 1.1 });
+  updHUD(); openInventoryModal();
 }
 
 function pickupNearbyDrops(manual) {
-  const rad = manual ? 95 : (42 + (upg.magnet || 0) * 28);
-  for (let i = drops.length - 1; i >= 0; i--) {
-    const d = drops[i];
-    if (Math.hypot(d.x - player.x, d.y - player.y) <= rad) {
-      inv[d.item] = (inv[d.item] || 0) + d.cnt;
-      drops.splice(i, 1);
-      updHUD();
+  let taken = 0;
+  for (let i = groundDrops.length - 1; i >= 0; i--) {
+    const d = groundDrops[i]; if (!manual && d.delay > 0) continue;
+    if (Math.hypot(d.x - player.x, d.y - player.y) < 44) { inv[d.kind] = (inv[d.kind] || 0) + 1; groundDrops.splice(i, 1); taken++; }
+  }
+  if (taken > 0) { addFloat(player.x, player.y - 22, '+' + taken + ' 📦', '#4ade80'); updHUD(); }
+}
+
+function openUpgraderModal() {
+  const list = document.getElementById('upg-list'); list.innerHTML = '';
+  UPGRADES.forEach(u => {
+    const lvl = upgLvl[u.id] || 0, cost = u.baseCost + lvl * u.step, isMax = lvl >= u.max, can = !isMax && (inv.iron || 0) >= cost;
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<div><b>' + u.ico + ' ' + u.name + '</b><div style="font-size:11px;color:#94a3b8">Ур. ' + lvl + '/' + u.max + (isMax ? '' : ' • 🔩 ' + cost) + '</div></div>';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.style.opacity = can ? '1' : '0.45'; btn.textContent = isMax ? 'Макс.' : 'Улучшить';
+    btn.onclick = () => { if (isMax || (inv.iron || 0) < cost) return; inv.iron -= cost; upgLvl[u.id] = lvl + 1; updHUD(); openUpgraderModal(); };
+    row.appendChild(btn); list.appendChild(row);
+  });
+  document.getElementById('upg-modal').style.display = 'flex';
+}
+function openFurnaceModal(b) {
+  openedFurnace = b;
+  const isElec = b.type === 'efurnace';
+  document.getElementById('furnace-title').textContent = isElec ? '⚡ Электропечь' : (b.type === 'infFurnace' ? '💠 Бесконечная Печь (' + (b.owner || 'Общая') + ')' : '🔥 Печь');
+  const body = document.getElementById('furnace-body');
+  const fuelRow = isElec
+    ? '<div style="font-size:12px;color:#38bdf8">⚡ Питание от сети: <b>' + Math.round((b.netEff || 0) * 100) + '%</b></div>'
+    : '<div style="display:flex;justify-content:space-between;align-items:center"><span>⚫ Топливо: <b>' + Number(b.fuel || 0).toFixed(1) + '</b></span><div><button class="btn" onclick="loadFurnace(\'coal\')">+1 ⚫ (' + (inv.coal || 0) + ')</button><button class="btn" onclick="loadFurnace(\'wood\')">+1 🪵 (' + (inv.wood || 0) + ')</button></div></div>';
+  body.innerHTML = fuelRow +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><span>🪨 Железная руда: <b>' + (b.inIron || 0) + '</b></span><div><button class="btn" onclick="loadFurnace(\'ironOre\')">+1 🪨 (' + (inv.ironOre || 0) + ')</button><button class="btn" onclick="unloadFurnace(\'ironOre\')">↩️</button></div></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><span>🟠 Медная руда: <b>' + (b.inCopper || 0) + '</b></span><div><button class="btn" onclick="loadFurnace(\'copperOre\')">+1 🟠 (' + (inv.copperOre || 0) + ')</button><button class="btn" onclick="unloadFurnace(\'copperOre\')">↩️</button></div></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><span>🥖 Сырой хлеб: <b>' + (b.inRawBread || 0) + '</b></span><div><button class="btn" onclick="loadFurnace(\'rawBread\')">+1 🥖 (' + (inv.rawBread || 0) + ')</button><button class="btn" onclick="unloadFurnace(\'rawBread\')">↩️</button></div></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #334155;padding-top:6px"><span>🔩 Слитки железа: <b>' + (b.outIron || 0) + '</b></span><button class="btn" style="border-color:#4ade80" onclick="takeFurnace(\'iron\')">Забрать</button></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><span>🥉 Слитки меди: <b>' + (b.outCopper || 0) + '</b></span><button class="btn" style="border-color:#4ade80" onclick="takeFurnace(\'copper\')">Забрать</button></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><span>🍞 Свежий хлеб: <b>' + (b.outBread || 0) + '</b></span><button class="btn" style="border-color:#4ade80" onclick="takeFurnace(\'bread\')">Забрать</button></div>';
+  document.getElementById('furnace-modal').style.display = 'flex';
+}
+function loadFurnace(k) {
+  if (!openedFurnace || (inv[k] || 0) <= 0) return;
+  inv[k]--;
+  if (k === 'coal' || k === 'wood') openedFurnace.fuel = (openedFurnace.fuel || 0) + (k === 'coal' ? 3 : 1);
+  else if (k === 'ironOre') openedFurnace.inIron = (openedFurnace.inIron || 0) + 1;
+  else if (k === 'copperOre') openedFurnace.inCopper = (openedFurnace.inCopper || 0) + 1;
+  else if (k === 'rawBread') openedFurnace.inRawBread = (openedFurnace.inRawBread || 0) + 1;
+  updHUD(); openFurnaceModal(openedFurnace); syncFactoryCloud(true);
+}
+function unloadFurnace(k) {
+  if (!openedFurnace) return;
+  if (k === 'ironOre' && (openedFurnace.inIron || 0) > 0) { openedFurnace.inIron--; inv.ironOre = (inv.ironOre || 0) + 1; }
+  if (k === 'copperOre' && (openedFurnace.inCopper || 0) > 0) { openedFurnace.inCopper--; inv.copperOre = (inv.copperOre || 0) + 1; }
+  if (k === 'rawBread' && (openedFurnace.inRawBread || 0) > 0) { openedFurnace.inRawBread--; inv.rawBread = (inv.rawBread || 0) + 1; }
+  updHUD(); openFurnaceModal(openedFurnace); syncFactoryCloud(true);
+}
+function takeFurnace(k) {
+  if (!openedFurnace) return;
+  if (k === 'iron' && (openedFurnace.outIron || 0) > 0) { inv.iron += openedFurnace.outIron; openedFurnace.outIron = 0; }
+  if (k === 'copper' && (openedFurnace.outCopper || 0) > 0) { inv.copper += openedFurnace.outCopper; openedFurnace.outCopper = 0; }
+  if (k === 'bread' && (openedFurnace.outBread || 0) > 0) { inv.bread = (inv.bread || 0) + openedFurnace.outBread; openedFurnace.outBread = 0; }
+  updHUD(); openFurnaceModal(openedFurnace); syncFactoryCloud(true);
+}
+
+function openChestModal(b) {
+  openedChest = b; b.store = b.store || {};
+  const body = document.getElementById('chest-body');
+  const total = Object.values(b.store).reduce((a, x) => a + x, 0);
+  body.innerHTML = '<div style="font-size:12px;color:#fbbf24">Заполнено: <b>' + total + ' / 500</b></div>';
+  Object.entries(b.store).forEach(([k, v]) => {
+    if (v <= 0) return;
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<span>' + (RES_INFO[k]?.ico || '📦') + ' ' + (RES_INFO[k]?.name || k) + ': <b>' + v + '</b></span>';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = 'Забрать всё';
+    btn.onclick = () => { inv[k] = (inv[k] || 0) + b.store[k]; b.store[k] = 0; updHUD(); openChestModal(b); syncFactoryCloud(true); };
+    row.appendChild(btn); body.appendChild(row);
+  });
+  document.getElementById('chest-modal').style.display = 'flex';
+}
+
+function openPurifierModal(b) {
+  openedPurifier = b;
+  document.getElementById('purifier-body').innerHTML =
+    '<div style="background:#060913;padding:10px;border-radius:12px;border:1px solid #334155;font-size:13px">' +
+      '<div>🧽 Ресурс фильтра: <b style="color:' + ((b.filterCharges || 0) > 0 ? '#4ade80' : '#f87171') + '">' + (b.filterCharges || 0) + ' / 10 бутылок</b></div>' +
+      '<div>🟫 Грязная вода: <b>' + (b.inDirty || 0) + '</b> • 🥤 Чистая вода: <b style="color:#38bdf8">' + (b.outClean || 0) + '</b></div></div>' +
+    '<div style="display:flex;gap:6px"><button class="btn" onclick="if((inv.filter||0)>0&&(openedPurifier.filterCharges||0)<=0){inv.filter--;openedPurifier.filterCharges=10;updHUD();openPurifierModal(openedPurifier);}">+1 🧽 Фильтр (' + (inv.filter || 0) + ')</button>' +
+      '<button class="btn" onclick="if((inv.dirtyWater||0)>0){inv.dirtyWater--;openedPurifier.inDirty=(openedPurifier.inDirty||0)+1;updHUD();openPurifierModal(openedPurifier);}">+1 🟫 Грязная (' + (inv.dirtyWater || 0) + ')</button>' +
+      '<button class="btn" style="background:#0284c7;color:#fff" onclick="if((openedPurifier.outClean||0)>0){inv.water=(inv.water||0)+openedPurifier.outClean;openedPurifier.outClean=0;updHUD();openPurifierModal(openedPurifier);}">Забрать 🥤</button></div>';
+  document.getElementById('purifier-modal').style.display = 'flex';
+}
+
+function openRefineryModal(b) {
+  openedRefinery = b; recomputePowerGrid();
+  const pct = Math.round((b.netEff || 0) * 100);
+  const leftSec = (b.inOil || 0) > 0 ? Math.max(0, Math.ceil(300 - (b.timer || 0))) : 300;
+  const mm = String(Math.floor(leftSec / 60)).padStart(2, '0'), ss = String(leftSec % 60).padStart(2, '0');
+  document.getElementById('refinery-body').innerHTML =
+    '<div style="background:#060913;padding:10px;border-radius:12px;border:1px solid #334155;font-size:13px">' +
+      '<div>⚡ Питание НПЗ: <b style="color:' + (pct > 0 ? '#38bdf8' : '#f87171') + '">' + pct + '%</b></div>' +
+      '<div>🛢️ Сырая нефть: <b>' + (b.inOil || 0) + '</b> • ⏳ Таймер (5 мин): <b>' + ((b.inOil || 0) > 0 ? (mm + ':' + ss) : 'Ждёт нефть') + '</b></div>' +
+      '<div>⛽ Бензин: <b style="color:#4ade80">' + (b.outGas || 0) + ' канистр</b></div></div>' +
+    '<div style="display:flex;gap:6px"><button class="btn" onclick="if((inv.crudeOil||0)>0){inv.crudeOil--;openedRefinery.inOil=(openedRefinery.inOil||0)+1;updHUD();openRefineryModal(openedRefinery);}">+1 🛢️ Нефть (' + (inv.crudeOil || 0) + ')</button>' +
+      '<button class="btn" style="background:#16a34a;color:#fff" onclick="if((openedRefinery.outGas||0)>0){inv.gasoline=(inv.gasoline||0)+openedRefinery.outGas;openedRefinery.outGas=0;updHUD();openRefineryModal(openedRefinery);}">Забрать ⛽</button></div>';
+  document.getElementById('refinery-modal').style.display = 'flex';
+}
+
+function openChargerModal(b) {
+  openedCharger = b; recomputePowerGrid(); b.farmStore = b.farmStore || {};
+  const pct = Math.round((b.netEff || 0) * 100);
+  const myLumber = lumberBots.filter(bot => bot.homeC === b.c && bot.homeR === b.r);
+  const myFarmers = farmerBots.filter(bot => bot.homeC === b.c && bot.homeR === b.r);
+  let botsHtml = myLumber.map((bot, i) => '<div>🤖 Лесоруб #' + (i + 1) + ': 🔋 <b>' + Math.round(bot.battery) + '%</b> (' + (bot.state === 'charge' ? 'Зарядка ~3 мин' : 'Рубит') + ')</div>').join('') +
+    myFarmers.map((bot, i) => '<div>🧑‍🌾 Фермер #' + (i + 1) + ': 🔋 <b>' + Math.round(bot.battery) + '%</b> • 💧 ' + bot.waterTank + '/10 (' + (bot.state === 'charge' ? 'Зарядка' : 'На грядках') + ')</div>').join('');
+  if (!botsHtml) botsHtml = '<div style="color:#94a3b8">Выбери 🤖 или 🧑‍🌾 на панели и кликни по станции!</div>';
+  const seedBtns = ['seedWheat', 'seedCarrot', 'seedBeet', 'seedMelon', 'seedPotato'].map(sk =>
+    '<button class="btn" style="padding:3px 6px;font-size:11px" onclick="if((inv[\'' + sk + '\']||0)>0){inv[\'' + sk + '\']--;openedCharger.farmStore[\'' + sk + '\']=(openedCharger.farmStore[\'' + sk + '\']||0)+1;updHUD();openChargerModal(openedCharger);}">+1 ' + RES_INFO[sk].ico + ' (' + (openedCharger.farmStore[sk] || 0) + ')</button>'
+  ).join('');
+  const fertBtn = '<button class="btn" style="padding:3px 6px;font-size:11px;border-color:#84cc16" onclick="if((inv.rottenFood||0)>0){inv.rottenFood--;openedCharger.farmStore.rottenFood=(openedCharger.farmStore.rottenFood||0)+1;updHUD();openChargerModal(openedCharger);}">+1 🤢 (' + (openedCharger.farmStore.rottenFood || 0) + ')</button>';
+  const storeEntries = Object.entries(b.farmStore).filter(([, v]) => v > 0).map(([k, v]) => (RES_INFO[k]?.ico || '📦') + ' ' + v).join(' • ') || 'пусто';
+  document.getElementById('charger-body').innerHTML =
+    '<div style="background:#060913;padding:10px;border-radius:12px;border:1px solid #334155;font-size:12px">' +
+      '<div>⚡ Питание станции: <b style="color:' + (pct > 0 ? '#38bdf8' : '#f87171') + '">' + pct + '%</b></div>' +
+      '<div style="margin:5px 0">' + botsHtml + '</div>' +
+      '<div>🪵 Доски: <b>' + (b.woodStore || 0) + '/500</b> • 🌾 Склад: <b style="color:#4ade80">' + storeEntries + '</b></div></div>' +
+    '<div style="display:flex;gap:4px;flex-wrap:wrap">' + seedBtns + fertBtn + '</div>' +
+    '<button class="btn" style="background:#16a34a;color:#fff" onclick="takeAllChargerLoot()">📥 Забрать доски и урожай</button>';
+  document.getElementById('charger-modal').style.display = 'flex';
+}
+function takeAllChargerLoot() {
+  if (!openedCharger) return;
+  if ((openedCharger.woodStore || 0) > 0) { inv.wood = (inv.wood || 0) + openedCharger.woodStore; openedCharger.woodStore = 0; }
+  if (openedCharger.farmStore) {
+    Object.entries(openedCharger.farmStore).forEach(([k, v]) => {
+      if (v > 0 && !k.startsWith('seed') && k !== 'rottenFood') { inv[k] = (inv[k] || 0) + v; openedCharger.farmStore[k] = 0; }
+    });
+  }
+  updHUD(); openChargerModal(openedCharger); syncFactoryCloud(true);
+}
+
+function openGrinderModal(b) {
+  openedGrinder = b; recomputePowerGrid();
+  const pct = Math.round((b.netEff || 0) * 100);
+  document.getElementById('grinder-body').innerHTML =
+    '<div style="background:#060913;padding:10px;border-radius:12px;border:1px solid #334155;font-size:13px">' +
+      '<div>⚡ Питание: <b style="color:' + (pct > 0 ? '#38bdf8' : '#f87171') + '">' + pct + '%</b></div>' +
+      '<div>🌾 Пшеница: <b>' + (b.inWheat || 0) + '</b> • 🥡 Мука: <b style="color:#4ade80">' + (b.outFlour || 0) + '</b></div></div>' +
+    '<div style="display:flex;gap:6px"><button class="btn" onclick="if((inv.wheat||0)>0){inv.wheat--;openedGrinder.inWheat=(openedGrinder.inWheat||0)+1;updHUD();openGrinderModal(openedGrinder);}">+1 🌾 Засыпать (' + (inv.wheat || 0) + ')</button>' +
+      '<button class="btn" style="background:#16a34a;color:#fff" onclick="if((openedGrinder.outFlour||0)>0){inv.flour=(inv.flour||0)+openedGrinder.outFlour;openedGrinder.outFlour=0;updHUD();openGrinderModal(openedGrinder);}">Забрать 🥡</button></div>';
+  document.getElementById('grinder-modal').style.display = 'flex';
+}
+
+function openKitchenModal(b) {
+  openedKitchen = b;
+  const list = document.getElementById('kitchen-list'); list.innerHTML = '';
+  KITCHEN_RECIPES.forEach(rec => {
+    const can = Object.entries(rec.need).every(([k, v]) => (inv[k] || 0) >= v);
+    const reqTxt = Object.entries(rec.need).map(([k, v]) => RES_INFO[k].ico + ' ' + (inv[k] || 0) + '/' + v).join(' + ');
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<div><b>' + rec.ico + ' ' + rec.name + '</b><div style="font-size:11px;color:#94a3b8">' + reqTxt + '</div></div>';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = !can; btn.textContent = 'Приготовить';
+    btn.onclick = () => { if (!can) return; Object.entries(rec.need).forEach(([k, v]) => { inv[k] -= v; }); inv[rec.out] = (inv[rec.out] || 0) + rec.cnt; addPlayerXp(12); updHUD(); openKitchenModal(b); };
+    row.appendChild(btn); list.appendChild(row);
+  });
+  document.getElementById('kitchen-modal').style.display = 'flex';
+}
+
+function openFridgeModal(b) {
+  openedFridge = b; recomputePowerGrid(); b.store = b.store || {};
+  const pct = Math.round((b.netEff || 0) * 100);
+  const invFoods = [...PERISHABLE_IDS, 'water'].filter(k => (inv[k] || 0) > 0);
+  let html = '<div style="background:#060913;padding:9px;border-radius:12px;border:1px solid #334155;font-size:12px">⚡ Охлаждение: <b style="color:' + (pct > 0 ? '#4ade80' : '#f87171') + '">' + (pct > 0 ? pct + '% (не портится)' : 'НЕТ ТОКА!') + '</b></div>';
+  if (invFoods.length) {
+    html += '<div style="display:flex;gap:4px;flex-wrap:wrap">' + invFoods.map(k => '<button class="btn" style="padding:3px 7px;font-size:11px" onclick="inv[\'' + k + '\']--;openedFridge.store[\'' + k + '\']=(openedFridge.store[\'' + k + '\']||0)+1;updHUD();openFridgeModal(openedFridge);">+1 ' + RES_INFO[k].ico + ' (' + inv[k] + ')</button>').join('') + '</div>';
+  }
+  Object.entries(b.store).forEach(([k, v]) => {
+    if (v <= 0) return;
+    html += '<div class="craft-row"><span>' + (RES_INFO[k]?.ico || '🧊') + ' ' + (RES_INFO[k]?.name || k) + ': <b>' + v + '</b></span><button class="btn" onclick="inv[\'' + k + '\']=(inv[\'' + k + '\']||0)+openedFridge.store[\'' + k + '\'];openedFridge.store[\'' + k + '\']=0;updHUD();openFridgeModal(openedFridge);">Забрать</button></div>';
+  });
+  document.getElementById('fridge-body').innerHTML = html;
+  document.getElementById('fridge-modal').style.display = 'flex';
+}
+
+const ELEC_TYPES = new Set(['panel', 'windmill', 'pole', 'efurnace', 'lamp', 'autocrafter', 'radar', 'refinery', 'charger', 'grinder', 'fridge']);
+const ELEC_LOAD  = { efurnace: 55, lamp: 15, autocrafter: 70, radar: 85, refinery: 90, charger: 60, grinder: 45, fridge: 35 };
+
+function recomputePowerGrid() {
+  powerWires = new Array(); radarActive = false;
+  const nodes = Object.values(buildings).filter(b => ELEC_TYPES.has(b.type));
+  nodes.forEach(n => { n.netEff = 0; n.netProd = 0; n.netLoad = 0; n.hasPanel = false; });
+  const visited = new Set();
+  for (const start of nodes) {
+    const sk = start.c + '_' + start.r;
+    if (visited.has(sk)) continue;
+    const comp = new Array();
+    const q = new Array(start);
+    visited.add(sk);
+    while (q.length) {
+      const cur = q.shift(); comp.push(cur);
+      const maxR = (cur.type === 'pole' ? 6.5 : 4.6);
+      for (const oth of nodes) {
+        const ok = oth.c + '_' + oth.r, dist = Math.hypot(cur.c - oth.c, cur.r - oth.r), lim = Math.max(maxR, oth.type === 'pole' ? 6.5 : 4.6);
+        if (dist > 0 && dist <= lim) {
+          if (cur.c < oth.c || (cur.c === oth.c && cur.r < oth.r)) powerWires.push({ a: cur, b: oth });
+          if (!visited.has(ok)) { visited.add(ok); q.push(oth); }
+        }
+      }
     }
+    const hasPanel = comp.some(x => x.type === 'panel');
+    const prod = comp.filter(x => x.type === 'windmill').length * 100;
+    const load = comp.reduce((s, x) => s + (ELEC_LOAD[x.type] || 0), 0);
+    const eff = (!hasPanel || prod <= 0) ? 0 : (load <= 0 ? 1 : Math.min(1, prod / load));
+    comp.forEach(x => { x.hasPanel = hasPanel; x.netProd = prod; x.netLoad = load; x.netEff = eff; if (x.type === 'radar' && eff > 0.15) radarActive = true; });
   }
 }
 
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let mouseAngle = 0;
-function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
-window.addEventListener('resize', resize); resize();
+function openPowerModal(b) {
+  openedPower = b; recomputePowerGrid();
+  const pct = Math.round((b.netEff || 0) * 100);
+  document.getElementById('power-body').innerHTML =
+    '<div style="background:#060913;padding:10px;border-radius:12px;border:1px solid #334155;font-size:12px">' +
+      '<div>🔌 Щиток: <b style="color:' + (b.hasPanel ? '#4ade80' : '#f87171') + '">' + (b.hasPanel ? 'Подключён' : 'НЕТ ЩИТКА!') + '</b></div>' +
+      '<div>🌬️ Выработка: <b style="color:#38bdf8">' + (b.netProd || 0) + ' кВт</b> • ⚡ Нагрузка: <b style="color:#fbbf24">' + (b.netLoad || 0) + ' кВт</b> • 📊 Мощность: <b>' + pct + '%</b></div></div>';
+  document.getElementById('power-modal').style.display = 'flex';
+}
 
-const keys = {};
+function openTraderModal() {
+  if (!trader) return;
+  document.getElementById('trader-em-cnt').textContent = '💚 ' + (inv.emerald || 0);
+  const body = document.getElementById('trader-body'); body.innerHTML = '';
+  trader.offers.forEach(off => {
+    const row = document.createElement('div'); row.className = 'craft-row';
+    const can = (inv[off.give] || 0) >= off.giveCnt;
+    row.innerHTML = '<span>Отдать <b>' + off.giveCnt + ' ' + RES_INFO[off.give].ico + '</b> → Получить <b>' + off.getCnt + ' ' + RES_INFO[off.get].ico + ' ' + RES_INFO[off.get].name + '</b></span>';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.style.opacity = can ? '1' : '0.45'; btn.textContent = 'Обменять';
+    btn.onclick = () => { if (!can) return; inv[off.give] -= off.giveCnt; inv[off.get] = (inv[off.get] || 0) + off.getCnt; updHUD(); openTraderModal(); };
+    row.appendChild(btn); body.appendChild(row);
+  });
+  document.getElementById('trader-modal').style.display = 'flex';
+}
+
+function getPlayerSaveKey(srv) { return 'FACT_P_' + srv + '_' + (localStorage.getItem('gc_active_user_v1') || 'guest'); }
+function savePlayerProgressLocal() {
+  if (!serverId) return;
+  try { localStorage.setItem(getPlayerSaveKey(serverId), JSON.stringify({ inv, upgLvl, hotbarSlots, science, hunger, thirst, playerLvl, playerXp, skillStars, skills, packedCarFuel, x: Math.round(player.x), y: Math.round(player.y) })); } catch (e) {}
+}
+async function savePlayerProgressCloud() {
+  if (!serverId) return;
+  savePlayerProgressLocal();
+  const key = getPlayerSaveKey(serverId), raw = localStorage.getItem(key);
+  if (!raw) return;
+  try {
+    await fetch(SB_URL + '/rest/v1/saves?on_conflict=player_id', { method: 'POST', headers: { ...sbHeaders, 'Prefer': 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ player_id: key, save_data: raw }) });
+  } catch (e) {}
+}
+function applySavedPlayer(d) {
+  if (!d) return;
+  if (d.inv) Object.assign(inv, d.inv);
+  if (d.upgLvl) Object.assign(upgLvl, d.upgLvl);
+  if (Array.isArray(d.hotbarSlots) && d.hotbarSlots.length === 9) hotbarSlots = d.hotbarSlots;
+  if (typeof d.science === 'number') science = d.science;
+  if (typeof d.hunger === 'number') hunger = d.hunger;
+  if (typeof d.thirst === 'number') thirst = d.thirst;
+  if (typeof d.playerLvl === 'number') playerLvl = d.playerLvl;
+  if (typeof d.playerXp === 'number') playerXp = d.playerXp;
+  if (typeof d.skillStars === 'number') skillStars = d.skillStars;
+  if (d.skills) Object.assign(skills, d.skills);
+  if (d.packedCarFuel !== undefined) packedCarFuel = d.packedCarFuel;
+  if (typeof d.x === 'number') player.x = d.x;
+  if (typeof d.y === 'number') player.y = d.y;
+}
+
+async function joinServer(id) {
+  serverId = id;
+  document.getElementById('server-modal').style.display = 'none';
+  document.getElementById('ui-srv').textContent = '🌐 Сервер ' + id;
+  try { const loc = localStorage.getItem(getPlayerSaveKey(id)); if (loc) applySavedPlayer(JSON.parse(loc)); } catch (e) {}
+  updHUD();
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/saves?player_id=eq.' + encodeURIComponent(getPlayerSaveKey(id)) + '&select=save_data', { headers: sbHeaders });
+    if (r.ok) { const rows = await r.json(); if (rows && rows[0] && rows[0].save_data) { applySavedPlayer(JSON.parse(rows[0].save_data)); updHUD(); } }
+    await syncFactoryCloud(false);
+  } catch (e) {}
+}
+
+async function pollServerCounts() {
+  if (serverId) return;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/saves?player_id=like.FACT_LIVE_*&select=save_data', { headers: sbHeaders });
+    const rows = await r.json(), now = Date.now(), c = { 1: 0, 2: 0, 3: 0 };
+    rows.forEach(row => { try { const d = JSON.parse(row.save_data); if (now - d.t < 15000 && c[d.srv] !== undefined) c[d.srv]++; } catch (e) {} });
+    [1, 2, 3].forEach(s => { const el = document.getElementById('srv-cnt-' + s); if (el) el.textContent = '👥 ' + c[s]; });
+  } catch (e) {}
+}
+setInterval(pollServerCounts, 3000); pollServerCounts();
+
+async function syncFastPlayers() {
+  if (!serverId) return;
+  const nick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  const liveKey = 'FACT_LIVE_' + serverId + '_' + SESSION_ID;
+  try {
+    await fetch(SB_URL + '/rest/v1/saves?on_conflict=player_id', {
+      method: 'POST', headers: { ...sbHeaders, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        player_id: liveKey,
+        save_data: JSON.stringify({
+          srv: serverId, sid: SESSION_ID, nick,
+          x: Math.round(player.x), y: Math.round(player.y),
+          vx: Math.round(player.vx), vy: Math.round(player.vy),
+          facing: Number(player.facing.toFixed(2)), hand: selTool, swing: swingT > 0 ? 1 : 0, t: Date.now()
+        })
+      })
+    });
+    const r = await fetch(SB_URL + '/rest/v1/saves?player_id=like.FACT_LIVE_' + serverId + '_*&select=save_data', { headers: sbHeaders });
+    const rows = await r.json(), now = Date.now(), seen = new Set([SESSION_ID]);
+    rows.forEach(row => {
+      try {
+        const p = JSON.parse(row.save_data);
+        if (!p.sid || p.sid === SESSION_ID || now - p.t > 15000) return;
+        seen.add(p.sid);
+        if (!remoteEngineers[p.sid]) remoteEngineers[p.sid] = { ...p, rx: p.x, ry: p.y }; else Object.assign(remoteEngineers[p.sid], p);
+      } catch (e) {}
+    });
+    Object.keys(remoteEngineers).forEach(k => { if (!seen.has(k)) delete remoteEngineers[k]; });
+    document.getElementById('ui-online').textContent = '👥 ' + (Object.keys(remoteEngineers).length + 1);
+  } catch (e) {}
+}
+setInterval(syncFastPlayers, 350);
+
+async function syncFactoryCloud(push) {
+  if (!serverId) return;
+  const worldKey = 'FACT_WORLD_' + serverId;
+  try {
+    if (push) {
+      await fetch(SB_URL + '/rest/v1/saves?on_conflict=player_id', { method: 'POST', headers: { ...sbHeaders, 'Prefer': 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ player_id: worldKey, save_data: JSON.stringify({ buildings }) }) });
+    } else {
+      const r = await fetch(SB_URL + '/rest/v1/saves?player_id=eq.' + encodeURIComponent(worldKey) + '&select=save_data', { headers: sbHeaders });
+      const rows = await r.json();
+      if (rows && rows[0] && rows[0].save_data) {
+        const d = JSON.parse(rows[0].save_data);
+        if (d.buildings) {
+          Object.entries(d.buildings).forEach(([k, nb]) => {
+            const cur = buildings[k];
+            if (cur && cur.type === nb.type) {
+              nb.inIron = cur.inIron || 0; nb.inCopper = cur.inCopper || 0; nb.fuel = cur.fuel || 0;
+              nb.outIron = cur.outIron || 0; nb.outCopper = cur.outCopper || 0; nb.inRawBread = cur.inRawBread || 0; nb.outBread = cur.outBread || 0;
+              nb.timer = cur.timer || 0;
+              if (cur.store) nb.store = cur.store;
+            }
+          });
+          buildings = d.buildings; recomputePowerGrid();
+        }
+      }
+    }
+  } catch (e) {}
+}
+setInterval(() => { if (serverId) syncFactoryCloud(false); }, 2000);
+
+async function sendChatMsg() {
+  if (!serverId) return;
+  const inp = document.getElementById('chat-input'), txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  const nick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  appendChat(nick, txt);
+  try { await fetch(SB_URL + '/rest/v1/saves', { method: 'POST', headers: sbHeaders, body: JSON.stringify({ player_id: 'FACT_CHAT_' + serverId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), save_data: JSON.stringify({ nick, txt, t: Date.now() }) }) }); } catch (e) {}
+}
+function appendChat(nick, txt) {
+  const box = document.getElementById('chat-msgs'), div = document.createElement('div');
+  div.innerHTML = '<b style="color:#38bdf8">' + nick + ':</b> ' + txt.replace(/</g, '&lt;');
+  box.appendChild(div); while (box.children.length > 30) box.removeChild(box.firstChild); box.scrollTop = box.scrollHeight;
+}
+async function pollChat() {
+  if (!serverId) return;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/saves?player_id=like.FACT_CHAT_' + serverId + '_*&select=save_data', { headers: sbHeaders });
+    const rows = await r.json();
+    const msgs = rows.map(x => { try { return JSON.parse(x.save_data); } catch (e) { return null; } }).filter(x => x && x.t > lastChatId).sort((a, b) => a.t - b.t);
+    msgs.forEach(m => { lastChatId = Math.max(lastChatId, m.t); appendChat(m.nick, m.txt); });
+  } catch (e) {}
+}
+setInterval(pollChat, 1800);
+
+function startMiningUnderPlayer() {
+  const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
+  const res = getTileAt(c, r);
+  if (!res || res === 'water' || res === 'oilSpot') { addFloat(player.x, player.y - 20, 'Встань на жилу руды или у дерева!', '#94a3b8'); return; }
+  if (res === 'tree') {
+    choppedTrees.add(c + '_' + r);
+    const got = 3 + Math.floor(Math.random() * 3), gotApple = Math.random() < 0.30 ? 1 : 0;
+    inv.wood = (inv.wood || 0) + got;
+    if (gotApple) inv.apple = (inv.apple || 0) + 1;
+    swingT = 0.25; spawnParticles(c * TILE + 24, r * TILE + 24, '#854d0e', 10);
+    addFloat(c * TILE + 24, r * TILE, '+' + got + ' 🪵' + (gotApple ? ' +1 🍎 Яблоко!' : ' Доски!'), gotApple ? '#4ade80' : '#fbbf24');
+    addPlayerXp(10); updHUD(); return;
+  }
+  if (res === 'ruin') {
+    brokenRuins.add(c + '_' + r);
+    inv.emerald = (inv.emerald || 0) + 1; inv.gear = (inv.gear || 0) + 3;
+    spawnParticles(c * TILE + 24, r * TILE + 24, '#fde047', 12);
+    addFloat(c * TILE + 24, r * TILE, '🏛️ Тайник! +1💚 +3⚙️', '#fde047');
+    addPlayerXp(40); updHUD(); return;
+  }
+  miningTask = { c, r, res, progress: 0, duration: getMineDuration() };
+  swingT = 0.25;
+}
+
+function shootPistol(angOverride) {
+  if (shootCd > 0) return;
+  if ((inv.ammo || 0) <= 0) { addFloat(player.x, player.y - 20, 'Нет патронов! Скрафти в E', '#f87171'); return; }
+  inv.ammo--; shootCd = 0.24; updHUD();
+  const accLvl = skills.accuracy || 0;
+  const spread = Math.max(0, (0.14 - accLvl * 0.028) * (Math.random() - 0.5));
+  const ang = (typeof angOverride === 'number' ? angOverride : player.facing) + spread;
+  const crit = Math.random() < accLvl * 0.15;
+  bullets.push({ x: player.x + Math.cos(ang) * 18, y: player.y + Math.sin(ang) * 18, vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620, crit, life: 0.75 });
+}
+
+function placeOrRemoveAt(c, r, forceErase) {
+  if (!serverId || c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  const key = c + '_' + r, ex = buildings[key], tile = getTileAt(c, r);
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  const dist = Math.hypot((c * TILE + 24) - player.x, (r * TILE + 24) - player.y);
+
+  if (forceErase || selTool === 'erase') {
+    if (ex) {
+      if (ex.type === 'infFurnace' && (!ex.ownerSid || ex.ownerSid === SESSION_ID || ex.owner === myNick)) {
+        inv.infFurnace = (inv.infFurnace || 0) + 1;
+        addFloat(c * TILE + 24, r * TILE, '+1 💠 Бесконечная печь вернулась!', '#38bdf8');
+      } else if (PLACEABLE_IDS.has(ex.type) && ex.type !== 'infFurnace') {
+        inv[ex.type] = (inv[ex.type] || 0) + 1;
+      }
+      delete buildings[key]; recomputePowerGrid(); updHUD(); syncFactoryCloud(true);
+    }
+    return;
+  }
+
+  if (FOOD_ITEMS[selTool]) { consumeFoodItem(selTool); return; }
+
+  if (tile === 'water' && (!ex || ex.type !== 'bridge')) {
+    if (selTool === 'bottle' && (inv.bottle || 0) > 0 && dist < 95) {
+      inv.bottle--; inv.dirtyWater = (inv.dirtyWater || 0) + 1;
+      addFloat(c * TILE + 24, r * TILE, '🍶 → 🟫 Набрана грязная вода!', '#d97706'); updHUD(); return;
+    }
+    if (selTool === 'wateringCan' && dist < 95) {
+      wateringCharges = 10; addFloat(c * TILE + 24, r * TILE, '🚿 Лейка наполнена (10/10)!', '#38bdf8'); updHUD(); return;
+    }
+    if (selTool === 'bridge' && (inv.bridge || 0) > 0) {
+      inv.bridge--; buildings[key] = { type: 'bridge', c, r, dir: dirIdx, hp: 120 }; updHUD(); syncFactoryCloud(true); return;
+    }
+    addFloat(c * TILE + 24, r * TILE, 'На воде нельзя строить! Нужен 🌉 Мост', '#38bdf8'); return;
+  }
+
+  if (tile === 'tree') {
+    if (selTool === 'pickaxe' && dist < 95) {
+      choppedTrees.add(key);
+      const got = 3 + Math.floor(Math.random() * 3), gotApple = Math.random() < 0.30 ? 1 : 0;
+      inv.wood = (inv.wood || 0) + got; if (gotApple) inv.apple = (inv.apple || 0) + 1;
+      swingT = 0.25; spawnParticles(c * TILE + 24, r * TILE + 24, '#854d0e', 10);
+      addFloat(c * TILE + 24, r * TILE, '+' + got + ' 🪵' + (gotApple ? ' +1 🍎 Яблоко!' : ' Доски!'), gotApple ? '#4ade80' : '#fbbf24');
+      addPlayerXp(10); updHUD();
+    } else addFloat(c * TILE + 24, r * TILE, 'Сруби дерево киркой (⛏️)!', '#fbbf24');
+    return;
+  }
+
+  if (tile === 'ruin' && selTool === 'pickaxe' && dist < 95) {
+    brokenRuins.add(key);
+    inv.emerald = (inv.emerald || 0) + 1; inv.gear = (inv.gear || 0) + 3;
+    spawnParticles(c * TILE + 24, r * TILE + 24, '#fde047', 12);
+    addFloat(c * TILE + 24, r * TILE, '🏛️ Тайник! +1💚 +3⚙️', '#fde047');
+    addPlayerXp(40); updHUD(); return;
+  }
+
+  if (selTool === 'carBox') {
+    if (packedCarFuel === null) {
+      const targetCar = (ex && ex.type === 'car') ? ex : drivingCar;
+      if (targetCar && Math.hypot((targetCar.c * TILE + 24) - player.x, (targetCar.r * TILE + 24) - player.y) < 105) {
+        if (drivingCar === targetCar) drivingCar = null;
+        packedCarFuel = Math.max(0, Math.round(targetCar.fuel || 0));
+        delete buildings[targetCar.c + '_' + targetCar.r];
+        addFloat(player.x, player.y - 24, '🪄 Машина убрана в коробочку (⛽ ' + packedCarFuel + '%)!', '#c084fc');
+        updHUD(); syncFactoryCloud(true);
+      } else addFloat(c * TILE + 24, r * TILE, 'Нажми по 🚙 Машине рядом!', '#c084fc');
+      return;
+    }
+    if (ex) { addFloat(c * TILE + 24, r * TILE, 'Место занято!', '#f87171'); return; }
+    buildings[key] = { type: 'car', c, r, dir: dirIdx, fuel: packedCarFuel, hp: 200 };
+    packedCarFuel = null; addFloat(c * TILE + 24, r * TILE, '🚙 Машина развёрнута!', '#4ade80'); updHUD(); syncFactoryCloud(true); return;
+  }
+
+  if (selTool === 'lumberBot' || selTool === 'farmerBot') {
+    const isLumber = selTool === 'lumberBot';
+    const homeSt = (ex && ex.type === 'charger') ? ex : Object.values(buildings).find(b => b.type === 'charger' && Math.hypot(b.c - c, b.r - r) <= 2.5);
+    if (!homeSt) { addFloat(c * TILE + 24, r * TILE, 'Ставь робота на ⚡ Зарядную станцию!', '#fbbf24'); return; }
+    inv[selTool]--;
+    if (isLumber) lumberBots.push({ x: homeSt.c * TILE + 24, y: homeSt.r * TILE + 24, homeC: homeSt.c, homeR: homeSt.r, battery: 100, cargoWood: 0, cargoApples: 0, state: 'charge', targetC: null, targetR: null, chopTimer: 0 });
+    else farmerBots.push({ x: homeSt.c * TILE + 24, y: homeSt.r * TILE + 24, homeC: homeSt.c, homeR: homeSt.r, battery: 100, waterTank: 10, cargo: {}, state: 'charge', targetC: null, targetR: null, taskType: null, workTimer: 0 });
+    addFloat(homeSt.c * TILE + 24, homeSt.r * TILE - 12, (isLumber ? '🤖 Лесоруб' : '🧑‍🌾 Фермер') + ' привязан к станции!', '#4ade80');
+    updHUD(); return;
+  }
+
+  if (selTool === 'hoe') {
+    if (dist > 95 || ex || tile !== null) { addFloat(c * TILE + 24, r * TILE, 'Нужна чистая земля рядом!', '#fbbf24'); return; }
+    buildings[key] = { type: 'farmPlot', c, r, crop: null, watered: false, fertilized: false, growSec: 0, hp: 60 };
+    swingT = 0.25; addFloat(c * TILE + 24, r * TILE, '🌱 Грядка вспахана!', '#4ade80'); syncFactoryCloud(true); return;
+  }
+
+  if (ex && ex.type === 'farmPlot') {
+    if (dist > 95) return;
+    if (ex.crop && (ex.growSec || 0) >= 300) {
+      const info = CROP_MAP[ex.crop], outKey = ex.fertilized ? (info.out + 'Fert') : info.out;
+      const cnt = 2 + Math.floor(Math.random() * 3);
+      inv[outKey] = (inv[outKey] || 0) + cnt; inv[ex.crop] = (inv[ex.crop] || 0) + 1;
+      ex.crop = null; ex.watered = false; ex.fertilized = false; ex.growSec = 0;
+      addFloat(c * TILE + 24, r * TILE, '🧺 +' + cnt + ' ' + info.ico + (outKey.endsWith('Fert') ? ' (✨ ×1.5!)' : ''), '#4ade80');
+      addPlayerXp(20); updHUD(); syncFactoryCloud(true); return;
+    }
+    if (!ex.crop && CROP_MAP[selTool] && (inv[selTool] || 0) > 0) {
+      inv[selTool]--; ex.crop = selTool; ex.growSec = 0; addFloat(c * TILE + 24, r * TILE, '🌱 Посажено: ' + CROP_MAP[selTool].name, '#86efac'); updHUD(); syncFactoryCloud(true); return;
+    }
+    if (selTool === 'wateringCan' && wateringCharges > 0 && !ex.watered) {
+      wateringCharges--; ex.watered = true; addFloat(c * TILE + 24, r * TILE, '💧 Полито (рост 5 мин)!', '#38bdf8'); updHUD(); syncFactoryCloud(true); return;
+    }
+    if (selTool === 'rottenFood' && (inv.rottenFood || 0) > 0 && !ex.fertilized) {
+      inv.rottenFood--; ex.fertilized = true; addFloat(c * TILE + 24, r * TILE, '✨ Удобрено (сытость ×1.5)!', '#a3e635'); updHUD(); syncFactoryCloud(true); return;
+    }
+    return;
+  }
+
+  if (ex && ex.type !== 'bridge') {
+    if (ex.type === 'car') {
+      if (drivingCar === ex) { drivingCar = null; return; }
+      if ((ex.fuel || 0) <= 5 && (inv.gasoline || 0) > 0) { inv.gasoline--; ex.fuel = (ex.fuel || 0) + 100; updHUD(); }
+      if ((ex.fuel || 0) <= 0) { addFloat(c * TILE + 24, r * TILE, 'Нет бензина ⛽!', '#f87171'); return; }
+      drivingCar = ex; player.x = c * TILE + 24; player.y = r * TILE + 24; return;
+    }
+    if (ex.type === 'furnace' || ex.type === 'infFurnace' || ex.type === 'efurnace') openFurnaceModal(ex);
+    else if (ex.type === 'chest') openChestModal(ex);
+    else if (ex.type === 'upgrader') openUpgraderModal();
+    else if (ex.type === 'purifier') openPurifierModal(ex);
+    else if (ex.type === 'refinery') openRefineryModal(ex);
+    else if (ex.type === 'charger') openChargerModal(ex);
+    else if (ex.type === 'grinder') openGrinderModal(ex);
+    else if (ex.type === 'kitchen') openKitchenModal(ex);
+    else if (ex.type === 'fridge') openFridgeModal(ex);
+    else if (ELEC_TYPES.has(ex.type)) openPowerModal(ex);
+    return;
+  }
+
+  if (selTool === 'pickaxe') {
+    if (tile && tile !== 'oilSpot' && dist < 95) { miningTask = { c, r, res: tile, progress: 0, duration: getMineDuration() }; swingT = 0.25; }
+    return;
+  }
+
+  if (new Set(['bottle', 'wateringCan', 'rottenFood']).has(selTool) || CROP_MAP[selTool]) return;
+  if (!PLACEABLE_IDS.has(selTool) || (inv[selTool] || 0) <= 0) return;
+  if (selTool === 'pumpjack' && tile !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на 🛢️ залежь нефти!', '#f87171'); return; }
+  if (selTool !== 'pumpjack' && tile === 'oilSpot') return;
+
+  inv[selTool] -= 1;
+  buildings[key] = { type: selTool, c, r, dir: dirIdx, timer: 0, fuel: selTool === 'car' ? 50 : 0, hp: (selTool === 'ironBlock' || selTool === 'ironDoor') ? 999999 : 120, owner: myNick, ownerSid: SESSION_ID };
+  recomputePowerGrid(); addPlayerXp(20); updHUD(); syncFactoryCloud(true);
+}
+
 window.addEventListener('keydown', e => {
-  if (document.activeElement?.tagName === 'INPUT') return;
+  if (document.activeElement?.id === 'chat-input') return;
   keys[e.code] = true;
-  if (e.code === 'KeyE') openInventoryModal();
-  if (e.code === 'KeyR') rotateDir();
-  if (e.code === 'KeyF') shootPistol();
-  if (e.code === 'KeyG') pickupNearbyDrops(true);
-  if (e.code >= 'Digit1' && e.code <= 'Digit9') { selSlot = Number(e.code.slice(-1)) - 1; updHUD(); }
+  if (e.code === 'KeyE') { const m = document.getElementById('inv-modal'); m.style.display = m.style.display === 'flex' ? 'none' : (openInventoryModal(), 'flex'); }
+  else if (e.code === 'KeyR') rotateDir();
+  else if (e.code === 'KeyF') shootPistol();
+  else if (e.code === 'KeyG') pickupNearbyDrops(true);
+  else if (e.code === 'KeyV' && drivingCar) { drivingCar = null; addFloat(player.x, player.y - 24, 'Вышел из машины', '#94a3b8'); }
+  else if (e.code === 'Space') { e.preventDefault(); startMiningUnderPlayer(); }
+  else if (e.code.startsWith('Digit')) { const idx = Number(e.code.replace('Digit', '')) - 1; if (idx >= 0 && idx < 9) { activeSlotIdx = idx; selTool = hotbarSlots[idx] || 'pickaxe'; renderHotbar(); } }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-document.querySelectorAll('.m-btn[data-d]').forEach(btn => {
-  const d = btn.dataset.d;
-  btn.addEventListener('touchstart', e => { e.preventDefault(); keys[d] = true; });
-  btn.addEventListener('touchend', e => { e.preventDefault(); keys[d] = false; });
+document.querySelectorAll('.m-btn[data-k]').forEach(btn => {
+  const k = btn.dataset.k;
+  btn.addEventListener('touchstart', e => { e.preventDefault(); keys['Arrow' + k[0].toUpperCase() + k.slice(1)] = true; });
+  btn.addEventListener('touchend', e => { e.preventDefault(); keys['Arrow' + k[0].toUpperCase() + k.slice(1)] = false; });
 });
+document.getElementById('mob-mine')?.addEventListener('touchstart', e => { e.preventDefault(); startMiningUnderPlayer(); });
 
-cv.addEventListener('mousemove', e => {
-  mouseAngle = Math.atan2(e.clientY - cv.height / 2, e.clientX - cv.width / 2);
-});
-
-cv.addEventListener('mousedown', e => {
-  const wx = player.x + (e.clientX - cv.width / 2);
-  const wy = player.y + (e.clientY - cv.height / 2);
-  const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
-  const key = tx + ',' + ty;
-  const item = hotbar[selSlot];
-
-  if (e.button === 2) {
-    if (buildings[key] && !buildings[key].terrainOverride) {
-      const bt = buildings[key].type;
-      if (bt === 'car' && inCar) inCar = false;
-      inv[bt] = (inv[bt] || 0) + 1;
-      delete buildings[key];
-      updatePowerNetwork(); updHUD();
-    }
-    return;
-  }
-
-  const b = buildings[key];
-  if (b && !b.terrainOverride) {
-    if (b.type === 'car') {
-      if (item === 'magicBox' && packedCarFuel === null) {
-        packedCarFuel = b.fuel || 0;
-        if (inCar) inCar = false;
-        delete buildings[key];
-        updHUD(); return;
-      }
-      if ((b.fuel || 0) <= 0 && (inv.fuel || 0) > 0) { inv.fuel--; b.fuel = 100; }
-      if ((b.fuel || 0) > 0) { inCar = !inCar; carFuel = b.fuel; }
-      updHUD(); return;
-    }
-    if (b.type === 'farmland') {
-      if (item && item.startsWith('seed') && !b.crop && (inv[item] || 0) > 0) {
-        inv[item]--; b.crop = item; b.grow = 0; updHUD(); return;
-      }
-      if (item === 'wateringCan' && waterInCan > 0 && !b.watered) {
-        waterInCan--; b.watered = true; updHUD(); return;
-      }
-      if (item === 'rottenFood' && (inv.rottenFood || 0) > 0 && !b.fert) {
-        inv.rottenFood--; b.fert = true; updHUD(); return;
-      }
-      if (b.crop && (b.grow || 0) >= 300) {
-        const map = { seedWheat: 'wheat', seedCarrot: b.fert ? 'carrotFert' : 'carrot', seedBeet: b.fert ? 'beetFert' : 'beet', seedMelon: b.fert ? 'melonFert' : 'melon', seedPotato: b.fert ? 'potatoFert' : 'potato' };
-        const res = map[b.crop] || 'wheat';
-        inv[res] = (inv[res] || 0) + 2;
-        inv[b.crop] = (inv[b.crop] || 0) + 1;
-        b.crop = null; b.grow = 0; b.watered = false; b.fert = false;
-        gainXp(15); updHUD(); return;
-      }
-      return;
-    }
-    openBuildingModal(b);
-    return;
-  }
-
-  const td = getTileData(tx, ty);
-  if (item === 'magicBox' && packedCarFuel !== null && td.type !== 'water') {
-    buildings[key] = { type: 'car', tx, ty, fuel: packedCarFuel };
-    packedCarFuel = null; updHUD(); return;
-  }
-  if (FOOD_STATS[item] && (inv[item] || 0) > 0) {
-    inv[item]--;
-    hunger = Math.min(100, hunger + FOOD_STATS[item].h);
-    thirst = Math.min(100, thirst + FOOD_STATS[item].w);
-    updHUD(); return;
-  }
-  if (item === 'wateringCan' && td.type === 'water') { waterInCan = 10; updHUD(); return; }
-  if (td.type === 'water' && item !== 'pipe') {
-    inv.dirtyWater = (inv.dirtyWater || 0) + 1; updHUD(); return;
-  }
-  if (item === 'hoe' && td.type === 'ground') {
-    buildings[key] = { type: 'farmland', tx, ty, crop: null, grow: 0, watered: false, fert: false };
-    updHUD(); return;
-  }
-  if (PLACEABLE.has(item) && (inv[item] || 0) > 0) {
-    if (item === 'oilDrill' && td.type !== 'oil') return;
-    if (item !== 'oilDrill' && td.type === 'water') return;
-    inv[item]--;
-    buildings[key] = { type: item, tx, ty, dir: buildDir, fuel: item === 'car' ? 50 : 0 };
-    updatePowerNetwork(); gainXp(10); updHUD();
-  }
-});
+cv.addEventListener('mousemove', e => { const rect = cv.getBoundingClientRect(); player.facing = Math.atan2(e.clientY - rect.height / 2, e.clientX - rect.width / 2); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  if (!serverId) return;
+  const rect = cv.getBoundingClientRect();
+  const wx = (e.clientX - rect.width / 2) + player.x, wy = (e.clientY - rect.height / 2) + player.y;
+  if (airdrop && Math.hypot(wx - airdrop.x, wy - airdrop.y) < 34) {
+    if (Math.hypot(player.x - airdrop.x, player.y - airdrop.y) > 95) { addFloat(airdrop.x, airdrop.y - 24, 'Подойди ближе!', '#fbbf24'); return; }
+    if (!airdrop.looted) { Object.entries(airdrop.loot).forEach(([k, v]) => { inv[k] = (inv[k] || 0) + v; }); airdrop.looted = true; airdrop.emptyTimer = 15; addFloat(airdrop.x, airdrop.y - 26, '🎁 Посылка забрана!', '#fde047'); updHUD(); }
+    return;
+  }
+  if (trader && Math.hypot(wx - trader.x, wy - trader.y) < 34) {
+    if (Math.hypot(player.x - trader.x, player.y - trader.y) > 105) { addFloat(trader.x, trader.y - 28, 'Подойди ближе!', '#34d399'); return; }
+    openTraderModal(); return;
+  }
+  const ang = Math.atan2(e.clientY - rect.height / 2, e.clientX - rect.width / 2);
+  player.facing = ang;
+  if (e.button === 0 && (selTool === 'pistol' || e.shiftKey)) { shootPistol(ang); return; }
+  placeOrRemoveAt(Math.floor(wx / TILE), Math.floor(wy / TILE), e.button === 2);
+});
 
-let lastT = performance.now(), spoilAcc = 0, saveAcc = 0;
-function tick(now) {
-  const dt = Math.min(0.1, (now - lastT) / 1000);
-  lastT = now;
+function spawnAirdrop() {
+  const c = 20 + Math.floor(Math.random() * (COLS - 40)), r = 20 + Math.floor(Math.random() * (ROWS - 40));
+  airdrop = { c, r, x: c * TILE + 24, y: r * TILE + 24, looted: false, emptyTimer: 15, loot: { emerald: 2, apple: 3, water: 3, ration: 2, iron: 12, ammo: 25 } };
+  appendChat('📡 СИСТЕМА', 'Сброшена посылка в секторе [' + c + ', ' + r + ']!');
+}
+function spawnTrader() {
+  const pool = [
+    { give: 'emerald', giveCnt: 1, get: 'iron', getCnt: 18 }, { give: 'emerald', giveCnt: 1, get: 'copper', getCnt: 16 },
+    { give: 'iron', giveCnt: 6, get: 'apple', getCnt: 3 }, { give: 'copper', giveCnt: 6, get: 'water', getCnt: 3 },
+    { give: 'emerald', giveCnt: 1, get: 'ration', getCnt: 3 }, { give: 'emerald', giveCnt: 2, get: 'gasoline', getCnt: 2 },
+    { give: 'iron', giveCnt: 15, get: 'emerald', getCnt: 1 }
+  ];
+  const c = Math.max(10, Math.min(COLS - 10, Math.floor(player.x / TILE) + Math.floor((Math.random() - 0.5) * 18)));
+  const r = Math.max(10, Math.min(ROWS - 10, Math.floor(player.y / TILE) + Math.floor((Math.random() - 0.5) * 18)));
+  trader = { x: c * TILE + 24, y: r * TILE + 24, vx: 32, vy: 18, dirT: 3, offers: pool.sort(() => Math.random() - 0.5).slice(0, 5) };
+  appendChat('🧙‍♂️ ТОРГОВЕЦ', 'Прибыл Бродячий Торговец!');
+}
 
-  const metaRed = Math.max(0.3, 1 - (skills.metabolism || 0) * 0.12);
-  hunger = Math.max(0, hunger - 0.16 * metaRed * dt);
-  thirst = Math.max(0, thirst - 0.22 * metaRed * dt);
+function tryAcceptItem(b, kind) {
+  if (!b) return false;
+  if (b.type === 'chest') { b.store = b.store || {}; if (Object.values(b.store).reduce((a, x) => a + x, 0) >= 500) return false; b.store[kind] = (b.store[kind] || 0) + 1; return true; }
+  if (b.type === 'fridge' && (PERISHABLE_IDS.has(kind) || kind === 'water')) { b.store = b.store || {}; if (Object.values(b.store).reduce((a, x) => a + x, 0) >= 300) return false; b.store[kind] = (b.store[kind] || 0) + 1; return true; }
+  if (b.type === 'furnace' || b.type === 'infFurnace' || b.type === 'efurnace') {
+    if ((kind === 'coal' || kind === 'wood') && b.type !== 'efurnace') { b.fuel = (b.fuel || 0) + (kind === 'coal' ? 3 : 1); return true; }
+    if (kind === 'ironOre') { b.inIron = (b.inIron || 0) + 1; return true; }
+    if (kind === 'copperOre') { b.inCopper = (b.inCopper || 0) + 1; return true; }
+    if (kind === 'rawBread') { b.inRawBread = (b.inRawBread || 0) + 1; return true; }
+  }
+  if (b.type === 'grinder' && kind === 'wheat') { b.inWheat = (b.inWheat || 0) + 1; return true; }
+  if (b.type === 'refinery' && kind === 'crudeOil') { b.inOil = (b.inOil || 0) + 1; return true; }
+  if (b.type === 'autocrafter') { if (kind === 'iron') { b.inIron = (b.inIron || 0) + 1; return true; } if (kind === 'copper') { b.inCopper = (b.inCopper || 0) + 1; return true; } }
+  if (b.type === 'assembler' && kind === 'iron') { b.inIron = (b.inIron || 0) + 1; return true; }
+  if (b.type === 'lab' && kind === 'gear') { b.inGear = (b.inGear || 0) + 1; return true; }
+  return false;
+}
 
-  let spd = (175 + (upg.speed || 0) * 25) * (1 + (skills.sprint || 0) * 0.10);
-  if (hunger < 15 || thirst < 15) spd *= 0.55;
-  if (inCar && carFuel > 0) { spd *= 2.3; carFuel = Math.max(0, carFuel - 1.5 * dt); if (carFuel <= 0) inCar = false; }
+function drawEngineerHand(ctx, x, y, ang, handId, swing, now) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (handId === 'pistol') {
+    ctx.fillStyle = '#334155'; ctx.fillRect(10, -3, 14, 6);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(18, -2, 6, 4);
+  } else if (handId === 'pickaxe') {
+    if (swing) ctx.rotate(Math.sin(now * 0.03) * 0.8);
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(22, 0); ctx.stroke();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(20, -7); ctx.lineTo(20, 7); ctx.stroke();
+  } else { ctx.fillStyle = '#f59e0b'; ctx.fillRect(11, -5, 9, 9); }
+  ctx.restore();
+}
 
-  let dx = 0, dy = 0;
-  if (keys['KeyW'] || keys['ArrowUp'] || keys['up']) dy--;
-  if (keys['KeyS'] || keys['ArrowDown'] || keys['down']) dy++;
-  if (keys['KeyA'] || keys['ArrowLeft'] || keys['left']) dx--;
-  if (keys['KeyD'] || keys['ArrowRight'] || keys['right']) dx++;
-  if (dx || dy) {
-    const len = Math.hypot(dx, dy);
-    const nx = Math.max(48, Math.min(WORLD_PX - 48, player.x + (dx / len) * spd * dt));
-    const ny = Math.max(48, Math.min(WORLD_PX - 48, player.y + (dy / len) * spd * dt));
-    if (getTileData(Math.floor(nx / TILE), Math.floor(ny / TILE)).type !== 'water' || inCar) {
-      player.x = nx; player.y = ny;
-    }
+let nightSpawnTimer = 18, invSpoilTimer = 0, lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (serverId) {
+    lastPlayerSave += dt;
+    if (lastPlayerSave >= 4) { lastPlayerSave = 0; savePlayerProgressCloud(); }
+    const metaMult = Math.max(0.35, 1 - (skills.metabolism || 0) * 0.12);
+    hunger = Math.max(0, hunger - dt * 0.14 * metaMult);
+    thirst = Math.max(0, thirst - dt * 0.19 * metaMult);
+    document.getElementById('ui-hunger').textContent = '🍖 ' + Math.ceil(hunger) + '%';
+    document.getElementById('ui-thirst').textContent = '💧 ' + Math.ceil(thirst) + '%';
+
+    const hasInvFood = Object.keys(inv).some(k => PERISHABLE_IDS.has(k) && (inv[k] || 0) > 0);
+    if (hasInvFood) {
+      invSpoilTimer += dt;
+      if (invSpoilTimer >= 600) {
+        invSpoilTimer = 0;
+        Object.keys(inv).forEach(k => { if (PERISHABLE_IDS.has(k) && inv[k] > 0) { inv.rottenFood = (inv.rottenFood || 0) + inv[k]; inv[k] = 0; } });
+        addFloat(player.x, player.y - 26, '🤢 Еда в рюкзаке испортилась! Храни в 🧊 Холодильнике', '#a3e635'); updHUD();
+      }
+    } else invSpoilTimer = 0;
   }
 
-  spoilAcc += dt;
-  if (spoilAcc >= 600) {
-    spoilAcc = 0;
-    Object.keys(inv).forEach(k => {
-      if (PERISHABLE_IDS.has(k) && inv[k] > 0) {
-        inv.rottenFood = (inv.rottenFood || 0) + inv[k];
-        inv[k] = 0;
+  const cycle = getDayCycle();
+  document.getElementById('ui-time').textContent = cycle.label;
+  document.getElementById('ui-time').style.color = cycle.isNight ? '#f87171' : '#fde047';
+  if (shootCd > 0) shootCd = Math.max(0, shootCd - dt);
+  if (swingT > 0) swingT = Math.max(0, swingT - dt);
+
+  let mx = 0, my = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+  if (mx || my) {
+    const l = Math.hypot(mx, my);
+    let spd = getMoveSpeed();
+    if (drivingCar && drivingCar.fuel > 0) {
+      spd = 460;
+      drivingCar.fuel = Math.max(0, drivingCar.fuel - dt);
+      if (drivingCar.fuel <= 0) { drivingCar = null; addFloat(player.x, player.y - 24, '⛽ Бензин кончился!', '#f87171'); }
+    }
+    const nx = Math.max(24, Math.min(COLS * TILE - 24, player.x + (mx / l) * spd * dt));
+    const ny = Math.max(24, Math.min(ROWS * TILE - 24, player.y + (my / l) * spd * dt));
+    const nc = Math.floor(nx / TILE), nr = Math.floor(ny / TILE);
+    if (getTileAt(nc, nr) !== 'water' || buildings[nc + '_' + nr]?.type === 'bridge') {
+      player.vx = (mx / l) * spd; player.vy = (my / l) * spd; player.x = nx; player.y = ny;
+      if (drivingCar) {
+        const oldK = drivingCar.c + '_' + drivingCar.r, newK = nc + '_' + nr;
+        if (oldK !== newK && !buildings[newK]) { delete buildings[oldK]; drivingCar.c = nc; drivingCar.r = nr; buildings[newK] = drivingCar; }
       }
-    });
+    }
+  } else { player.vx = 0; player.vy = 0; }
+
+  Object.values(remoteEngineers).forEach(re => {
+    re.rx += ((re.x + (re.vx || 0) * 0.16) - re.rx) * Math.min(1, dt * 12);
+    re.ry += ((re.y + (re.vy || 0) * 0.16) - re.ry) * Math.min(1, dt * 12);
+  });
+
+  if (miningTask) {
+    miningTask.progress += dt;
+    if (miningTask.progress >= miningTask.duration) {
+      const dbl = Math.random() < (skills.doubleOre || 0) * 0.15, cnt = dbl ? 2 : 1;
+      inv[miningTask.res] = (inv[miningTask.res] || 0) + cnt;
+      addFloat(miningTask.c * TILE + 24, miningTask.r * TILE, '+' + cnt + ' ' + RES_INFO[miningTask.res].ico + (dbl ? ' (×2!)' : ''), dbl ? '#fde047' : '#38bdf8');
+      spawnParticles(miningTask.c * TILE + 24, miningTask.r * TILE + 24, '#38bdf8', 7);
+      addPlayerXp(10); miningTask = null; updHUD();
+    }
+  }
+  if ((upgLvl.autoProd || 0) > 0 && serverId) {
+    autoMineAcc += dt * upgLvl.autoProd * 0.35;
+    if (autoMineAcc >= 1) { autoMineAcc -= 1; inv.ironOre = (inv.ironOre || 0) + 1; updHUD(); }
+  }
+  for (let i = groundDrops.length - 1; i >= 0; i--) {
+    const d = groundDrops[i]; if (d.delay > 0) d.delay -= dt;
+    if (PERISHABLE_IDS.has(d.kind)) { d.spoilSec = (d.spoilSec || 0) + dt; if (d.spoilSec >= 600) d.kind = 'rottenFood'; }
+  }
+  pickupNearbyDrops(false);
+
+  if (serverId) {
+    airdropTimer -= dt; if (airdropTimer <= 0) { airdropTimer = 180 + Math.random() * 240; spawnAirdrop(); }
+    if (airdrop && airdrop.looted) { airdrop.emptyTimer -= dt; if (airdrop.emptyTimer <= 0) airdrop = null; }
+    if (!cycle.isNight && !trader) { traderTimer -= dt; if (traderTimer <= 0) { traderTimer = 600; spawnTrader(); } }
+    if (cycle.isNight && trader) { trader = null; document.getElementById('trader-modal').style.display = 'none'; }
+    if (trader) {
+      trader.dirT -= dt; if (trader.dirT <= 0) { trader.dirT = 3; const a = Math.random() * Math.PI * 2; trader.vx = Math.cos(a) * 35; trader.vy = Math.sin(a) * 35; }
+      trader.x = Math.max(48, Math.min(COLS * TILE - 48, trader.x + trader.vx * dt)); trader.y = Math.max(48, Math.min(ROWS * TILE - 48, trader.y + trader.vy * dt));
+    }
   }
 
   Object.values(buildings).forEach(b => {
-    if (b.terrainOverride) return;
-    if (b.type === 'farmland' && b.crop && b.watered) b.grow = Math.min(300, (b.grow || 0) + dt);
-    if ((b.type === 'furnace' || b.type === 'efurnace' || b.type === 'infFurnace') && (b.inCnt || 0) > 0) {
-      const ok = b.type === 'furnace' ? (b.fuel || 0) > 0 : (b.type === 'infFurnace' || (b.powerRatio || 0) > 0.2);
-      if (ok) {
-        b.timer = (b.timer || 0) + dt * (b.type === 'efurnace' ? (b.powerRatio || 1) : 1);
-        if (b.timer >= 3) {
-          b.timer = 0; b.inCnt--;
-          if (b.type === 'furnace') b.fuel = Math.max(0, b.fuel - 1);
-          const outMap = { iron: 'iron', copper: 'copper', rawBread: 'bread' };
-          b.outItem = outMap[b.inItem] || b.inItem;
-          b.outCnt = (b.outCnt || 0) + 1;
+    const d = DIRS[b.dir || 0], fc = b.c + d.dx, fr = b.r + d.dy, frontB = buildings[fc + '_' + fr];
+    const isWorkingFridge = (b.type === 'fridge' && (b.netEff || 0) > 0);
+    if (!isWorkingFridge && (b.store || b.farmStore)) {
+      const st = b.store || b.farmStore;
+      if (Object.keys(st).some(k => PERISHABLE_IDS.has(k) && st[k] > 0)) {
+        b.spoilTimer = (b.spoilTimer || 0) + dt;
+        if (b.spoilTimer >= 600) {
+          b.spoilTimer = 0;
+          Object.keys(st).forEach(k => { if (PERISHABLE_IDS.has(k) && st[k] > 0) { st.rottenFood = (st.rottenFood || 0) + st[k]; st[k] = 0; } });
         }
-      }
+      } else b.spoilTimer = 0;
     }
-    if (b.type === 'refinery' && (b.oil || 0) > 0 && (b.powerRatio || 0) > 0.2) {
-      b.timer = (b.timer || 0) + dt * b.powerRatio;
-      if (b.timer >= 300) { b.timer = 0; b.oil--; b.fuel = (b.fuel || 0) + 1; }
-    }
-    if (b.type === 'grinder' && (b.wheat || 0) > 0 && (b.powerRatio || 0) > 0.2) {
-      b.timer = (b.timer || 0) + dt * b.powerRatio;
-      if (b.timer >= 2.5) { b.timer = 0; b.wheat--; b.flour = (b.flour || 0) + 2; }
-    }
-    if (b.type === 'purifier' && (b.dirty || 0) > 0 && (b.filter || 0) > 0) {
-      b.timer = (b.timer || 0) + dt;
-      if (b.timer >= 2) { b.timer = 0; b.dirty--; b.filter--; b.clean = (b.clean || 0) + 1; }
-    }
-    if (b.type === 'drill' || b.type === 'infDrill') {
-      const td = getTileData(b.tx, b.ty);
-      if (new Set(['iron', 'copper', 'coal', 'stone']).has(td.type)) {
+
+    if (b.type === 'farmPlot' && b.crop && b.watered && (b.growSec || 0) < 300) b.growSec = Math.min(300, (b.growSec || 0) + dt);
+    else if (b.type === 'drill') {
+      const res = getTileAt(b.c, b.r);
+      if (res === 'ironOre' || res === 'copperOre' || res === 'coal') {
         b.timer = (b.timer || 0) + dt;
-        if (b.timer >= (b.type === 'infDrill' ? 1.2 : 2.5)) {
-          b.timer = 0;
-          drops.push({ x: (b.tx + DIRS[b.dir || 0].dx + 0.5) * TILE, y: (b.ty + DIRS[b.dir || 0].dy + 0.5) * TILE, item: td.type, cnt: 1 });
-        }
+        if (b.timer >= 1.6) { b.timer = 0; if (frontB?.type === 'belt') items.push({ x: fc * TILE + 24, y: fr * TILE + 24, kind: res }); else if (!tryAcceptItem(frontB, res)) inv[res] = (inv[res] || 0) + 1; }
       }
-    }
-    if (b.type === 'oilDrill' && getTileData(b.tx, b.ty).type === 'oil') {
+    } else if (b.type === 'pumpjack' && getTileAt(b.c, b.r) === 'oilSpot') {
       b.timer = (b.timer || 0) + dt;
-      if (b.timer >= 4) { b.timer = 0; inv.oil = (inv.oil || 0) + 1; }
+      if (b.timer >= 4.0) { b.timer = 0; if (frontB?.type === 'belt') items.push({ x: fc * TILE + 24, y: fr * TILE + 24, kind: 'crudeOil' }); else if (!tryAcceptItem(frontB, 'crudeOil')) inv.crudeOil = (inv.crudeOil || 0) + 1; }
+    } else if (b.type === 'refinery') {
+      const eff = b.netEff || 0;
+      if (eff > 0 && (b.inOil || 0) > 0) {
+        b.timer = (b.timer || 0) + dt * eff;
+        if (b.timer >= 300) { b.timer = 0; b.inOil--; b.outGas = (b.outGas || 0) + 1; if (openedRefinery === b && document.getElementById('refinery-modal').style.display === 'flex') openRefineryModal(b); }
+      }
+    } else if (b.type === 'grinder') {
+      const eff = b.netEff || 0;
+      if (eff > 0 && (b.inWheat || 0) > 0) {
+        b.timer = (b.timer || 0) + dt * eff;
+        if (b.timer >= 2.0) { b.timer = 0; b.inWheat--; b.outFlour = (b.outFlour || 0) + 2; if (openedGrinder === b && document.getElementById('grinder-modal').style.display === 'flex') openGrinderModal(b); }
+      }
+    } else if (b.type === 'purifier') {
+      if ((b.inDirty || 0) > 0 && (b.filterCharges || 0) > 0) {
+        b.timer = (b.timer || 0) + dt;
+        if (b.timer >= 2.0) { b.timer = 0; b.inDirty--; b.filterCharges--; b.outClean = (b.outClean || 0) + 1; if (openedPurifier === b && document.getElementById('purifier-modal').style.display === 'flex') openPurifierModal(b); }
+      }
+    } else if (b.type === 'furnace' || b.type === 'infFurnace' || b.type === 'efurnace') {
+      const isElec = b.type === 'efurnace', spd = isElec ? (b.netEff || 0) : ((b.fuel || 0) > 0 ? 1 : 0);
+      if (spd > 0 && ((b.inIron || 0) > 0 || (b.inCopper || 0) > 0 || (b.inRawBread || 0) > 0)) {
+        b.timer = (b.timer || 0) + dt * spd;
+        if (b.timer >= 1.5) {
+          b.timer = 0; if (!isElec) b.fuel = Math.max(0, (b.fuel || 0) - 0.34);
+          if ((b.inIron || 0) > 0) { b.inIron--; b.outIron = (b.outIron || 0) + 1; }
+          else if ((b.inCopper || 0) > 0) { b.inCopper--; b.outCopper = (b.outCopper || 0) + 1; }
+          else if ((b.inRawBread || 0) > 0) { b.inRawBread--; b.outBread = (b.outBread || 0) + 1; }
+          if (openedFurnace === b && document.getElementById('furnace-modal').style.display === 'flex') openFurnaceModal(b);
+        }
+      }
+    } else if (b.type === 'inserter') {
+      b.timer = (b.timer || 0) + dt;
+      if (b.timer >= 0.65) {
+        const bc = b.c - d.dx, br = b.r - d.dy, backB = buildings[bc + '_' + br];
+        let grabbed = null;
+        if (backB) {
+          if (backB.type === 'furnace' || backB.type === 'infFurnace' || backB.type === 'efurnace') {
+            if ((backB.outIron || 0) > 0) { backB.outIron--; grabbed = 'iron'; }
+            else if ((backB.outCopper || 0) > 0) { backB.outCopper--; grabbed = 'copper'; }
+            else if ((backB.outBread || 0) > 0) { backB.outBread--; grabbed = 'bread'; }
+          } else if (backB.type === 'grinder' && (backB.outFlour || 0) > 0) { backB.outFlour--; grabbed = 'flour'; }
+          else if (backB.type === 'chest' && backB.store) { const k = Object.keys(backB.store).find(x => backB.store[x] > 0); if (k) { backB.store[k]--; grabbed = k; } }
+          else if (backB.type === 'belt') { const idx = items.findIndex(it => Math.floor(it.x / TILE) === bc && Math.floor(it.y / TILE) === br); if (idx !== -1) { grabbed = items[idx].kind; items.splice(idx, 1); } }
+        }
+        if (grabbed) {
+          b.timer = 0;
+          if (frontB?.type === 'belt') items.push({ x: fc * TILE + 24, y: fr * TILE + 24, kind: grabbed });
+          else if (!tryAcceptItem(frontB, grabbed)) groundDrops.push({ x: fc * TILE + 24, y: fr * TILE + 24, kind: grabbed, delay: 0.5 });
+        }
+      }
+    } else if (b.type === 'turret') {
+      b.timer = (b.timer || 0) + dt; const bx = b.c * TILE + 24, by = b.r * TILE + 24;
+      const target = bugs.find(bg => Math.hypot(bg.x - bx, bg.y - by) < 250);
+      if (target && b.timer >= 0.55) { b.timer = 0; target.hp -= 24; lasers.push({ x1: bx, y1: by, x2: target.x, y2: target.y, life: 0.14 }); }
     }
-    if (b.type === 'fridge' && (b.powerRatio || 0) <= 0 && b.store) {
-      b.spoil = (b.spoil || 0) + dt;
-      if (b.spoil >= 600) {
-        b.spoil = 0;
-        Object.keys(b.store).forEach(k => {
-          if (PERISHABLE_IDS.has(k)) {
-            b.store.rottenFood = (b.store.rottenFood || 0) + b.store[k];
-            delete b.store[k];
-          }
+  });
+
+  // ИИ Робота-лесоруба (-1% заряда за 1 доску, зарядка ~3 мин при <20%, 30% шанс яблока в холодильник)
+  for (let i = lumberBots.length - 1; i >= 0; i--) {
+    const bot = lumberBots[i], home = buildings[bot.homeC + '_' + bot.homeR];
+    if (!home || home.type !== 'charger') { lumberBots.splice(i, 1); inv.lumberBot = (inv.lumberBot || 0) + 1; updHUD(); continue; }
+    const hx = home.c * TILE + 24, hy = home.r * TILE + 24;
+    if (bot.state === 'charge') {
+      bot.x = hx; bot.y = hy;
+      if (bot.cargoWood > 0) {
+        const put = Math.min(bot.cargoWood, Math.max(0, 500 - (home.woodStore || 0)));
+        if (put > 0) { home.woodStore = (home.woodStore || 0) + put; bot.cargoWood -= put; bot.battery = Math.max(0, bot.battery - put); }
+      }
+      if ((bot.cargoApples || 0) > 0) {
+        const fr = Object.values(buildings).find(b => b.type === 'fridge' && Math.hypot(b.c - home.c, b.r - home.r) <= 18);
+        if (fr) { fr.store = fr.store || {}; fr.store.apple = (fr.store.apple || 0) + bot.cargoApples; }
+        else { home.farmStore = home.farmStore || {}; home.farmStore.apple = (home.farmStore.apple || 0) + bot.cargoApples; }
+        bot.cargoApples = 0;
+      }
+      if (bot.battery >= 20 && (home.woodStore || 0) < 500) {
+        let best = null, bd = 24;
+        for (let dr = -24; dr <= 24; dr++) for (let dc = -24; dc <= 24; dc++) {
+          if (getTileAt(home.c + dc, home.r + dr) === 'tree') { const d = Math.hypot(dc, dr); if (d < bd) { bd = d; best = { c: home.c + dc, r: home.r + dr }; } }
+        }
+        if (best) { bot.targetC = best.c; bot.targetR = best.r; bot.state = 'toTree'; }
+      } else if ((home.netEff || 0) > 0 && bot.battery < 100) {
+        bot.battery = Math.min(100, bot.battery + (80 / 180) * home.netEff * dt);
+      }
+    } else if (bot.state === 'toTree') {
+      if (bot.battery < 20 || getTileAt(bot.targetC, bot.targetR) !== 'tree') { bot.state = 'return'; continue; }
+      const tx = bot.targetC * TILE + 24, ty = bot.targetR * TILE + 24;
+      if (Math.hypot(tx - bot.x, ty - bot.y) < 10) { bot.state = 'chop'; bot.chopTimer = 0; }
+      else { const a = Math.atan2(ty - bot.y, tx - bot.x); bot.x += Math.cos(a) * 145 * dt; bot.y += Math.sin(a) * 145 * dt; }
+    } else if (bot.state === 'chop') {
+      bot.chopTimer += dt;
+      if (bot.chopTimer >= 1.5) {
+        choppedTrees.add(bot.targetC + '_' + bot.targetR);
+        bot.cargoWood += 3 + Math.floor(Math.random() * 3);
+        if (Math.random() < 0.30) bot.cargoApples = (bot.cargoApples || 0) + 1;
+        bot.state = 'return';
+      }
+    } else if (bot.state === 'return') {
+      if (Math.hypot(hx - bot.x, hy - bot.y) < 10) { bot.x = hx; bot.y = hy; bot.state = 'charge'; }
+      else { const a = Math.atan2(hy - bot.y, hx - bot.x); bot.x += Math.cos(a) * 145 * dt; bot.y += Math.sin(a) * 145 * dt; }
+    }
+  }
+
+  // ИИ Робота-фермера (сбор в холодильник, удобрение, полив и посадка)
+  for (let i = farmerBots.length - 1; i >= 0; i--) {
+    const bot = farmerBots[i], home = buildings[bot.homeC + '_' + bot.homeR];
+    if (!home || home.type !== 'charger') { farmerBots.splice(i, 1); inv.farmerBot = (inv.farmerBot || 0) + 1; updHUD(); continue; }
+    home.farmStore = home.farmStore || {};
+    const hx = home.c * TILE + 24, hy = home.r * TILE + 24;
+    if (bot.state === 'charge') {
+      bot.x = hx; bot.y = hy;
+      Object.entries(bot.cargo).forEach(([k, v]) => {
+        if (v > 0) {
+          const fr = PERISHABLE_IDS.has(k) ? Object.values(buildings).find(b => b.type === 'fridge' && Math.hypot(b.c - home.c, b.r - home.r) <= 18) : null;
+          if (fr) { fr.store = fr.store || {}; fr.store[k] = (fr.store[k] || 0) + v; }
+          else home.farmStore[k] = (home.farmStore[k] || 0) + v;
+          bot.cargo[k] = 0;
+        }
+      });
+      if (bot.battery >= 20) {
+        if (bot.waterTank <= 0) {
+          let bw = null, bwd = 26;
+          for (let dr = -26; dr <= 26; dr++) for (let dc = -26; dc <= 26; dc++) if (getTileAt(home.c + dc, home.r + dr) === 'water') { const d = Math.hypot(dc, dr); if (d < bwd) { bwd = d; bw = { c: home.c + dc, r: home.r + dr }; } }
+          if (bw) { bot.targetC = bw.c; bot.targetR = bw.r; bot.taskType = 'refill'; bot.state = 'toTask'; continue; }
+        }
+        const seed = Object.keys(CROP_MAP).find(sk => (home.farmStore[sk] || 0) > 0), fert = (home.farmStore.rottenFood || 0) > 0;
+        let bp = null, bpr = 99, bd = 20;
+        Object.values(buildings).forEach(pl => {
+          if (pl.type !== 'farmPlot' || Math.hypot(pl.c - home.c, pl.r - home.r) > 20) return;
+          let pr = 99;
+          if (pl.crop && (pl.growSec || 0) >= 300) pr = 1;
+          else if (pl.crop && !pl.fertilized && fert) pr = 2;
+          else if (pl.crop && !pl.watered && bot.waterTank > 0) pr = 3;
+          else if (!pl.crop && seed) pr = 4;
+          const d = Math.hypot(pl.c - home.c, pl.r - home.r);
+          if (pr < bpr || (pr === bpr && d < bd)) { bpr = pr; bd = d; bp = pl; }
         });
+        if (bp && bpr < 99) { bot.targetC = bp.c; bot.targetR = bp.r; bot.taskType = bpr === 1 ? 'harvest' : (bpr === 2 ? 'fert' : (bpr === 3 ? 'water' : 'plant')); bot.state = 'toTask'; continue; }
       }
-    }
-  });
-
-  robots.forEach(r => {
-    const stations = Object.values(buildings).filter(b => b.type === 'charger');
-    const st = stations.sort((a, b) => Math.hypot(a.tx * TILE - r.x, a.ty * TILE - r.y) - Math.hypot(b.tx * TILE - r.x, b.ty * TILE - r.y)).at(0);
-    if (!st) return;
-    const sx = (st.tx + 0.5) * TILE, sy = (st.ty + 0.5) * TILE;
-
-    if (r.bat < 20 || r.state === 'charge') {
-      r.state = 'charge';
-      const d = Math.hypot(sx - r.x, sy - r.y);
-      if (d > 14) { r.x += ((sx - r.x) / d) * 140 * dt; r.y += ((sy - r.y) / d) * 140 * dt; }
-      else {
-        st.store = st.store || {};
-        if (r.wood > 0) { st.store.wood = (st.store.wood || 0) + r.wood; r.wood = 0; }
-        if (r.apples > 0) {
-          const fr = Object.values(buildings).find(b => b.type === 'fridge');
-          if (fr) { fr.store = fr.store || {}; fr.store.apple = (fr.store.apple || 0) + r.apples; }
-          else st.store.apple = (st.store.apple || 0) + r.apples;
-          r.apples = 0;
-        }
-        if (r.cargo) {
-          Object.entries(r.cargo).forEach(([k, v]) => {
-            const fr = PERISHABLE_IDS.has(k) ? Object.values(buildings).find(b => b.type === 'fridge') : null;
-            if (fr) { fr.store = fr.store || {}; fr.store[k] = (fr.store[k] || 0) + v; }
-            else st.store[k] = (st.store[k] || 0) + v;
-          });
-          r.cargo = {};
-        }
-        r.bat = Math.min(100, r.bat + (80 / 180) * (st.powerRatio || 0.5) * dt);
-        if (r.bat >= 99) r.state = 'idle';
-      }
-      return;
-    }
-
-    if (r.type === 'lumber') {
-      if (r.state === 'idle') {
-        const ptx = Math.floor(r.x / TILE), pty = Math.floor(r.y / TILE);
-        for (let rad = 1; rad <= 18; rad++) {
-          let found = false;
-          for (let oy = -rad; oy <= rad && !found; oy++) {
-            for (let ox = -rad; ox <= rad && !found; ox++) {
-              if (getTileData(ptx + ox, pty + oy).type === 'tree') {
-                r.tx = ptx + ox; r.ty = pty + oy; r.state = 'work'; found = true;
-              }
-            }
+      if ((home.netEff || 0) > 0 && bot.battery < 100) bot.battery = Math.min(100, bot.battery + (80 / 180) * home.netEff * dt);
+    } else if (bot.state === 'toTask') {
+      const tx = bot.targetC * TILE + 24, ty = bot.targetR * TILE + 24;
+      if (Math.hypot(tx - bot.x, ty - bot.y) < 10) { bot.state = 'work'; bot.workTimer = 0; }
+      else { const a = Math.atan2(ty - bot.y, tx - bot.x); bot.x += Math.cos(a) * 140 * dt; bot.y += Math.sin(a) * 140 * dt; }
+    } else if (bot.state === 'work') {
+      bot.workTimer += dt;
+      if (bot.workTimer >= 1.0) {
+        const pl = buildings[bot.targetC + '_' + bot.targetR];
+        if (bot.taskType === 'refill') bot.waterTank = 10;
+        else if (pl?.type === 'farmPlot') {
+          if (bot.taskType === 'harvest' && pl.crop && (pl.growSec || 0) >= 300) {
+            const info = CROP_MAP[pl.crop], outK = pl.fertilized ? (info.out + 'Fert') : info.out;
+            bot.cargo[outK] = (bot.cargo[outK] || 0) + 2 + Math.floor(Math.random() * 3);
+            bot.cargo[pl.crop] = (bot.cargo[pl.crop] || 0) + 1;
+            pl.crop = null; pl.watered = false; pl.fertilized = false; pl.growSec = 0; bot.battery = Math.max(0, bot.battery - 1);
+          } else if (bot.taskType === 'fert' && pl.crop && !pl.fertilized && (home.farmStore.rottenFood || 0) > 0) {
+            home.farmStore.rottenFood--; pl.fertilized = true; bot.battery = Math.max(0, bot.battery - 1);
+          } else if (bot.taskType === 'water' && pl.crop && !pl.watered && bot.waterTank > 0) {
+            bot.waterTank--; pl.watered = true; bot.battery = Math.max(0, bot.battery - 1);
+          } else if (bot.taskType === 'plant' && !pl.crop) {
+            const sk = Object.keys(CROP_MAP).find(k => (home.farmStore[k] || 0) > 0);
+            if (sk) { home.farmStore[sk]--; pl.crop = sk; pl.growSec = 0; bot.battery = Math.max(0, bot.battery - 1); }
           }
-          if (found) break;
         }
-      } else if (r.state === 'work') {
-        const gx = (r.tx + 0.5) * TILE, gy = (r.ty + 0.5) * TILE;
-        const d = Math.hypot(gx - r.x, gy - r.y);
-        if (d > 14) { r.x += ((gx - r.x) / d) * 135 * dt; r.y += ((gy - r.y) / d) * 135 * dt; }
-        else {
-          const td = getTileData(r.tx, r.ty);
-          if (td.type === 'tree') {
-            buildings[r.tx + ',' + r.ty] = { terrainOverride: { type: 'ground', biome: td.biome } };
-            const got = 3;
-            r.wood += got;
-            r.bat = Math.max(0, r.bat - got);
-            if (Math.random() < 0.30) r.apples++;
-          }
-          r.state = r.bat < 20 ? 'charge' : 'idle';
-        }
+        bot.state = 'return';
       }
-    } else if (r.type === 'farmer') {
-      if (r.state === 'idle') {
-        const plots = Object.values(buildings).filter(b => b.type === 'farmland');
-        const ready = plots.find(p => p.crop && (p.grow || 0) >= 300);
-        const needFert = plots.find(p => p.crop && !p.fert && (st.store?.rottenFood || 0) > 0);
-        const needWater = plots.find(p => p.crop && !p.watered);
-        const empty = plots.find(p => !p.crop && Object.keys(st.store || {}).some(k => k.startsWith('seed') && st.store[k] > 0));
-        const target = ready || needFert || needWater || empty;
-        if (target) { r.tx = target.tx; r.ty = target.ty; r.state = 'work'; }
-      } else if (r.state === 'work') {
-        const gx = (r.tx + 0.5) * TILE, gy = (r.ty + 0.5) * TILE;
-        const d = Math.hypot(gx - r.x, gy - r.y);
-        if (d > 14) { r.x += ((gx - r.x) / d) * 135 * dt; r.y += ((gy - r.y) / d) * 135 * dt; }
-        else {
-          const p = buildings[r.tx + ',' + r.ty];
-          if (p?.type === 'farmland') {
-            if (p.crop && (p.grow || 0) >= 300) {
-              const map = { seedWheat: 'wheat', seedCarrot: p.fert ? 'carrotFert' : 'carrot', seedBeet: p.fert ? 'beetFert' : 'beet', seedMelon: p.fert ? 'melonFert' : 'melon', seedPotato: p.fert ? 'potatoFert' : 'potato' };
-              const res = map[p.crop] || 'wheat';
-              r.cargo[res] = (r.cargo[res] || 0) + 2;
-              r.cargo[p.crop] = (r.cargo[p.crop] || 0) + 1;
-              p.crop = null; p.grow = 0; p.watered = false; p.fert = false;
-              r.bat = Math.max(0, r.bat - 1);
-            } else if (p.crop && !p.fert && (st.store?.rottenFood || 0) > 0) {
-              st.store.rottenFood--; p.fert = true; r.bat = Math.max(0, r.bat - 1);
-            } else if (p.crop && !p.watered) {
-              p.watered = true; r.bat = Math.max(0, r.bat - 1);
-            } else if (!p.crop) {
-              const sk = Object.keys(st.store || {}).find(k => k.startsWith('seed') && st.store[k] > 0);
-              if (sk) { st.store[sk]--; p.crop = sk; p.grow = 0; r.bat = Math.max(0, r.bat - 1); }
-            }
-          }
-          r.state = r.bat < 20 ? 'charge' : 'idle';
-        }
-      }
+    } else if (bot.state === 'return') {
+      if (Math.hypot(hx - bot.x, hy - bot.y) < 10) { bot.x = hx; bot.y = hy; bot.state = 'charge'; }
+      else { const a = Math.atan2(hy - bot.y, hx - bot.x); bot.x += Math.cos(a) * 140 * dt; bot.y += Math.sin(a) * 140 * dt; }
     }
-  });
+  }
+
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i], c = Math.floor(it.x / TILE), r = Math.floor(it.y / TILE), b = buildings[c + '_' + r];
+    if (PERISHABLE_IDS.has(it.kind)) { it.spoilSec = (it.spoilSec || 0) + dt; if (it.spoilSec >= 600) it.kind = 'rottenFood'; }
+    if (b?.type === 'belt') { const d = DIRS[b.dir || 0]; it.x += d.dx * 68 * dt; it.y += d.dy * 68 * dt; }
+    else if (tryAcceptItem(b, it.kind)) items.splice(i, 1);
+    else { groundDrops.push({ x: it.x, y: it.y, kind: it.kind, delay: 0.4 }); items.splice(i, 1); }
+  }
 
   for (let i = bullets.length - 1; i >= 0; i--) {
-    const b = bullets[i];
-    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-    if (b.life <= 0) { bullets.splice(i, 1); continue; }
-    for (let j = mobs.length - 1; j >= 0; j--) {
-      if (Math.hypot(mobs[j].x - b.x, mobs[j].y - b.y) < 20) {
-        mobs[j].hp -= b.dmg; bullets.splice(i, 1);
-        if (mobs[j].hp <= 0) { mobs.splice(j, 1); gainXp(25); coins += 10; }
+    const bl = bullets[i]; bl.x += bl.vx * dt; bl.y += bl.vy * dt; bl.life -= dt;
+    let hit = false;
+    for (let j = bugs.length - 1; j >= 0; j--) {
+      const bg = bugs[j];
+      if (Math.hypot(bg.x - bl.x, bg.y - bl.y) < 18) {
+        const dmg = getPistolDmg() * (bl.crit ? 2 : 1); bg.hp -= dmg; hit = true;
+        spawnParticles(bg.x, bg.y, '#ef4444', 6); addFloat(bg.x, bg.y - 16, (bl.crit ? '💥 КРИТ -' : '-') + dmg, '#f87171');
+        if (bg.hp <= 0) { bugs.splice(j, 1); addPlayerXp(30); localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || '0') + 2)); updHUD(); }
         break;
       }
     }
+    if (hit || bl.life <= 0) bullets.splice(i, 1);
   }
 
-  pickupNearbyDrops(false);
+  if (cycle.isNight && serverId) {
+    nightSpawnTimer -= dt;
+    if (nightSpawnTimer <= 0 && bugs.length < 5) { nightSpawnTimer = 20; const a = Math.random() * Math.PI * 2; bugs.push({ x: player.x + Math.cos(a) * 520, y: player.y + Math.sin(a) * 520, hp: 65 }); }
+  } else if (!cycle.isNight && bugs.length) bugs = new Array();
 
-  saveAcc += dt;
-  if (saveAcc >= 2.5) {
-    saveAcc = 0;
-    updHUD();
-    localStorage.setItem(`factorio_save_s${serverId}`, JSON.stringify({ inv, hotbar, playerLvl, playerXp, skillStars, skills, upg, hunger, thirst, coins, sciencePts, packedCarFuel }));
-    if (cloudEnabled && db) {
-      db.collection(`srv_${serverId}_players`).doc(playerId).set({ name: playerName, x: Math.round(player.x), y: Math.round(player.y), t: Date.now() }, { merge: true }).catch(() => {});
-    }
-  }
+  bugs.forEach(bg => {
+    const a = Math.atan2(player.y - bg.y, player.x - bg.x), nx = bg.x + Math.cos(a) * 72 * dt, ny = bg.y + Math.sin(a) * 72 * dt;
+    const hitB = buildings[Math.floor(nx / TILE) + '_' + Math.floor(ny / TILE)];
+    if (hitB && hitB.type !== 'bridge' && hitB.type !== 'farmPlot') {
+      if (hitB.type === 'ironBlock' || hitB.type === 'ironDoor') return;
+      hitB.hp = (hitB.hp || 100) - 22 * dt;
+      if (hitB.hp <= 0) { delete buildings[hitB.c + '_' + hitB.r]; recomputePowerGrid(); syncFactoryCloud(true); }
+    } else { bg.x = nx; bg.y = ny; }
+  });
 
-  render();
-  requestAnimationFrame(tick);
-}
+  for (let i = lasers.length - 1; i >= 0; i--) { lasers[i].life -= dt; if (lasers[i].life <= 0) lasers.splice(i, 1); }
+  for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
+  for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts[i]; f.y -= 28 * dt; f.life -= dt; if (f.life <= 0) floatTexts.splice(i, 1); }
 
-function render() {
-  ctx.fillStyle = '#090d14';
-  ctx.fillRect(0, 0, cv.width, cv.height);
+  // ОТРИСОВКА МИРА В ОРИГИНАЛЬНОМ СТИЛЕ (4 БИОМА, КРУПНЫЕ РУДЫ С ПОДПИСЯМИ, ДЕРЕВЬЯ, ОЗЁРА)
   const camX = player.x - cv.width / 2, camY = player.y - cv.height / 2;
-  const x0 = Math.max(0, Math.floor(camX / TILE)), y0 = Math.max(0, Math.floor(camY / TILE));
-  const x1 = Math.min(WORLD_TILES - 1, Math.ceil((camX + cv.width) / TILE));
-  const y1 = Math.min(WORLD_TILES - 1, Math.ceil((camY + cv.height) / TILE));
+  ctx.fillStyle = '#090d14'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.save(); ctx.translate(-camX, -camY);
 
-  const biomeCols = { meadow: '#132419', desert: '#2b2414', snow: '#1e293b', swamp: '#16201c' };
-  const tileIcons = { tree: '🌲', iron: '🔩', copper: '🥉', coal: '⚫', stone: '🪨', oil: '🖤', ruin: '🏛️' };
+  const c0 = Math.max(0, Math.floor(camX / TILE)), c1 = Math.min(COLS - 1, Math.ceil((camX + cv.width) / TILE));
+  const r0 = Math.max(0, Math.floor(camY / TILE)), r1 = Math.min(ROWS - 1, Math.ceil((camY + cv.height) / TILE));
+  const biomeFill = { meadow: '#13211a', desert: '#292112', volcano: '#1c1317', snow: '#162333' };
 
-  for (let ty = y0; ty <= y1; ty++) {
-    for (let tx = x0; tx <= x1; tx++) {
-      const td = getTileData(tx, ty);
-      const sx = tx * TILE - camX, sy = ty * TILE - camY;
-      ctx.fillStyle = td.type === 'water' ? '#0369a1' : (biomeCols[td.biome] || '#132419');
-      ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-      ctx.strokeRect(sx, sy, TILE, TILE);
-      if (tileIcons[td.type]) {
-        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(tileIcons[td.type], sx + TILE / 2, sy + TILE / 2);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const x = c * TILE, y = r * TILE, cx = x + 24, cy = y + 24;
+      const biome = getBiomeAt(c, r), res = getTileAt(c, r);
+
+      ctx.fillStyle = biomeFill[biome] || '#13211a';
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+      ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+
+      if (res === 'water') {
+        ctx.fillStyle = '#d97706'; ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        const wv = Math.sin(now * 0.003 + c * 0.7 + r * 0.5) * 4;
+        ctx.fillStyle = 'rgba(125,211,252,0.35)';
+        ctx.fillRect(x + 10 + wv, y + 14, 14, 3); ctx.fillRect(x + 18 - wv, y + 30, 12, 3);
+      } else if (res === 'oilSpot') {
+        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#e9d5ff'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('НЕФТЬ', cx, y + 41);
+      } else if (res === 'ironOre' || res === 'copperOre' || res === 'coal') {
+        ctx.fillStyle = res === 'ironOre' ? '#0284c7' : (res === 'copperOre' ? '#ea580c' : '#334155');
+        ctx.beginPath(); ctx.roundRect(x + 5, y + 5, TILE - 10, TILE - 10, 8); ctx.fill();
+        ctx.fillStyle = res === 'ironOre' ? '#7dd3fc' : (res === 'copperOre' ? '#fdba74' : '#94a3b8');
+        ctx.fillRect(x + 11, y + 10, 9, 8); ctx.fillRect(x + 25, y + 18, 10, 8);
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(res === 'ironOre' ? 'ЖЕЛЕЗО' : (res === 'copperOre' ? 'МЕДЬ' : 'УГОЛЬ'), cx, y + 41);
+      } else if (res === 'tree') {
+        const isSnow = biome === 'snow';
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(cx + 3, cy + 12, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#78350f'; ctx.fillRect(cx - 4, cy + 2, 8, 14);
+        ctx.fillStyle = isSnow ? '#0f766e' : '#15803d'; ctx.beginPath(); ctx.arc(cx, cy - 2, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isSnow ? '#e0f2fe' : '#22c55e'; ctx.beginPath(); ctx.arc(cx - 2, cy - 6, 11, 0, Math.PI * 2); ctx.fill();
+      } else if (res === 'ruin') {
+        ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.roundRect(x + 6, y + 6, TILE - 12, TILE - 12, 6); ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('РУИНЫ', cx, cy + 3);
       }
     }
   }
 
   Object.values(buildings).forEach(b => {
-    if (b.terrainOverride) return;
-    const sx = b.tx * TILE - camX, sy = b.ty * TILE - camY;
-    if (sx < -TILE || sy < -TILE || sx > cv.width || sy > cv.height) return;
-    if (b.type === 'farmland') {
-      ctx.fillStyle = b.watered ? '#3e2723' : '#6d4c41';
-      ctx.fillRect(sx + 3, sy + 3, TILE - 6, TILE - 6);
-      if (b.fert) { ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 2; ctx.strokeRect(sx + 3, sy + 3, TILE - 6, TILE - 6); }
-      if (b.crop) {
-        const ready = (b.grow || 0) >= 300;
-        ctx.font = ready ? '24px sans-serif' : '14px sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(ready ? (RES_INFO[b.crop]?.ico || '🌾') : '🌱', sx + TILE / 2, sy + TILE / 2);
+    const x = b.c * TILE, y = b.r * TILE, cx = x + 24, cy = y + 24;
+    if (b.type === 'bridge') {
+      ctx.fillStyle = '#92400e'; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+      ctx.fillStyle = '#b45309'; ctx.fillRect(x + 4, y + 6, TILE - 8, 8); ctx.fillRect(x + 4, y + 20, TILE - 8, 8); ctx.fillRect(x + 4, y + 34, TILE - 8, 8);
+    } else if (b.type === 'farmPlot') {
+      ctx.fillStyle = b.watered ? '#451a03' : '#78350f'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 6); ctx.fill();
+      ctx.strokeStyle = b.watered ? '#38bdf8' : '#b45309'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (b.fertilized) { ctx.fillStyle = '#fde047'; ctx.font = '10px sans-serif'; ctx.fillText('✨', x + TILE - 9, y + 12); }
+      if (b.crop && CROP_MAP[b.crop]) {
+        const pct = Math.min(1, (b.growSec || 0) / 300);
+        if (pct >= 1) { ctx.font = '21px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(CROP_MAP[b.crop].ico, cx, cy + 8); }
+        else { ctx.fillStyle = b.watered ? '#4ade80' : '#a3e635'; ctx.beginPath(); ctx.arc(cx, cy, 4 + pct * 8, 0, Math.PI * 2); ctx.fill(); }
       }
-      return;
+    } else if (b.type === 'belt') {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6);
+      ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(DIRS[b.dir || 0].ico, cx, cy + 6);
+    } else if (b.type === 'windmill') {
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(now * 0.005); ctx.fillStyle = '#e2e8f0';
+      for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-2, -18, 4, 16); }
+      ctx.restore();
+    } else if (b.type === 'lamp') {
+      ctx.fillStyle = (b.netEff || 0) > 0 ? '#fef08a' : '#334155'; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.stroke();
+    } else {
+      ctx.fillStyle = b.type === 'infFurnace' ? '#0369a1' : (b.type === 'fridge' ? '#0284c7' : (b.type === 'charger' ? '#15803d' : '#334155'));
+      ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
+      ctx.strokeStyle = b.type === 'infFurnace' ? '#38bdf8' : '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(RES_INFO[b.type]?.ico || '⚙️', cx, cy + 7);
     }
-    ctx.fillStyle = 'rgba(15,23,42,0.85)';
-    ctx.fillRect(sx + 2, sy + 2, TILE - 4, TILE - 4);
-    ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(RES_INFO[b.type]?.ico || '⚙️', sx + TILE / 2, sy + TILE / 2);
   });
 
-  drops.forEach(d => {
-    ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(RES_INFO[d.item]?.ico || '📦', d.x - camX, d.y - camY);
+  powerWires.forEach(w => {
+    ctx.strokeStyle = (w.a.netEff || 0) > 0 ? 'rgba(56,189,248,0.75)' : 'rgba(148,163,184,0.35)';
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(w.a.c * TILE + 24, w.a.r * TILE + 24); ctx.lineTo(w.b.c * TILE + 24, w.b.r * TILE + 24); ctx.stroke();
   });
 
-  robots.forEach(r => {
-    const rx = r.x - camX, ry = r.y - camY;
-    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(r.type === 'lumber' ? '🤖' : '🧑‍🌾', rx, ry);
-    ctx.fillStyle = '#000'; ctx.fillRect(rx - 14, ry - 18, 28, 4);
-    ctx.fillStyle = r.bat < 20 ? '#ef4444' : '#4ade80'; ctx.fillRect(rx - 14, ry - 18, 28 * (r.bat / 100), 4);
+  [...lumberBots.map(b => ({ ...b, ico: '🤖', col: '#38bdf8' })), ...farmerBots.map(b => ({ ...b, ico: '🧑‍🌾', col: '#4ade80' }))].forEach(bot => {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(bot.x, bot.y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = bot.battery >= 20 ? bot.col : '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bot.ico, bot.x, bot.y + 5);
+    ctx.fillStyle = '#090d14'; ctx.fillRect(bot.x - 12, bot.y - 18, 24, 4);
+    ctx.fillStyle = bot.battery >= 20 ? '#4ade80' : '#ef4444'; ctx.fillRect(bot.x - 12, bot.y - 18, 24 * (bot.battery / 100), 4);
   });
 
-  bullets.forEach(b => {
-    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(b.x - camX, b.y - camY, 4, 0, Math.PI * 2); ctx.fill();
+  if (airdrop) {
+    ctx.fillStyle = airdrop.looted ? '#475569' : '#f59e0b'; ctx.beginPath(); ctx.roundRect(airdrop.x - 18, airdrop.y - 18, 36, 36, 8); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(airdrop.looted ? '📭' : '🎁', airdrop.x, airdrop.y + 7);
+  }
+  if (trader) {
+    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(trader.x, trader.y, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#34d399'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🧙‍♂️ ТОРГОВЕЦ', trader.x, trader.y - 22);
+  }
+
+  items.forEach(it => { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(it.x, it.y, 6, 0, Math.PI * 2); ctx.fill(); });
+  groundDrops.forEach(d => { ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(RES_INFO[d.kind]?.ico || '📦', d.x, d.y + 4); });
+  bullets.forEach(bl => { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(bl.x, bl.y, 4, 0, Math.PI * 2); ctx.fill(); });
+  bugs.forEach(bg => { ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(bg.x, bg.y, 13, 0, Math.PI * 2); ctx.fill(); });
+  lasers.forEach(ls => { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke(); });
+  particles.forEach(pt => { ctx.fillStyle = pt.col; ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4); });
+
+  Object.values(remoteEngineers).forEach(re => {
+    ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(re.rx, re.ry, 14, 0, Math.PI * 2); ctx.fill();
+    drawEngineerHand(ctx, re.rx, re.ry, re.facing || 0, re.hand || 'pickaxe', !!re.swing, now);
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(re.nick, re.rx, re.ry - 20);
   });
 
-  Object.values(otherPlayers).forEach(op => {
-    const ox = op.x - camX, oy = op.y - camY;
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(ox, oy, 15, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(op.name || 'Игрок', ox, oy - 22);
-  });
-
-  const px = cv.width / 2, py = cv.height / 2;
-  ctx.fillStyle = inCar ? '#ef4444' : '#f59e0b';
-  ctx.beginPath(); ctx.arc(px, py, inCar ? 20 : 15, 0, Math.PI * 2); ctx.fill();
+  if (drivingCar) {
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(player.x - 22, player.y - 16, 44, 32, 8); ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(player.x, player.y, 14, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  if (inCar) { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🚗', px, py); }
+  drawEngineerHand(ctx, player.x, player.y, player.facing, selTool, swingT > 0, now);
 
-  const sec = Math.floor(Date.now() / 1000) % 600;
-  if (sec >= 360) {
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    Object.values(buildings).filter(b => b.type === 'lamp' && (b.powerRatio || 0) > 0).forEach(l => {
-      const lx = l.tx * TILE + TILE / 2 - camX, ly = l.ty * TILE + TILE / 2 - camY;
-      const grad = ctx.createRadialGradient(lx, ly, 10, lx, ly, 160);
-      grad.addColorStop(0, 'rgba(253, 224, 71, 0.35)');
-      grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(lx, ly, 160, 0, Math.PI * 2); ctx.fill();
-    });
+  if (miningTask) {
+    const mx = miningTask.c * TILE, my = miningTask.r * TILE - 10;
+    ctx.fillStyle = '#090d14'; ctx.fillRect(mx, my, TILE, 7);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(mx + 1, my + 1, (TILE - 2) * Math.min(1, miningTask.progress / miningTask.duration), 5);
   }
-}
+  floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
+  ctx.restore();
 
-function addChat(author, text) {
-  const box = document.getElementById('chat-msgs');
-  const d = document.createElement('div');
-  d.innerHTML = `<b style="color:#38bdf8">${author}:</b> ${text}`;
-  box.appendChild(d); box.scrollTop = box.scrollHeight;
-}
+  if (cycle.isNight) {
+    const darkCv = document.createElement('canvas'); darkCv.width = cv.width; darkCv.height = cv.height;
+    const dCtx = darkCv.getContext('2d');
+    dCtx.fillStyle = 'rgba(2, 6, 23, 0.78)'; dCtx.fillRect(0, 0, cv.width, cv.height);
+    dCtx.globalCompositeOperation = 'destination-out';
+    const cut = (sx, sy, rad) => {
+      const g = dCtx.createRadialGradient(sx, sy, rad * 0.25, sx, sy, rad);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      dCtx.fillStyle = g; dCtx.beginPath(); dCtx.arc(sx, sy, rad, 0, Math.PI * 2); dCtx.fill();
+    };
+    cut(cv.width / 2, cv.height / 2, 190);
+    Object.values(buildings).forEach(b => { if (b.type === 'lamp' && (b.netEff || 0) > 0) cut(b.c * TILE + 24 - camX, b.r * TILE + 24 - camY, 180); });
+    ctx.drawImage(darkCv, 0, 0);
+  }
 
-function sendChatMsg() {
-  const inp = document.getElementById('chat-input');
-  const txt = inp.value.trim(); if (!txt) return;
-  inp.value = '';
-  addChat(playerName, txt);
-  if (cloudEnabled && db) db.collection(`srv_${serverId}_chat`).add({ a: playerName, t: txt, ts: Date.now() }).catch(() => {});
-}
+  const mmSize = 116, mmX = cv.width - mmSize - 12, mmY = 64;
+  ctx.fillStyle = 'rgba(6, 9, 19, 0.9)'; ctx.fillRect(mmX, mmY, mmSize, mmSize);
+  ctx.strokeStyle = radarActive ? '#10b981' : '#475569'; ctx.lineWidth = 2; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
 
-function savePlayerProgressCloud() {
-  if (!cloudEnabled || !db) return Promise.resolve();
-  return db.collection(`srv_${serverId}_saves`).doc(playerId).set({ inv, hotbar, playerLvl, playerXp, skillStars, skills, upg, hunger, thirst, coins, sciencePts, packedCarFuel }).catch(() => {});
-}
-
-function joinServer(srv) {
-  serverId = srv;
-  document.getElementById('server-modal').style.display = 'none';
-  try {
-    const saved = JSON.parse(localStorage.getItem(`factorio_save_s${serverId}`) || 'null');
-    if (saved) {
-      Object.assign(inv, saved.inv || {});
-      if (saved.hotbar) hotbar = saved.hotbar;
-      playerLvl = saved.playerLvl || 1; playerXp = saved.playerXp || 0;
-      skillStars = saved.skillStars || 0; Object.assign(skills, saved.skills || {});
-      Object.assign(upg, saved.upg || {}); hunger = saved.hunger ?? 100; thirst = saved.thirst ?? 100;
-      coins = saved.coins || 0; sciencePts = saved.sciencePts || 0; packedCarFuel = saved.packedCarFuel ?? null;
+  for (let r = 0; r < ROWS; r += 3) {
+    for (let c = 0; c < COLS; c += 3) {
+      const res = getTileAt(c, r);
+      if (res === 'water') { ctx.fillStyle = '#0ea5e9'; ctx.fillRect(mmX + (c / COLS) * mmSize, mmY + (r / ROWS) * mmSize, 2, 2); }
+      else if (radarActive && res) {
+        ctx.fillStyle = res === 'ironOre' ? '#38bdf8' : (res === 'copperOre' ? '#fb923c' : (res === 'oilSpot' ? '#c084fc' : (res === 'ruin' ? '#fde047' : '#94a3b8')));
+        ctx.fillRect(mmX + (c / COLS) * mmSize, mmY + (r / ROWS) * mmSize, 2, 2);
+      }
     }
-  } catch (_) {}
-  if (cloudEnabled && db) {
-    db.collection(`srv_${serverId}_players`).onSnapshot(snap => {
-      const now = Date.now(); otherPlayers = {};
-      snap.forEach(doc => { if (doc.id !== playerId && now - (doc.data().t || 0) < 12000) otherPlayers[doc.id] = doc.data(); });
-    });
   }
-  updHUD();
-  requestAnimationFrame(tick);
+  Object.values(buildings).forEach(b => { ctx.fillStyle = '#f59e0b'; ctx.fillRect(mmX + (b.c / COLS) * mmSize, mmY + (b.r / ROWS) * mmSize, 2, 2); });
+  if (airdrop) { ctx.fillStyle = '#fde047'; ctx.fillRect(mmX + (airdrop.c / COLS) * mmSize - 2, mmY + (airdrop.r / ROWS) * mmSize - 2, 4, 4); }
+  if (trader) { ctx.fillStyle = '#10b981'; ctx.fillRect(mmX + (trader.x / (COLS * TILE)) * mmSize - 2, mmY + (trader.y / (ROWS * TILE)) * mmSize - 2, 4, 4); }
+  Object.values(remoteEngineers).forEach(re => { ctx.fillStyle = '#34d399'; ctx.fillRect(mmX + (re.rx / (COLS * TILE)) * mmSize - 1, mmY + (re.ry / (ROWS * TILE)) * mmSize - 1, 3, 3); });
+  ctx.fillStyle = '#fde047'; ctx.fillRect(mmX + (player.x / (COLS * TILE)) * mmSize - 2, mmY + (player.y / (ROWS * TILE)) * mmSize - 2, 4, 4);
+
+  requestAnimationFrame(loop);
 }
+
+renderHotbar();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
