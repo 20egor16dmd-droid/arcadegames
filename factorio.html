@@ -340,6 +340,14 @@ let openedRefinery = null, openedCharger = null, openedGrinder = null, openedKit
 
 const DAY_LEN_SEC = 180;
 const choppedTrees = new Set(), brokenRuins = new Set();
+const tileRes = {};
+
+function takeRes(c, r, type) {
+  const k = c + '_' + r;
+  if (tileRes[k] === undefined) tileRes[k] = (type === 'oilSpot' ? 100 : 250);
+  tileRes[k]--;
+  return tileRes[k];
+}
 
 function getDayCycle() {
   const globalSec = Math.floor(Date.now() / 1000);
@@ -347,6 +355,7 @@ function getDayCycle() {
   const totalMins = Math.floor(dayPos * 1440);
   const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
   const mm = String(totalMins % 60).padStart(2, '0');
+
   const isNight = dayPos >= 0.72 || dayPos < 0.22;
   const dayNum = (Math.floor(globalSec / DAY_LEN_SEC) % 999) + 1;
   return { isNight, label: (isNight ? '🌙 Ночь ' : '☀️ День ') + 'Д' + dayNum + ' ' + hh + ':' + mm };
