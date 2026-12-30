@@ -686,9 +686,9 @@ async function syncFastPlayers() {
   const nick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
   const liveKey = 'FACT_LIVE_' + serverId + '_' + SESSION_ID;
   try {
-    await fetch(SB_URL + '/rest/v1/saves?player_id=eq.' + encodeURIComponent(liveKey), { method: 'DELETE', headers: sbHeaders });
-    await fetch(SB_URL + '/rest/v1/saves', {
-      method: 'POST', headers: sbHeaders,
+    await fetch(SB_URL + '/rest/v1/saves?on_conflict=player_id', {
+      method: 'POST',
+      headers: { ...sbHeaders, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({
         player_id: liveKey,
         save_data: JSON.stringify({
@@ -714,7 +714,6 @@ async function syncFastPlayers() {
     document.getElementById('ui-online').textContent = '👥 ' + (Object.keys(remoteEngineers).length + 1);
   } catch (e) {}
 }
-setInterval(syncFastPlayers, 320);
 
 async function syncFactoryCloud(push) {
   if (!serverId) return;
