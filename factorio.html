@@ -739,10 +739,25 @@ async function syncFactoryCloud(push) {
               updHUD();
             }
           });
+          Object.entries(d.buildings).forEach(([k, nb]) => {
+            const cur = buildings[k];
+            if (cur && cur.type === nb.type) {
+              nb.inIron = Math.max(cur.inIron || 0, nb.inIron || 0);
+              nb.inCopper = Math.max(cur.inCopper || 0, nb.inCopper || 0);
+              nb.fuel = Math.max(cur.fuel || 0, nb.fuel || 0);
+              nb.outIron = Math.max(cur.outIron || 0, nb.outIron || 0);
+              nb.outCopper = Math.max(cur.outCopper || 0, nb.outCopper || 0);
+              nb.timer = cur.timer || 0;
+              if (cur.store) nb.store = { ...nb.store, ...cur.store };
+            }
+          });
           buildings = d.buildings;
           recomputePowerGrid();
+          if (openedFurnace && buildings[openedFurnace.c + '_' + openedFurnace.r]) {
+            openedFurnace = buildings[openedFurnace.c + '_' + openedFurnace.r];
+            if (document.getElementById('furnace-modal').style.display === 'flex') openFurnaceModal(openedFurnace);
+          }
         }
-        if (typeof d.worldTimeSec === 'number' && Math.abs(d.worldTimeSec - worldTimeSec) > 5) worldTimeSec = d.worldTimeSec;
       }
     }
   } catch (e) {}
