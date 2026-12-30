@@ -6,7 +6,7 @@
 <title>Factorio Online — Индустрия 2D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
-  body { background: #0b0f17; color: #f8fafc; overflow: hidden; touch-action: none; }
+  body { background: #090d14; color: #f8fafc; overflow: hidden; touch-action: none; }
   canvas#cv { display: block; width: 100vw; height: 100vh; }
 
   .hud-top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 20; pointer-events: none; }
@@ -23,7 +23,7 @@
   .slot-cost { font-size: 9px; color: #fbbf24; font-weight: 700; }
 
   .modal { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.86); z-index: 40; display: none; align-items: center; justify-content: center; padding: 14px; backdrop-filter: blur(6px); }
-  .box { background: #0f172a; border: 2px solid #f59e0b; border-radius: 20px; padding: 16px; width: 100%; max-width: 640px; max-height: 86vh; overflow-y: auto; }
+  .box { background: #0f172a; border: 2px solid #f59e0b; border-radius: 20px; padding: 16px; width: 100%; max-width: 650px; max-height: 86vh; overflow-y: auto; }
   .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 7px; margin: 10px 0 14px; }
   .inv-item { background: #060913; border: 1px solid #334155; border-radius: 12px; padding: 8px; text-align: center; font-size: 12px; font-weight: 800; }
   .craft-list { display: flex; flex-direction: column; gap: 7px; }
@@ -44,9 +44,9 @@
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
     <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openInventoryModal()">🎒 Инвентарь и Крафт (E)</button>
+    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="mineUnderPlayer()">⛏️ Кирка (Пробел)</button>
     <button class="btn" style="border-color:#ef4444;color:#fca5a5" onclick="shootPistol()">🔫 Пистолет (F)</button>
     <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="rotateDir()">🔄 Поворот (<span id="ui-dir">→</span>)</button>
-    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="mineUnderPlayer()">⛏️ Добыть (Пробел)</button>
   </div>
 </div>
 
@@ -56,17 +56,27 @@
       <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь и Ручной Крафтер</h2>
       <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
     </div>
-    <div style="font-size:12px;color:#94a3b8;margin-top:6px">Твои ресурсы в рюкзаке:</div>
+    <div style="font-size:12px;color:#fbbf24;margin-top:6px">💡 Чтобы получить слитки, построй 🔥 Печь и загрузи в неё руду + ⚫ уголь!</div>
     <div class="inv-grid" id="inv-grid"></div>
     <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-bottom:8px">🔨 Ручной крафт (нажми «Скрафтить»):</div>
     <div class="craft-list" id="craft-list"></div>
   </div>
 </div>
 
+<div class="modal" id="furnace-modal" onclick="if(event.target===this){this.style.display='none';openedFurnace=null;}">
+  <div class="box" style="max-width:440px;border-color:#ea580c">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#fb923c;font-size:18px">🔥 Плавильная Печь</h2>
+      <button class="btn" onclick="document.getElementById('furnace-modal').style.display='none';openedFurnace=null;">✕</button>
+    </div>
+    <div id="furnace-body" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</div>
+
 <div class="mob-pad" id="mob-pad" style="display:none">
   <div></div><button class="m-btn" ontouchstart="mKeys.up=true" ontouchend="mKeys.up=false">▲</button><div></div>
   <button class="m-btn" ontouchstart="mKeys.left=true" ontouchend="mKeys.left=false">◄</button>
-  <button class="m-btn" ontouchstart="shootPistol()">🔫</button>
+  <button class="m-btn" ontouchstart="mineUnderPlayer()">⛏️</button>
   <button class="m-btn" ontouchstart="mKeys.right=true" ontouchend="mKeys.right=false">►</button>
   <div></div><button class="m-btn" ontouchstart="mKeys.down=true" ontouchend="mKeys.down=false">▼</button><div></div>
 </div>
@@ -81,7 +91,7 @@ window.addEventListener('resize', resize); resize();
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 
-const TILE = 46, COLS = 56, ROWS = 56;
+const TILE = 48, COLS = 56, ROWS = 56;
 const DIRS = [
   { dx: 1, dy: 0, arrow: '→' },
   { dx: 0, dy: 1, arrow: '↓' },
@@ -90,19 +100,20 @@ const DIRS = [
 ];
 
 const RES_INFO = {
-  ironOre:   { name: 'Железная руда', ico: '🪨' },
-  copperOre: { name: 'Медная руда',   ico: '🟠' },
-  coal:      { name: 'Уголь',         ico: '⚫' },
-  iron:      { name: 'Железный слиток',ico:'🔩' },
-  copper:    { name: 'Медный слиток', ico: '🥉' },
-  gear:      { name: 'Шестерня',      ico: '⚙️' },
-  ammo:      { name: 'Патроны',       ico: '🔸' }
+  ironOre:   { name: 'Железная руда',  ico: '🪨' },
+  copperOre: { name: 'Медная руда',    ico: '🟠' },
+  coal:      { name: 'Уголь (топливо)',ico: '⚫' },
+  iron:      { name: 'Железный слиток',ico: '🔩' },
+  copper:    { name: 'Медный слиток',  ico: '🥉' },
+  gear:      { name: 'Шестерня',       ico: '⚙️' },
+  ammo:      { name: 'Патроны',        ico: '🔸' }
 };
 
 const TOOLS = [
+  { id: 'pickaxe',   name: 'Кирка',     ico: '⛏️', cost: {},                   col: '#38bdf8' },
   { id: 'pistol',    name: 'Пистолет',  ico: '🔫', cost: {},                   col: '#ef4444' },
   { id: 'belt',      name: 'Конвейер',  ico: '➡️', cost: { iron: 1 },          col: '#475569' },
-  { id: 'drill',     name: 'Бур',       ico: '⛏️', cost: { iron: 4 },          col: '#f59e0b' },
+  { id: 'drill',     name: 'Бур',       ico: '🏗️', cost: { iron: 4 },          col: '#f59e0b' },
   { id: 'furnace',   name: 'Печь',      ico: '🔥', cost: { iron: 5 },          col: '#ea580c' },
   { id: 'assembler', name: 'Сборщик',   ico: '⚙️', cost: { iron: 6, copper: 4 }, col: '#2563eb' },
   { id: 'lab',       name: 'Лаборатор.',ico: '🧪', cost: { gear: 4, copper: 5 }, col: '#9333ea' },
@@ -112,20 +123,20 @@ const TOOLS = [
 ];
 
 const RECIPES = [
-  { out: 'iron',   cnt: 1, name: 'Железный слиток', ico: '🔩', need: { ironOre: 1 } },
-  { out: 'copper', cnt: 1, name: 'Медный слиток',   ico: '🥉', need: { copperOre: 1 } },
-  { out: 'gear',   cnt: 1, name: 'Шестерня',        ico: '⚙️', need: { iron: 2 } },
-  { out: 'ammo',   cnt: 10,name: 'Патроны (10 шт)', ico: '🔸', need: { iron: 1, copper: 1 } }
+  { out: 'gear',    cnt: 1,  name: 'Шестерня',                  ico: '⚙️', need: { iron: 2 } },
+  { out: 'ammo',    cnt: 10, name: 'Патроны (10 шт)',          ico: '🔸', need: { iron: 1, copper: 1 } },
+  { out: 'pickUpg', cnt: 1,  name: 'Улучшить кирку (+1 добыча)',ico: '⛏️', need: { iron: 5, gear: 2 } }
 ];
 
-let selTool = 'pistol', buildDir = 0, science = 0, shootCd = 0;
-const inv = { ironOre: 10, copperOre: 6, coal: 8, iron: 14, copper: 8, gear: 4, ammo: 35 };
+let selTool = 'pickaxe', buildDir = 0, science = 0, shootCd = 0, swingT = 0, pickPower = 1, openedFurnace = null;
+const inv = { ironOre: 8, copperOre: 6, coal: 6, iron: 10, copper: 4, gear: 2, ammo: 35 };
 const ground = new Array(ROWS).fill(0).map(() => new Array(COLS).fill(null));
 const buildings = {};
 const items = new Array();
 const bullets = new Array();
 const bugs = new Array();
 const lasers = new Array();
+const particles = new Array();
 const floatTexts = new Array();
 const remoteEngineers = {};
 
@@ -139,13 +150,13 @@ for (let r = 0; r < ROWS; r++) {
 }
 for (let dy = -2; dy <= 2; dy++) {
   for (let dx = -2; dx <= 2; dx++) {
-    ground[24 + dy][22 + dx] = 'ironOre';
-    ground[24 + dy][34 + dx] = 'copperOre';
-    ground[32 + dy][28 + dx] = 'coal';
+    ground[25 + dy][23 + dx] = 'ironOre';
+    ground[25 + dy][33 + dx] = 'copperOre';
+    ground[31 + dy][28 + dx] = 'coal';
   }
 }
 
-const player = { x: 28 * TILE + 23, y: 28 * TILE + 23, speed: 235, facing: 0 };
+const player = { x: 28 * TILE + 24, y: 28 * TILE + 24, speed: 235, facing: 0 };
 const keys = {}, mKeys = { up: false, down: false, left: false, right: false };
 let mouseX = cv.width / 2, mouseY = cv.height / 2;
 
@@ -157,6 +168,13 @@ function addFloat(x, y, txt, col) {
   floatTexts.push({ x, y, txt, col: col || '#fde047', life: 0.95 });
 }
 
+function spawnSparks(x, y, col) {
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 55 + Math.random() * 95;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.35 });
+  }
+}
+
 function renderHotbar() {
   const hb = document.getElementById('hotbar');
   hb.innerHTML = '';
@@ -164,7 +182,8 @@ function renderHotbar() {
     const d = document.createElement('div');
     d.className = 'slot' + (selTool === t.id ? ' active' : '');
     let costTxt = 'ПКМ / Тап';
-    if (t.id === 'pistol') costTxt = '🔸 ' + inv.ammo;
+    if (t.id === 'pickaxe') costTxt = 'Ур.' + pickPower + ' (x' + pickPower + ')';
+    else if (t.id === 'pistol') costTxt = '🔸 ' + inv.ammo;
     else if (Object.keys(t.cost).length) {
       costTxt = Object.entries(t.cost).map(([k, v]) => RES_INFO[k].ico + v).join(' ');
     }
@@ -175,9 +194,64 @@ function renderHotbar() {
 }
 renderHotbar();
 
+function openFurnaceModal(b) {
+  openedFurnace = b;
+  const body = document.getElementById('furnace-body');
+  const oreLabel = b.smeltType === 'copperOre' ? '🟠 Медная руда' : '🪨 Железная руда';
+  body.innerHTML =
+    '<div style="background:#060913;border:1px solid #334155;padding:10px;border-radius:12px;font-size:13px">' +
+      '<div>🔥 Топливо (Уголь): <b style="color:#fbbf24">' + (b.fuel || 0) + ' ед.</b> (в рюкзаке: ⚫ ' + inv.coal + ')</div>' +
+      '<div style="margin-top:4px">📦 Руда в печи: <b style="color:#38bdf8">' + (b.bufIn || 0) + ' шт.</b> (' + oreLabel + ')</div>' +
+      '<div style="margin-top:4px">✅ Готово слитков: <b style="color:#4ade80">🔩 ' + (b.outIron || 0) + ' • 🥉 ' + (b.outCopper || 0) + '</b></div>' +
+    '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      '<button class="btn" style="flex:1;border-color:#94a3b8" onclick="loadFurnace(\'coal\')">+1 ⚫ Уголь (даёт 4 заряда)</button>' +
+      '<button class="btn" style="flex:1;border-color:#38bdf8" onclick="loadFurnace(\'ironOre\')">+1 🪨 Жел. руда (' + inv.ironOre + ')</button>' +
+      '<button class="btn" style="flex:1;border-color:#f97316" onclick="loadFurnace(\'copperOre\')">+1 🟠 Мед. руда (' + inv.copperOre + ')</button>' +
+    '</div>' +
+    '<button class="btn" style="background:#16a34a;border-color:#4ade80;color:#fff;padding:10px" onclick="takeFurnaceOutput()">📥 Забрать готовые слитки</button>';
+  document.getElementById('furnace-modal').style.display = 'flex';
+}
+
+function loadFurnace(kind) {
+  const b = openedFurnace;
+  if (!b || (inv[kind] || 0) <= 0) return;
+  if (kind === 'coal') {
+    inv.coal -= 1;
+    b.fuel = (b.fuel || 0) + 4;
+  } else {
+    if ((b.bufIn || 0) > 0 && b.smeltType && b.smeltType !== kind) {
+      alert('Сначала доплавь текущую руду в печи!');
+      return;
+    }
+    inv[kind] -= 1;
+    b.smeltType = kind;
+    b.bufIn = (b.bufIn || 0) + 1;
+  }
+  updHUD();
+  openFurnaceModal(b);
+}
+
+function takeFurnaceOutput() {
+  const b = openedFurnace;
+  if (!b) return;
+  inv.iron += (b.outIron || 0);
+  inv.copper += (b.outCopper || 0);
+  b.outIron = 0;
+  b.outCopper = 0;
+  updHUD();
+  openFurnaceModal(b);
+}
+
 function openInventoryModal() {
   const grid = document.getElementById('inv-grid');
   grid.innerHTML = '';
+  const pickCard = document.createElement('div');
+  pickCard.className = 'inv-item';
+  pickCard.style.borderColor = '#38bdf8';
+  pickCard.innerHTML = '<div style="font-size:22px">⛏️</div><div>Кирка Ур.' + pickPower + '</div><div style="color:#38bdf8;font-size:13px;margin-top:2px">+' + pickPower + ' за удар</div>';
+  grid.appendChild(pickCard);
+
   Object.keys(RES_INFO).forEach(k => {
     const card = document.createElement('div');
     card.className = 'inv-item';
@@ -198,7 +272,7 @@ function openInventoryModal() {
 
     const row = document.createElement('div');
     row.className = 'craft-row';
-    row.innerHTML = '<div><b>' + rec.ico + ' ' + rec.name + ' (+' + rec.cnt + ')</b><div style="font-size:11px;margin-top:3px">' + reqParts + '</div></div>';
+    row.innerHTML = '<div><b>' + rec.ico + ' ' + rec.name + '</b><div style="font-size:11px;margin-top:3px">' + reqParts + '</div></div>';
     const btn = document.createElement('button');
     btn.className = 'btn';
     btn.disabled = !can;
@@ -208,7 +282,8 @@ function openInventoryModal() {
     btn.onclick = () => {
       if (!Object.entries(rec.need).every(([k, v]) => (inv[k] || 0) >= v)) return;
       Object.entries(rec.need).forEach(([k, v]) => { inv[k] -= v; });
-      inv[rec.out] = (inv[rec.out] || 0) + rec.cnt;
+      if (rec.out === 'pickUpg') pickPower += 1;
+      else inv[rec.out] = (inv[rec.out] || 0) + rec.cnt;
       updHUD();
       openInventoryModal();
     };
@@ -217,6 +292,33 @@ function openInventoryModal() {
   });
 
   document.getElementById('inv-modal').style.display = 'flex';
+}
+
+function mineTile(c, r) {
+  swingT = 0.25;
+  const tx = c * TILE + 24, ty = r * TILE + 24;
+  player.facing = Math.atan2(ty - player.y, tx - player.x);
+  const res = ground.at(r) && ground.at(r).at(c);
+  if (res === 'ironOre') {
+    inv.ironOre += pickPower;
+    spawnSparks(tx, ty, '#38bdf8');
+    addFloat(tx, ty - 14, '+' + pickPower + ' 🪨 Железная руда', '#7dd3fc');
+  } else if (res === 'copperOre') {
+    inv.copperOre += pickPower;
+    spawnSparks(tx, ty, '#f97316');
+    addFloat(tx, ty - 14, '+' + pickPower + ' 🟠 Медная руда', '#fb923c');
+  } else if (res === 'coal') {
+    inv.coal += pickPower;
+    spawnSparks(tx, ty, '#94a3b8');
+    addFloat(tx, ty - 14, '+' + pickPower + ' ⚫ Уголь', '#cbd5e1');
+  } else {
+    addFloat(tx, ty - 14, 'Встань на цветную жилу (ЖЕЛ / МЕДЬ / УГЛ)!', '#94a3b8');
+  }
+  updHUD();
+}
+
+function mineUnderPlayer() {
+  mineTile(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
 }
 
 function shootPistol(angOverride) {
@@ -233,13 +335,13 @@ function shootPistol(angOverride) {
     bugs.forEach(bg => { const d = Math.hypot(bg.x - player.x, bg.y - player.y); if (d < bestD) { bestD = d; best = bg; } });
     if (best) ang = Math.atan2(best.y - player.y, best.x - player.x);
   }
-  bullets.push({ x: player.x, y: player.y, vx: Math.cos(ang) * 720, vy: Math.sin(ang) * 720, life: 0.65 });
+  bullets.push({ x: player.x, y: player.y, vx: Math.cos(ang) * 740, vy: Math.sin(ang) * 740, life: 0.65 });
   updHUD();
 }
 
 function rotateDir() {
   buildDir = (buildDir + 1) % 4;
-  document.getElementById('ui-dir').textContent = DIRS[buildDir].arrow;
+  document.getElementById('ui-dir').textContent = DIRS.at(buildDir).arrow;
 }
 
 function canAfford(cost) {
@@ -247,16 +349,6 @@ function canAfford(cost) {
 }
 function payCost(cost) {
   Object.entries(cost).forEach(([k, v]) => { inv[k] -= v; });
-}
-
-function mineUnderPlayer() {
-  const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
-  const res = ground[r] && ground[r][c];
-  if (res === 'ironOre') { inv.ironOre++; addFloat(player.x, player.y - 24, '+1 🪨 Железная руда', '#7dd3fc'); }
-  else if (res === 'copperOre') { inv.copperOre++; addFloat(player.x, player.y - 24, '+1 🟠 Медная руда', '#fb923c'); }
-  else if (res === 'coal') { inv.coal++; addFloat(player.x, player.y - 24, '+1 ⚫ Уголь', '#cbd5e1'); }
-  else { inv.ironOre++; addFloat(player.x, player.y - 24, '+1 🪨 Камень/Руда', '#94a3b8'); }
-  updHUD();
 }
 
 function placeOrRemoveAt(c, r, forceErase) {
@@ -269,23 +361,38 @@ function placeOrRemoveAt(c, r, forceErase) {
     }
     return;
   }
-  if (buildings[key]) return;
+  if (buildings[key]) {
+    if (buildings[key].type === 'furnace') {
+      openFurnaceModal(buildings[key]);
+    }
+    return;
+  }
+  if (selTool === 'pickaxe') {
+    const dist = Math.hypot((c * TILE + 24) - player.x, (r * TILE + 24) - player.y);
+    if (dist <= TILE * 2.6) mineTile(c, r);
+    else addFloat(c * TILE + 24, r * TILE, 'Подойди ближе к жиле!', '#fbbf24');
+    return;
+  }
   const tool = TOOLS.find(t => t.id === selTool);
   if (!tool || tool.id === 'pistol') return;
   if (!canAfford(tool.cost)) {
     const missTxt = Object.entries(tool.cost).filter(([k, v]) => (inv[k] || 0) < v).map(([k, v]) => RES_INFO[k].name + ' (' + (inv[k] || 0) + '/' + v + ')').join(', ');
-    addFloat(c * TILE + 23, r * TILE, 'Не хватает: ' + missTxt, '#f87171');
+    addFloat(c * TILE + 24, r * TILE, 'Не хватает: ' + missTxt, '#f87171');
     return;
   }
   payCost(tool.cost);
-  buildings[key] = { type: tool.id, c, r, dir: buildDir, timer: 0, bufIn: 0, bufIn2: 0, hp: tool.id === 'wall' ? 260 : 110 };
+  buildings[key] = { type: tool.id, c, r, dir: buildDir, timer: 0, bufIn: 0, bufIn2: 0, fuel: 0, outIron: 0, outCopper: 0, hp: tool.id === 'wall' ? 260 : 110 };
   updHUD();
   syncFactoryCloud(true);
 }
+
 function updHUD() {
   document.getElementById('ui-coins').textContent = '🪙 Монеты: ' + (localStorage.getItem('gc_coins') || 0);
   document.getElementById('ui-sci').textContent = '🧪 Наука: ' + science;
   renderHotbar();
+  if (openedFurnace && document.getElementById('furnace-modal').style.display === 'flex') {
+    openFurnaceModal(openedFurnace);
+  }
 }
 updHUD();
 
@@ -362,7 +469,7 @@ async function syncFactoryCloud(pushMap) {
           if (wd && wd.map) {
             Object.keys(buildings).forEach(k => { if (!wd.map[k]) delete buildings[k]; });
             Object.entries(wd.map).forEach(([k, b]) => {
-              if (!buildings[k]) buildings[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: 0, bufIn2: 0, hp: b.type === 'wall' ? 260 : 110 };
+              if (!buildings[k]) buildings[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: 0, bufIn2: 0, fuel: 0, outIron: 0, outCopper: 0, hp: b.type === 'wall' ? 260 : 110 };
             });
           }
           if (typeof wd.sci === 'number' && wd.sci > science) { science = wd.sci; updHUD(); }
@@ -373,31 +480,41 @@ async function syncFactoryCloud(pushMap) {
 }
 syncFactoryCloud(false);
 setInterval(() => syncFactoryCloud(false), 1800);
-
 function spawnItem(c, r, kind) {
   if (items.length > 260) return;
-  items.push({ x: c * TILE + 23, y: r * TILE + 23, kind });
+  items.push({ x: c * TILE + 24, y: r * TILE + 24, kind });
 }
 
 function tryAcceptItem(b, kind) {
-  if (b.type === 'furnace' && (kind === 'ironOre' || kind === 'copperOre')) {
-    if (b.bufIn < 5) { b.bufIn++; b.smeltType = kind; return true; }
+  if (b.type === 'furnace') {
+    if (kind === 'coal' && (b.fuel || 0) < 20) {
+      b.fuel = (b.fuel || 0) + 4;
+      return true;
+    }
+    if ((kind === 'ironOre' || kind === 'copperOre') && (b.bufIn || 0) < 6) {
+      if ((b.bufIn || 0) > 0 && b.smeltType && b.smeltType !== kind) return false;
+      b.bufIn = (b.bufIn || 0) + 1;
+      b.smeltType = kind;
+      return true;
+    }
   }
-  if (b.type === 'assembler' && kind === 'iron') {
-    if (b.bufIn < 6) { b.bufIn++; return true; }
+  if (b.type === 'assembler' && kind === 'iron' && (b.bufIn || 0) < 6) {
+    b.bufIn = (b.bufIn || 0) + 1;
+    return true;
   }
   if (b.type === 'lab' && (kind === 'gear' || kind === 'copper')) {
-    if (kind === 'gear' && b.bufIn < 5) { b.bufIn++; return true; }
-    if (kind === 'copper' && b.bufIn2 < 5) { b.bufIn2++; return true; }
+    if (kind === 'gear' && (b.bufIn || 0) < 5) { b.bufIn = (b.bufIn || 0) + 1; return true; }
+    if (kind === 'copper' && (b.bufIn2 || 0) < 5) { b.bufIn2 = (b.bufIn2 || 0) + 1; return true; }
   }
   return false;
 }
 
-let waveTimer = 25;
+let waveTimer = 28;
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   if (shootCd > 0) shootCd = Math.max(0, shootCd - dt);
+  if (swingT > 0) swingT = Math.max(0, swingT - dt);
 
   let mx = 0, my = 0;
   if (keys['KeyA'] || keys['ArrowLeft'] || mKeys.left) mx -= 1;
@@ -411,39 +528,60 @@ function loop(now) {
   }
 
   Object.values(buildings).forEach(b => {
-    b.timer += dt;
     const d = DIRS.at(b.dir);
     const tc = b.c + d.dx, tr = b.r + d.dy;
     const targetB = buildings[tc + '_' + tr];
 
-    if (b.type === 'drill' && b.timer >= 1.5) {
-      b.timer = 0;
-      const res = (ground.at(b.r) && ground.at(b.r).at(b.c)) || 'ironOre';
-      if (targetB && tryAcceptItem(targetB, res)) {}
-      else spawnItem(tc, tr, res);
-    } else if (b.type === 'furnace' && b.bufIn > 0 && b.timer >= 1.8) {
-      b.timer = 0; b.bufIn--;
-      const out = b.smeltType === 'copperOre' ? 'copper' : 'iron';
-      if (targetB && tryAcceptItem(targetB, out)) {}
-      else { inv[out]++; spawnItem(tc, tr, out); updHUD(); }
-    } else if (b.type === 'assembler' && b.bufIn >= 2 && b.timer >= 2.0) {
-      b.timer = 0; b.bufIn -= 2; inv.gear++;
-      if (targetB && tryAcceptItem(targetB, 'gear')) {}
-      else spawnItem(tc, tr, 'gear');
-      updHUD();
-    } else if (b.type === 'lab' && b.bufIn >= 1 && b.bufIn2 >= 1 && b.timer >= 2.5) {
-      b.timer = 0; b.bufIn--; b.bufIn2--;
-      science++;
-      const coins = Number(localStorage.getItem('gc_coins') || 0) + 2;
-      localStorage.setItem('gc_coins', String(coins));
-      try { const r = JSON.parse(localStorage.getItem('gc_records') || '{}'); if (science > (Number(r.factorio) || 0)) { r.factorio = science; localStorage.setItem('gc_records', JSON.stringify(r)); } } catch (e) {}
-      updHUD();
-    } else if (b.type === 'turret' && b.timer >= 0.55) {
-      const bx = b.c * TILE + 23, by = b.r * TILE + 23;
-      const tgt = bugs.find(bg => Math.hypot(bg.x - bx, bg.y - by) < 240);
-      if (tgt) {
-        b.timer = 0; tgt.hp -= 24;
-        lasers.push({ x1: bx, y1: by, x2: tgt.x, y2: tgt.y, life: 0.14 });
+    if (b.type === 'drill') {
+      b.timer += dt;
+      if (b.timer >= 1.5) {
+        b.timer = 0;
+        const res = (ground.at(b.r) && ground.at(b.r).at(b.c)) || 'ironOre';
+        if (targetB && tryAcceptItem(targetB, res)) {}
+        else spawnItem(tc, tr, res);
+      }
+    } else if (b.type === 'furnace') {
+      if ((b.bufIn || 0) > 0 && (b.fuel || 0) > 0) {
+        b.timer += dt;
+        if (b.timer >= 1.8) {
+          b.timer = 0; b.bufIn -= 1; b.fuel -= 1;
+          const out = b.smeltType === 'copperOre' ? 'copper' : 'iron';
+          if (targetB && targetB.type === 'belt') spawnItem(tc, tr, out);
+          else if (targetB && tryAcceptItem(targetB, out)) {}
+          else if (out === 'copper') b.outCopper = (b.outCopper || 0) + 1;
+          else b.outIron = (b.outIron || 0) + 1;
+          if (openedFurnace === b && document.getElementById('furnace-modal').style.display === 'flex') openFurnaceModal(b);
+        }
+      } else {
+        b.timer = 0;
+      }
+    } else if (b.type === 'assembler' && (b.bufIn || 0) >= 2) {
+      b.timer += dt;
+      if (b.timer >= 2.0) {
+        b.timer = 0; b.bufIn -= 2; inv.gear++;
+        if (targetB && tryAcceptItem(targetB, 'gear')) {}
+        else spawnItem(tc, tr, 'gear');
+        updHUD();
+      }
+    } else if (b.type === 'lab' && (b.bufIn || 0) >= 1 && (b.bufIn2 || 0) >= 1) {
+      b.timer += dt;
+      if (b.timer >= 2.5) {
+        b.timer = 0; b.bufIn -= 1; b.bufIn2 -= 1;
+        science++;
+        localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + 2));
+        try { const r = JSON.parse(localStorage.getItem('gc_records') || '{}'); if (science > (Number(r.factorio) || 0)) { r.factorio = science; localStorage.setItem('gc_records', JSON.stringify(r)); } } catch (e) {}
+        updHUD();
+      }
+    } else if (b.type === 'turret') {
+      b.timer += dt;
+      if (b.timer >= 0.55) {
+        const bx = b.c * TILE + 24, by = b.r * TILE + 24;
+        const tgt = bugs.find(bg => Math.hypot(bg.x - bx, bg.y - by) < 250);
+        if (tgt) {
+          b.timer = 0; tgt.hp -= 25;
+          b.aim = Math.atan2(tgt.y - by, tgt.x - bx);
+          lasers.push({ x1: bx, y1: by, x2: tgt.x, y2: tgt.y, life: 0.14 });
+        }
       }
     }
   });
@@ -455,7 +593,7 @@ function loop(now) {
     if (!b) { items.splice(i, 1); continue; }
     if (b.type === 'belt') {
       const d = DIRS.at(b.dir);
-      it.x += d.dx * 68 * dt; it.y += d.dy * 68 * dt;
+      it.x += d.dx * 70 * dt; it.y += d.dy * 70 * dt;
     } else if (tryAcceptItem(b, it.kind)) {
       items.splice(i, 1);
     } else {
@@ -471,6 +609,7 @@ function loop(now) {
       const bg = bugs.at(j);
       if (Math.hypot(bg.x - bl.x, bg.y - bl.y) < 18) {
         bg.hp -= 28; hit = true;
+        spawnSparks(bg.x, bg.y, '#ef4444');
         addFloat(bg.x, bg.y - 16, '-28', '#f87171');
         break;
       }
@@ -480,7 +619,7 @@ function loop(now) {
 
   waveTimer -= dt;
   if (waveTimer <= 0 && Object.keys(buildings).length > 0) {
-    waveTimer = 30;
+    waveTimer = 32;
     for (let i = 0; i < 4; i++) {
       const ang = (Math.PI * 2 * i) / 4 + Math.random() * 0.5;
       bugs.push({ x: 28 * TILE + Math.cos(ang) * 900, y: 28 * TILE + Math.sin(ang) * 900, hp: 60, speed: 75 });
@@ -497,7 +636,7 @@ function loop(now) {
     const bKeys = Object.keys(buildings);
     if (!bKeys.length) continue;
     const tb = buildings[bKeys.at(0)];
-    const tx = tb.c * TILE + 23, ty = tb.r * TILE + 23;
+    const tx = tb.c * TILE + 24, ty = tb.r * TILE + 24;
     const a = Math.atan2(ty - bg.y, tx - bg.x);
     bg.x += Math.cos(a) * bg.speed * dt; bg.y += Math.sin(a) * bg.speed * dt;
     if (Math.hypot(tx - bg.x, ty - bg.y) < 26) {
@@ -506,10 +645,11 @@ function loop(now) {
     }
   }
   for (let i = lasers.length - 1; i >= 0; i--) { lasers.at(i).life -= dt; if (lasers.at(i).life <= 0) lasers.splice(i, 1); }
+  for (let i = particles.length - 1; i >= 0; i--) { const pt = particles.at(i); pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; if (pt.life <= 0) particles.splice(i, 1); }
   for (let i = floatTexts.length - 1; i >= 0; i--) { const f = floatTexts.at(i); f.y -= 26 * dt; f.life -= dt; if (f.life <= 0) floatTexts.splice(i, 1); }
 
   const camX = player.x - cv.width / 2, camY = player.y - cv.height / 2;
-  ctx.fillStyle = '#0b0f17'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#090d14'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.save(); ctx.translate(-camX, -camY);
 
   const c0 = Math.max(0, Math.floor(camX / TILE)), c1 = Math.min(COLS - 1, Math.ceil((camX + cv.width) / TILE));
@@ -518,42 +658,84 @@ function loop(now) {
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const x = c * TILE, y = r * TILE;
-      ctx.fillStyle = (r + c) % 2 === 0 ? '#111827' : '#0f172a';
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#111622' : '#0e131e';
       ctx.fillRect(x, y, TILE, TILE);
+      if ((c * 7 + r * 13) % 5 === 0) {
+        ctx.fillStyle = 'rgba(148,163,184,0.08)';
+        ctx.fillRect(x + 12, y + 16, 5, 4);
+      }
       const res = ground.at(r).at(c);
       if (res) {
-        ctx.fillStyle = res === 'ironOre' ? '#0284c7' : (res === 'copperOre' ? '#c2410c' : '#334155');
-        ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
-        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(res === 'ironOre' ? 'ЖЕЛ' : (res === 'copperOre' ? 'МЕДЬ' : 'УГЛ'), x + 23, y + 26);
+        const baseCol = res === 'ironOre' ? '#0369a1' : (res === 'copperOre' ? '#b45309' : '#1e293b');
+        const hiCol = res === 'ironOre' ? '#38bdf8' : (res === 'copperOre' ? '#fb923c' : '#64748b');
+        ctx.fillStyle = baseCol;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, TILE - 8, TILE - 8, 8); ctx.fill();
+        ctx.fillStyle = hiCol;
+        ctx.beginPath(); ctx.moveTo(x + 14, y + 10); ctx.lineTo(x + 24, y + 18); ctx.lineTo(x + 12, y + 26); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + 32, y + 14); ctx.lineTo(x + 38, y + 26); ctx.lineTo(x + 26, y + 32); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.font = '900 9px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(res === 'ironOre' ? 'ЖЕЛЕЗО' : (res === 'copperOre' ? 'МЕДЬ' : 'УГОЛЬ'), x + 24, y + 41);
       }
       ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.strokeRect(x, y, TILE, TILE);
     }
   }
 
   Object.values(buildings).forEach(b => {
-    const x = b.c * TILE, y = b.r * TILE;
-    const t = TOOLS.find(x => x.id === b.type);
-    ctx.fillStyle = t ? t.col : '#475569';
-    ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
-    ctx.fillStyle = '#fff'; ctx.font = '18px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(b.type === 'belt' ? DIRS.at(b.dir).arrow : (t ? t.ico : '?'), x + 23, y + 30);
+    const x = b.c * TILE, y = b.r * TILE, cx = x + 24, cy = y + 24;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x + 6, y + 8, TILE - 6, TILE - 6);
+    if (b.type === 'belt') {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
+      const shift = ((now * 0.04) % 12) - 6;
+      const d = DIRS.at(b.dir);
+      ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 16px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(d.arrow, cx + d.dx * shift, cy + 6 + d.dy * shift);
+    } else if (b.type === 'furnace') {
+      ctx.fillStyle = '#431407'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.5; ctx.stroke();
+      const burning = (b.bufIn || 0) > 0 && (b.fuel || 0) > 0;
+      ctx.fillStyle = burning ? '#f97316' : '#1c1917';
+      ctx.beginPath(); ctx.arc(cx, cy + 4, 11, Math.PI, 0); ctx.fill();
+      if (burning) {
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(cx, cy + 4, 6 + Math.sin(now * 0.02) * 2, Math.PI, 0); ctx.fill();
+      }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⚫' + (b.fuel || 0) + ' 🪨' + (b.bufIn || 0), cx, y + 13);
+    } else if (b.type === 'drill') {
+      ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(now * 0.005);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
+      ctx.restore();
+    } else if (b.type === 'turret') {
+      ctx.fillStyle = '#450a0a'; ctx.beginPath(); ctx.arc(cx, cy, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
+      const aim = b.aim || 0;
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6; ctx.beginPath();
+      ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(aim) * 22, cy + Math.sin(aim) * 22); ctx.stroke();
+    } else {
+      const t = TOOLS.find(x => x.id === b.type);
+      ctx.fillStyle = t ? t.col : '#475569';
+      ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '19px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(t ? t.ico : '?', cx, cy + 7);
+    }
   });
 
   items.forEach(it => {
-    ctx.fillStyle = it.kind === 'ironOre' ? '#7dd3fc' : (it.kind === 'copperOre' ? '#fb923c' : (it.kind === 'iron' ? '#e2e8f0' : (it.kind === 'copper' ? '#f59e0b' : '#c084fc')));
+    ctx.fillStyle = it.kind === 'ironOre' ? '#38bdf8' : (it.kind === 'copperOre' ? '#fb923c' : (it.kind === 'iron' ? '#e2e8f0' : (it.kind === 'copper' ? '#f59e0b' : (it.kind === 'coal' ? '#475569' : '#c084fc'))));
     ctx.beginPath(); ctx.arc(it.x, it.y, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#090d14'; ctx.lineWidth = 1.5; ctx.stroke();
   });
 
-  bullets.forEach(bl => {
-    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(bl.x, bl.y, 4, 0, Math.PI * 2); ctx.fill();
-  });
+  bullets.forEach(bl => { ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(bl.x, bl.y, 4, 0, Math.PI * 2); ctx.fill(); });
   bugs.forEach(bg => {
-    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bg.x, bg.y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(bg.x, bg.y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(bg.x - 4, bg.y - 3, 2.5, 0, Math.PI * 2); ctx.arc(bg.x + 4, bg.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
   });
-  lasers.forEach(ls => {
-    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
-  });
+  lasers.forEach(ls => { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke(); });
+  particles.forEach(pt => { ctx.fillStyle = pt.col; ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4); });
 
   Object.values(remoteEngineers).forEach(re => {
     ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(re.x, re.y, 14, 0, Math.PI * 2); ctx.fill();
@@ -563,23 +745,29 @@ function loop(now) {
 
   ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(player.x, player.y, 14, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5; ctx.beginPath();
-  ctx.moveTo(player.x, player.y);
-  ctx.lineTo(player.x + Math.cos(player.facing) * 22, player.y + Math.sin(player.facing) * 22);
-  ctx.stroke();
+  if (selTool === 'pickaxe' || swingT > 0) {
+    const sw = swingT > 0 ? Math.sin(swingT * 24) * 0.9 : 0;
+    ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.facing + sw);
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, 0); ctx.stroke();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(18, -9); ctx.quadraticCurveTo(24, 0, 18, 9); ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5; ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.lineTo(player.x + Math.cos(player.facing) * 22, player.y + Math.sin(player.facing) * 22);
+    ctx.stroke();
+  }
 
   if (selTool !== 'pistol') {
     const hc = Math.floor((mouseX + camX) / TILE), hr = Math.floor((mouseY + camY) / TILE);
     if (hc >= 1 && hc < COLS - 1 && hr >= 1 && hr < ROWS - 1) {
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = selTool === 'pickaxe' ? 'rgba(56, 189, 248, 0.85)' : 'rgba(250, 204, 21, 0.75)';
+      ctx.lineWidth = 2;
       ctx.strokeRect(hc * TILE + 2, hr * TILE + 2, TILE - 4, TILE - 4);
     }
   }
 
-  floatTexts.forEach(f => {
-    ctx.fillStyle = f.col; ctx.font = 'bold 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(f.txt, f.x, f.y);
-  });
+  floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = 'bold 12px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
 
   ctx.restore();
   requestAnimationFrame(loop);
