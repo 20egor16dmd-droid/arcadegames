@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Factorio Online — Индустрия 2D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: #0b0f17; color: #f8fafc; overflow: hidden; touch-action: none; }
+  canvas#cv { display: block; width: 100vw; height: 100vh; }
+
+  .hud-top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 20; pointer-events: none; }
+  .hud-top > * { pointer-events: auto; }
+  .pill { background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; padding: 6px 10px; border-radius: 12px; font-weight: 800; font-size: 12px; backdrop-filter: blur(8px); }
+  .btn { background: linear-gradient(180deg, #334155, #1e293b); color: #f8fafc; border: 2px solid #475569; padding: 6px 11px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 12px; }
+  .btn:hover { border-color: #f59e0b; }
+
+  .hotbar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(10, 15, 28, 0.94); border: 2px solid #475569; padding: 8px; border-radius: 18px; z-index: 20; max-width: 96vw; overflow-x: auto; }
+  .slot { min-width: 74px; background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 6px 8px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .slot.active { border-color: #f59e0b; background: #1e293b; box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
+  .slot-ico { font-size: 20px; }
+  .slot-name { font-size: 10px; font-weight: 800; color: #e2e8f0; }
+  .slot-cost { font-size: 9px; color: #fbbf24; font-weight: 700; }
+
+  .mob-pad { position: fixed; left: 16px; bottom: 96px; display: grid; grid-template-columns: repeat(3, 42px); gap: 4px; z-index: 20; }
+  .m-btn { width: 42px; height: 42px; background: rgba(15, 23, 42, 0.85); border: 2px solid #475569; border-radius: 10px; color: #fff; font-weight: 900; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="hud-top">
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <button class="btn" onclick="location.href='index.html'">← В меню</button>
+    <div class="pill" style="color:#34d399" id="ui-online">👥 Инженеров: 1</div>
+    <div class="pill" style="color:#fde047" id="ui-coins">🪙 Монеты: 0</div>
+    <div class="pill" style="color:#38bdf8" id="ui-sci">🧪 Наука: 0</div>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <div class="pill" id="ui-inv">🪨0 🟠0 ⚫0 | 🔩0 🥉0 ⚙️0</div>
+    <button class="btn" style="border-color:#f59e0b;color:#fbbf24" onclick="rotateDir()">🔄 Поворот (<span id="ui-dir">→</span>)</button>
+    <button class="btn" style="border-color:#ef4444;color:#fca5a5" onclick="mineUnderPlayer()">⛏️ Добыть вручную</button>
+  </div>
+</div>
+
+<div class="mob-pad" id="mob-pad" style="display:none">
+  <div></div><button class="m-btn" ontouchstart="mKeys.up=true" ontouchend="mKeys.up=false">▲</button><div></div>
+  <button class="m-btn" ontouchstart="mKeys.left=true" ontouchend="mKeys.left=false">◄</button>
+  <button class="m-btn" ontouchstart="mineUnderPlayer()">⛏️</button>
+  <button class="m-btn" ontouchstart="mKeys.right=true" ontouchend="mKeys.right=false">►</button>
+  <div></div><button class="m-btn" ontouchstart="mKeys.down=true" ontouchend="mKeys.down=false">▼</button><div></div>
+</div>
+
+<div class="hotbar" id="hotbar"></div>
+<canvas id="cv"></canvas>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
+const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
+
+const TILE = 44, COLS = 56, ROWS = 56;
+const DIRS = [
+  { dx: 1, dy: 0, arrow: '→' },
+  { dx: 0, dy: 1, arrow: '↓' },
+  { dx: -1, dy: 0, arrow: '←' },
+  { dx: 0, dy: -1, arrow: '↑' }
+];
+
+const TOOLS = [
+  { id: 'belt',      name: 'Конвейер',  ico: '➡️', cost: { iron: 1 },          col: '#475569' },
+  { id: 'drill',     name: 'Бур',       ico: '⛏️', cost: { iron: 4 },          col: '#f59e0b' },
+  { id: 'furnace',   name: 'Печь',      ico: '🔥', cost: { iron: 5 },          col: '#ea580c' },
+  { id: 'assembler', name: 'Сборщик',   ico: '⚙️', cost: { iron: 6, copper: 4 }, col: '#2563eb' },
+  { id: 'lab',       name: 'Лаборатор.',ico: '🧪', cost: { gear: 4, copper: 5 }, col: '#9333ea' },
+  { id: 'turret',    name: 'Турель',    ico: '🔫', cost: { iron: 8, gear: 3 },   col: '#dc2626' },
+  { id: 'wall',      name: 'Стена',     ico: '🧱', cost: { iron: 2 },          col: '#64748b' },
+  { id: 'erase',     name: 'Снести',    ico: '🗑️', cost: {},                   col: '#ef4444' }
+];
+
+let selTool = 'belt', buildDir = 0, science = 0;
+const inv = { ironOre: 12, copperOre: 8, coal: 10, iron: 15, copper: 10, gear: 4 };
+const ground = new Array(ROWS).fill(0).map(() => new Array(COLS).fill(null));
+const buildings = {};
+const items = new Array();
+const bugs = new Array();
+const lasers = new Array();
+const remoteEngineers = {};
+
+// Генерация месторождений руды и угля (детерминированная карта для всех игроков)
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    const v = Math.sin(c * 0.23 + r * 0.17) + Math.cos(c * 0.13 - r * 0.29);
+    if (v > 1.48) ground[r][c] = 'ironOre';
+    else if (v < -1.48) ground[r][c] = 'copperOre';
+    else if (Math.abs(Math.sin(c * 0.31) * Math.cos(r * 0.31)) > 0.88) ground[r][c] = 'coal';
+  }
+}
+// Гарантированные стартовые жилы рядом с центром
+for (let dy = -2; dy <= 2; dy++) {
+  for (let dx = -2; dx <= 2; dx++) {
+    ground[24 + dy][22 + dx] = 'ironOre';
+    ground[24 + dy][34 + dx] = 'copperOre';
+    ground[32 + dy][28 + dx] = 'coal';
+  }
+}
+
+const player = { x: 28 * TILE + 22, y: 28 * TILE + 22, speed: 230, hp: 100 };
+const keys = {}, mKeys = { up: false, down: false, left: false, right: false };
+let mouseX = cv.width / 2, mouseY = cv.height / 2;
+
+if ('ontouchstart' in window || localStorage.getItem('gc_mobile_mode_v1') === '1') {
+  document.getElementById('mob-pad').style.display = 'grid';
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar');
+  hb.innerHTML = '';
+  TOOLS.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'slot' + (selTool === t.id ? ' active' : '');
+    const costTxt = Object.keys(t.cost).length
+      ? Object.entries(t.cost).map(([k, v]) => (k === 'iron' ? '🔩' : (k === 'copper' ? '🥉' : '⚙️')) + v).join(' ')
+      : 'ПКМ / Тап';
+    d.innerHTML = '<div class="slot-ico">' + t.ico + '</div><div class="slot-name">' + t.name + '</div><div class="slot-cost">' + costTxt + '</div>';
+    d.onclick = () => { selTool = t.id; renderHotbar(); };
+    hb.appendChild(d);
+  });
+}
+renderHotbar();
+
+function rotateDir() {
+  buildDir = (buildDir + 1) % 4;
+  document.getElementById('ui-dir').textContent = DIRS[buildDir].arrow;
+}
+
+function canAfford(cost) {
+  return Object.entries(cost).every(([k, v]) => (inv[k] || 0) >= v);
+}
+function payCost(cost) {
+  Object.entries(cost).forEach(([k, v]) => { inv[k] -= v; });
+}
+
+function mineUnderPlayer() {
+  const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
+  const res = ground[r] && ground[r][c];
+  if (res === 'ironOre') { inv.ironOre++; inv.iron++; }
+  else if (res === 'copperOre') { inv.copperOre++; inv.copper++; }
+  else if (res === 'coal') { inv.coal++; }
+  else { inv.iron++; }
+  updHUD();
+}
+
+function placeOrRemoveAt(c, r, forceErase) {
+  if (c < 1 || c >= COLS - 1 || r < 1 || r >= ROWS - 1) return;
+  const key = c + '_' + r;
+  if (forceErase || selTool === 'erase') {
+    if (buildings[key]) {
+      delete buildings[key];
+      syncFactoryCloud(true);
+    }
+    return;
+  }
+  if (buildings[key]) return;
+  const tool = TOOLS.find(t => t.id === selTool);
+  if (!tool || !canAfford(tool.cost)) return;
+  payCost(tool.cost);
+  buildings[key] = { type: tool.id, c, r, dir: buildDir, timer: 0, bufIn: 0, bufIn2: 0, hp: tool.id === 'wall' ? 250 : 100 };
+  updHUD();
+  syncFactoryCloud(true);
+}
+function updHUD() {
+  document.getElementById('ui-coins').textContent = '🪙 Монеты: ' + (localStorage.getItem('gc_coins') || 0);
+  document.getElementById('ui-sci').textContent = '🧪 Наука: ' + science;
+  document.getElementById('ui-inv').textContent =
+    '🪨' + inv.ironOre + ' 🟠' + inv.copperOre + ' ⚫' + inv.coal +
+    ' | 🔩' + inv.iron + ' 🥉' + inv.copper + ' ⚙️' + inv.gear;
+}
+updHUD();
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyR') rotateDir();
+  if (e.code === 'Space') mineUnderPlayer();
+  if (e.code.startsWith('Digit')) {
+    const idx = Number(e.code.replace('Digit', '')) - 1;
+    if (TOOLS[idx]) { selTool = TOOLS[idx].id; renderHotbar(); }
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+cv.addEventListener('mousedown', e => {
+  const camX = player.x - cv.width / 2, camY = player.y - cv.height / 2;
+  const c = Math.floor((e.clientX + camX) / TILE), r = Math.floor((e.clientY + camY) / TILE);
+  placeOrRemoveAt(c, r, e.button === 2);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+async function syncFactoryCloud(pushMap) {
+  const myNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
+  try {
+    await fetch(SB_URL + '?player_id=eq.FACT_LIVE_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
+    await fetch(SB_URL, {
+      method: 'POST', headers,
+      body: JSON.stringify({ player_id: 'FACT_LIVE_' + myNick, save_data: JSON.stringify({ nick: myNick, x: Math.round(player.x), y: Math.round(player.y), t: Date.now() }) })
+    });
+    if (pushMap) {
+      const compact = {};
+      Object.entries(buildings).forEach(([k, b]) => { compact[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir }; });
+      await fetch(SB_URL + '?player_id=eq.FACT_WORLD_MAIN', { method: 'DELETE', headers });
+      await fetch(SB_URL, {
+        method: 'POST', headers,
+        body: JSON.stringify({ player_id: 'FACT_WORLD_MAIN', save_data: JSON.stringify({ map: compact, sci: science }) })
+      });
+    }
+    const resLive = await fetch(SB_URL + '?player_id=like.FACT_LIVE_*&select=save_data', { headers });
+    if (resLive.ok) {
+      const rows = await resLive.json(), now = Date.now(), seen = new Set([myNick]);
+      rows.forEach(r => {
+        try {
+          const p = JSON.parse(r.save_data);
+          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
+          seen.add(p.nick); remoteEngineers[p.nick] = p;
+        } catch (e) {}
+      });
+      Object.keys(remoteEngineers).forEach(k => { if (!seen.has(k)) delete remoteEngineers[k]; });
+      document.getElementById('ui-online').textContent = '👥 Инженеров: ' + (Object.keys(remoteEngineers).length + 1);
+    }
+    if (!pushMap) {
+      const resW = await fetch(SB_URL + '?player_id=eq.FACT_WORLD_MAIN&select=save_data', { headers });
+      if (resW.ok) {
+        const wRows = await resW.json(), first = Array.isArray(wRows) ? wRows[0] : null;
+        if (first && first.save_data) {
+          const wd = JSON.parse(first.save_data);
+          if (wd && wd.map) {
+            Object.keys(buildings).forEach(k => { if (!wd.map[k]) delete buildings[k]; });
+            Object.entries(wd.map).forEach(([k, b]) => {
+              if (!buildings[k]) buildings[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: 0, bufIn2: 0, hp: b.type === 'wall' ? 250 : 100 };
+            });
+          }
+          if (typeof wd.sci === 'number' && wd.sci > science) { science = wd.sci; updHUD(); }
+        }
+      }
+    }
+  } catch (e) {}
+}
+syncFactoryCloud(false);
+setInterval(() => syncFactoryCloud(false), 1800);
+
+function spawnItem(c, r, kind) {
+  if (items.length > 260) return;
+  items.push({ x: c * TILE + 22, y: r * TILE + 22, kind });
+}
+
+function tryAcceptItem(b, kind) {
+  if (b.type === 'furnace' && (kind === 'ironOre' || kind === 'copperOre')) {
+    if (b.bufIn < 5) { b.bufIn++; b.smeltType = kind; return true; }
+  }
+  if (b.type === 'assembler' && kind === 'iron') {
+    if (b.bufIn < 6) { b.bufIn++; return true; }
+  }
+  if (b.type === 'lab' && (kind === 'gear' || kind === 'copper')) {
+    if (kind === 'gear' && b.bufIn < 5) { b.bufIn++; return true; }
+    if (kind === 'copper' && b.bufIn2 < 5) { b.bufIn2++; return true; }
+  }
+  return false;
+}
+
+let waveTimer = 28;
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+
+  // Движение инженера
+  let mx = 0, my = 0;
+  if (keys['KeyA'] || keys['ArrowLeft'] || mKeys.left) mx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight'] || mKeys.right) mx += 1;
+  if (keys['KeyW'] || keys['ArrowUp'] || mKeys.up) my -= 1;
+  if (keys['KeyS'] || keys['ArrowDown'] || mKeys.down) my += 1;
+  const len = Math.hypot(mx, my);
+  if (len > 0) {
+    player.x = Math.max(TILE, Math.min((COLS - 1) * TILE, player.x + (mx / len) * player.speed * dt));
+    player.y = Math.max(TILE, Math.min((ROWS - 1) * TILE, player.y + (my / len) * player.speed * dt));
+  }
+
+  // Работа построек
+  Object.values(buildings).forEach(b => {
+    b.timer += dt;
+    const d = DIRS[b.dir];
+    const tc = b.c + d.dx, tr = b.r + d.dy;
+    const targetB = buildings[tc + '_' + tr];
+
+    if (b.type === 'drill' && b.timer >= 1.5) {
+      b.timer = 0;
+      const res = (ground[b.r] && ground[b.r][b.c]) || 'ironOre';
+      if (targetB && tryAcceptItem(targetB, res)) {}
+      else spawnItem(tc, tr, res);
+    } else if (b.type === 'furnace' && b.bufIn > 0 && b.timer >= 1.8) {
+      b.timer = 0; b.bufIn--;
+      const out = b.smeltType === 'copperOre' ? 'copper' : 'iron';
+      if (targetB && tryAcceptItem(targetB, out)) {}
+      else { inv[out]++; spawnItem(tc, tr, out); updHUD(); }
+    } else if (b.type === 'assembler' && b.bufIn >= 2 && b.timer >= 2.0) {
+      b.timer = 0; b.bufIn -= 2; inv.gear++;
+      if (targetB && tryAcceptItem(targetB, 'gear')) {}
+      else spawnItem(tc, tr, 'gear');
+      updHUD();
+    } else if (b.type === 'lab' && b.bufIn >= 1 && b.bufIn2 >= 1 && b.timer >= 2.5) {
+      b.timer = 0; b.bufIn--; b.bufIn2--;
+      science++;
+      const coins = Number(localStorage.getItem('gc_coins') || 0) + 2;
+      localStorage.setItem('gc_coins', String(coins));
+      try { const r = JSON.parse(localStorage.getItem('gc_records') || '{}'); if (science > (Number(r.factorio) || 0)) { r.factorio = science; localStorage.setItem('gc_records', JSON.stringify(r)); } } catch (e) {}
+      updHUD();
+    } else if (b.type === 'turret' && b.timer >= 0.55) {
+      const bx = b.c * TILE + 22, by = b.r * TILE + 22;
+      const tgt = bugs.find(bg => Math.hypot(bg.x - bx, bg.y - by) < 230);
+      if (tgt) {
+        b.timer = 0; tgt.hp -= 22;
+        lasers.push({ x1: bx, y1: by, x2: tgt.x, y2: tgt.y, life: 0.14 });
+      }
+    }
+  });
+
+  // Движение ресурсов по конвейерам
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    const c = Math.floor(it.x / TILE), r = Math.floor(it.y / TILE);
+    const b = buildings[c + '_' + r];
+    if (!b) { items.splice(i, 1); continue; }
+    if (b.type === 'belt') {
+      const d = DIRS[b.dir];
+      it.x += d.dx * 68 * dt; it.y += d.dy * 68 * dt;
+    } else if (tryAcceptItem(b, it.kind)) {
+      items.splice(i, 1);
+    } else {
+      items.splice(i, 1);
+    }
+  }
+
+  // Волны жуков
+  waveTimer -= dt;
+  if (waveTimer <= 0 && Object.keys(buildings).length > 0) {
+    waveTimer = 32;
+    for (let i = 0; i < 4; i++) {
+      const ang = (Math.PI * 2 * i) / 4 + Math.random() * 0.5;
+      bugs.push({ x: 28 * TILE + Math.cos(ang) * 950, y: 28 * TILE + Math.sin(ang) * 950, hp: 65, speed: 78 });
+    }
+  }
+  for (let i = bugs.length - 1; i >= 0; i--) {
+    const bg = bugs[i];
+    if (bg.hp <= 0) { bugs.splice(i, 1); continue; }
+    const bKeys = Object.keys(buildings);
+    if (!bKeys.length) continue;
+    const tb = buildings[bKeys[0]];
+    const tx = tb.c * TILE + 22, ty = tb.r * TILE + 22;
+    const a = Math.atan2(ty - bg.y, tx - bg.x);
+    bg.x += Math.cos(a) * bg.speed * dt; bg.y += Math.sin(a) * bg.speed * dt;
+    if (Math.hypot(tx - bg.x, ty - bg.y) < 26) {
+      tb.hp -= 18 * dt;
+      if (tb.hp <= 0) delete buildings[tb.c + '_' + tb.r];
+    }
+  }
+  for (let i = lasers.length - 1; i >= 0; i--) { lasers[i].life -= dt; if (lasers[i].life <= 0) lasers.splice(i, 1); }
+
+  // Отрисовка
+  const camX = player.x - cv.width / 2, camY = player.y - cv.height / 2;
+  ctx.fillStyle = '#0b0f17'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.save(); ctx.translate(-camX, -camY);
+
+  const c0 = Math.max(0, Math.floor(camX / TILE)), c1 = Math.min(COLS - 1, Math.ceil((camX + cv.width) / TILE));
+  const r0 = Math.max(0, Math.floor(camY / TILE)), r1 = Math.min(ROWS - 1, Math.ceil((camY + cv.height) / TILE));
+
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const x = c * TILE, y = r * TILE;
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#111827' : '#0f172a';
+      ctx.fillRect(x, y, TILE, TILE);
+      const res = ground[r][c];
+      if (res) {
+        ctx.fillStyle = res === 'ironOre' ? '#38bdf8' : (res === 'copperOre' ? '#f97316' : '#334155');
+        ctx.fillRect(x + 6, y + 6, TILE - 12, TILE - 12);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.strokeRect(x, y, TILE, TILE);
+    }
+  }
+
+  Object.values(buildings).forEach(b => {
+    const x = b.c * TILE, y = b.r * TILE;
+    const t = TOOLS.find(x => x.id === b.type);
+    ctx.fillStyle = t ? t.col : '#475569';
+    ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+    ctx.fillStyle = '#fff'; ctx.font = '18px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(b.type === 'belt' ? DIRS[b.dir].arrow : (t ? t.ico : '?'), x + 22, y + 29);
+  });
+
+  items.forEach(it => {
+    ctx.fillStyle = it.kind === 'ironOre' ? '#7dd3fc' : (it.kind === 'copperOre' ? '#fb923c' : (it.kind === 'iron' ? '#e2e8f0' : (it.kind === 'copper' ? '#f59e0b' : '#c084fc')));
+    ctx.beginPath(); ctx.arc(it.x, it.y, 6, 0, Math.PI * 2); ctx.fill();
+  });
+
+  bugs.forEach(bg => {
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bg.x, bg.y, 13, 0, Math.PI * 2); ctx.fill();
+  });
+  lasers.forEach(ls => {
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
+  });
+
+  Object.values(remoteEngineers).forEach(re => {
+    ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(re.x, re.y, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(re.nick, re.x, re.y - 20);
+  });
+
+  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(player.x, player.y, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+  const hc = Math.floor((mouseX + camX) / TILE), hr = Math.floor((mouseY + camY) / TILE);
+  if (hc >= 1 && hc < COLS - 1 && hr >= 1 && hr < ROWS - 1) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)'; ctx.lineWidth = 2;
+    ctx.strokeRect(hc * TILE + 2, hr * TILE + 2, TILE - 4, TILE - 4);
+  }
+
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
