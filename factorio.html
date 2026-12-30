@@ -284,12 +284,13 @@ let worldTimeSec = 300;
 const DAY_LEN_SEC = 180;
 
 function getDayCycle() {
-  const dayPos = (worldTimeSec % DAY_LEN_SEC) / DAY_LEN_SEC;
+  const globalSec = Math.floor(Date.now() / 1000);
+  const dayPos = (globalSec % DAY_LEN_SEC) / DAY_LEN_SEC;
   const totalMins = Math.floor(dayPos * 1440);
   const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
   const mm = String(totalMins % 60).padStart(2, '0');
   const isNight = dayPos >= 0.72 || dayPos < 0.22;
-  const dayNum = Math.floor(worldTimeSec / DAY_LEN_SEC) + 1;
+  const dayNum = (Math.floor(globalSec / DAY_LEN_SEC) % 999) + 1;
   return { isNight, label: (isNight ? '🌙 Ночь ' : '☀️ День ') + 'Д' + dayNum + ' ' + hh + ':' + mm };
 }
 
