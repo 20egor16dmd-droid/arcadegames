@@ -561,7 +561,6 @@ function recomputePowerGrid() {
       }
     }
     const hasPanel = comp.some(x => x.type === 'panel');
-    const hasPanel = comp.some(x => x.type === 'panel');
     const prod = comp.filter(x => x.type === 'windmill').length * 100;
     const load = comp.reduce((s, x) => s + (ELEC_LOAD[x.type] || 0), 0);
     const eff = (!hasPanel || prod <= 0) ? 0 : (load <= 0 ? 1 : Math.min(1, prod / load));
