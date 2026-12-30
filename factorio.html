@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Factorio Online — 3 Сервера</title>
+<title>Factorio Online — Энергосеть 2D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body { background: #090d14; color: #f8fafc; overflow: hidden; touch-action: none; }
@@ -16,7 +16,7 @@
   .btn:hover { border-color: #f59e0b; }
 
   .hotbar { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(10, 15, 28, 0.95); border: 2px solid #475569; padding: 7px; border-radius: 18px; z-index: 20; max-width: 97vw; overflow-x: auto; }
-  .slot { min-width: 70px; background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 5px 6px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .slot { min-width: 68px; background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 5px 6px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .slot.active { border-color: #f59e0b; background: #1e293b; box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
   .slot-ico { font-size: 18px; }
   .slot-name { font-size: 10px; font-weight: 800; color: #e2e8f0; }
@@ -27,7 +27,7 @@
   .srv-card { background: #060913; border: 2px solid #334155; border-radius: 15px; padding: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
   .srv-card:hover { border-color: #38bdf8; transform: translateY(-2px); }
 
-  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 7px; margin: 10px 0 14px; }
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 7px; margin: 10px 0 14px; }
   .inv-item { background: #060913; border: 1px solid #334155; border-radius: 12px; padding: 8px; text-align: center; font-size: 12px; font-weight: 800; }
   .craft-list { display: flex; flex-direction: column; gap: 7px; }
   .craft-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #060913; border: 1px solid #334155; border-radius: 13px; padding: 9px 12px; flex-wrap: wrap; }
@@ -49,7 +49,7 @@
       <h2 style="color:#38bdf8;font-size:20px">🌐 Выбери общий сервер</h2>
       <button class="btn" onclick="location.href='index.html'">← В меню</button>
     </div>
-    <p style="font-size:12px;color:#94a3b8;margin:6px 0 14px">Карта 140×140 • Плавный онлайн, торговцы, аирдропы и общий чат.</p>
+    <p style="font-size:12px;color:#94a3b8;margin:6px 0 14px">Карта 140×140 • Энергосети, ветрогенераторы, электропечи, радары, автокрафтеры и сохранение.</p>
     <div style="display:flex;flex-direction:column;gap:10px">
       <div class="srv-card" onclick="joinServer(1)">
         <div><b style="font-size:16px;color:#fde047">🏭 Сервер 1 — Альфа</b><div style="font-size:11px;color:#94a3b8;margin-top:2px">Основной промышленный мир</div></div>
@@ -69,12 +69,12 @@
 
 <div class="hud-top">
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-    <button class="btn" onclick="location.href='index.html'">← В меню</button>
+    <button class="btn" onclick="savePlayerProgressCloud().finally(() => location.href='index.html')">← В меню</button>
     <div class="pill" style="color:#38bdf8" id="ui-srv">🌐 Сервер 1</div>
     <div class="pill" style="color:#34d399" id="ui-online">👥 1</div>
     <div class="pill" style="color:#fde047" id="ui-time">☀️ День 05:00</div>
     <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
-    <div class="pill" style="color:#c084fc" id="ui-sci">🧪 0</div>
+    <div class="pill" style="color:#c084fc;cursor:pointer" id="ui-sci" title="Нажми, чтобы обменять 5 науки на 15 монет" onclick="exchangeScienceToCoins()">🧪 0</div>
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
     <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openInventoryModal()">🎒 Инвентарь (E)</button>
@@ -99,7 +99,7 @@
       <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь и Ручной Крафтер</h2>
       <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
     </div>
-    <div style="font-size:12px;color:#fbbf24;margin-top:6px">💡 Улучшения кирки/пистолета/скорости — в блоке ⚡ Улучшения. Выбросить вещь: кнопки ⬇ 1 / ⬇ 5.</div>
+    <div style="font-size:12px;color:#fbbf24;margin-top:6px">💡 Выбросить вещь: ⬇ 1 / ⬇ 5. Поставь 🔌 Щиток + 🌬️ Ветряки, чтобы питать ⚡ Электропечь, 💡 Лампу, 🤖 Автокрафтер и 📡 Радар!</div>
     <div class="inv-grid" id="inv-grid"></div>
     <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-bottom:8px">🔨 Ручной крафт:</div>
     <div class="craft-list" id="craft-list"></div>
@@ -133,6 +133,16 @@
       <button class="btn" onclick="document.getElementById('chest-modal').style.display='none';openedChest=null;">✕</button>
     </div>
     <div id="chest-body" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<div class="modal" id="power-modal" onclick="if(event.target===this){this.style.display='none';openedPower=null;}">
+  <div class="box" style="max-width:460px;border-color:#38bdf8">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#38bdf8;font-size:18px" id="power-title">🔌 Электросеть</h2>
+      <button class="btn" onclick="document.getElementById('power-modal').style.display='none';openedPower=null;">✕</button>
+    </div>
+    <div id="power-body" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
   </div>
 </div>
 
@@ -208,23 +218,34 @@ const RES_INFO = {
   ironDoor:  { name: 'Железная дверь',  ico: '🚪' }
 };
 
+// Все 7 электрических устройств + классика
+const ELEC_TYPES = new Set(['panel', 'windmill', 'pole', 'efurnace', 'lamp', 'autocrafter', 'radar']);
+const ELEC_LOAD = { efurnace: 50, lamp: 15, autocrafter: 65, radar: 80 };
+
 const TOOLS = new Array(
-  { id: 'pickaxe',   name: 'Кирка',      ico: '⛏️', cost: {},                   col: '#38bdf8' },
-  { id: 'pistol',    name: 'Пистолет',   ico: '🔫', cost: {},                   col: '#ef4444' },
-  { id: 'belt',      name: 'Конвейер',   ico: '➡️', cost: { iron: 1 },          col: '#475569' },
-  { id: 'inserter',  name: 'Манипулятор',ico: '🦾', cost: { iron: 2, gear: 1 }, col: '#eab308' },
-  { id: 'chest',     name: 'Ящик',       ico: '📦', cost: { iron: 4 },          col: '#b45309' },
-  { id: 'drill',     name: 'Бур',        ico: '🏗️', cost: { iron: 4 },          col: '#f59e0b' },
-  { id: 'furnace',   name: 'Печь',       ico: '🔥', cost: { iron: 5 },          col: '#ea580c' },
-  { id: 'infFurnace',name: 'Беск. Печь', ico: '💠', cost: { infFurnace: 1 },    col: '#0284c7' },
-  { id: 'assembler', name: 'Сборщик',    ico: '⚙️', cost: { iron: 6, copper: 4 }, col: '#2563eb' },
-  { id: 'lab',       name: 'Лаборатор.', ico: '🧪', cost: { gear: 4, copper: 5 }, col: '#9333ea' },
-  { id: 'upgrader',  name: 'Улучшения',  ico: '⚡', cost: { iron: 8, gear: 4 },   col: '#a855f7' },
-  { id: 'turret',    name: 'Турель',     ico: '🗼', cost: { iron: 8, gear: 3 },   col: '#dc2626' },
-  { id: 'wall',      name: 'Стена',      ico: '🧱', cost: { iron: 2 },          col: '#64748b' },
-  { id: 'ironBlock', name: 'Жел. блок',  ico: '🛡️', cost: { ironBlock: 1 },     col: '#94a3b8' },
-  { id: 'ironDoor',  name: 'Жел. дверь', ico: '🚪', cost: { ironDoor: 1 },      col: '#0ea5e9' },
-  { id: 'erase',     name: 'Снести',     ico: '🗑️', cost: {},                   col: '#64748b' }
+  { id: 'pickaxe',    name: 'Кирка',       ico: '⛏️', cost: {},                    col: '#38bdf8' },
+  { id: 'pistol',     name: 'Пистолет',    ico: '🔫', cost: {},                    col: '#ef4444' },
+  { id: 'belt',       name: 'Конвейер',    ico: '➡️', cost: { iron: 1 },           col: '#475569' },
+  { id: 'inserter',   name: 'Манипулятор', ico: '🦾', cost: { iron: 2, gear: 1 },  col: '#eab308' },
+  { id: 'chest',      name: 'Ящик',        ico: '📦', cost: { iron: 4 },           col: '#b45309' },
+  { id: 'drill',      name: 'Бур',         ico: '🏗️', cost: { iron: 4 },           col: '#f59e0b' },
+  { id: 'furnace',    name: 'Печь',        ico: '🔥', cost: { iron: 5 },           col: '#ea580c' },
+  { id: 'infFurnace', name: 'Беск. Печь',  ico: '💠', cost: { infFurnace: 1 },     col: '#0284c7' },
+  { id: 'panel',      name: 'Щиток',       ico: '🔌', cost: { iron: 4, copper: 4 },col: '#0ea5e9' },
+  { id: 'windmill',   name: 'Ветряк',      ico: '🌬️', cost: { iron: 6, gear: 3 },  col: '#38bdf8' },
+  { id: 'pole',       name: 'Удлинитель',  ico: '🗼', cost: { iron: 2, copper: 2 },col: '#64748b' },
+  { id: 'efurnace',   name: 'Электропечь', ico: '⚡', cost: { iron: 8, copper: 6 },col: '#2563eb' },
+  { id: 'lamp',       name: 'Лампа',       ico: '💡', cost: { iron: 2, copper: 2 },col: '#facc15' },
+  { id: 'autocrafter',name: 'Автокрафтер', ico: '🤖', cost: { gear: 5, copper: 6 },col: '#8b5cf6' },
+  { id: 'radar',      name: 'Радар',       ico: '📡', cost: { iron: 10, gear: 5, copper: 8 }, col: '#10b981' },
+  { id: 'assembler',  name: 'Сборщик',     ico: '⚙️', cost: { iron: 6, copper: 4 },col: '#2563eb' },
+  { id: 'lab',        name: 'Лаборатор.',  ico: '🧪', cost: { gear: 4, copper: 5 },col: '#9333ea' },
+  { id: 'upgrader',   name: 'Улучшения',   ico: '🌟', cost: { iron: 8, gear: 4 },  col: '#a855f7' },
+  { id: 'turret',     name: 'Турель',      ico: '🔫', cost: { iron: 8, gear: 3 },  col: '#dc2626' },
+  { id: 'wall',       name: 'Стена',       ico: '🧱', cost: { iron: 2 },           col: '#64748b' },
+  { id: 'ironBlock',  name: 'Жел. блок',   ico: '🛡️', cost: { ironBlock: 1 },      col: '#94a3b8' },
+  { id: 'ironDoor',   name: 'Жел. дверь',  ico: '🚪', cost: { ironDoor: 1 },       col: '#0ea5e9' },
+  { id: 'erase',      name: 'Снести',      ico: '🗑️', cost: {},                    col: '#64748b' }
 );
 
 const RECIPES = new Array(
@@ -236,11 +257,12 @@ const RECIPES = new Array(
 
 const SESSION_ID = Math.random().toString(36).slice(2, 7);
 let serverId = 0, selTool = 'pickaxe', buildDir = 0, science = 0, shootCd = 0, swingT = 0;
-let openedFurnace = null, openedChest = null;
+let openedFurnace = null, openedChest = null, openedPower = null;
 let pickLevel = 1, gunLevel = 1, speedLevel = 1;
 let miningTask = null, lastChatIds = new Set();
+let powerWires = new Array(), radarActive = false;
 
-const inv = { infFurnace: 1, emerald: 0, ironOre: 8, copperOre: 6, coal: 6, iron: 12, copper: 6, gear: 4, ammo: 35, ironBlock: 0, ironDoor: 0 };
+const inv = { infFurnace: 1, emerald: 0, ironOre: 8, copperOre: 6, coal: 6, iron: 16, copper: 12, gear: 6, ammo: 35, ironBlock: 0, ironDoor: 0 };
 const ground = new Array(ROWS).fill(0).map(() => new Array(COLS).fill(null));
 const buildings = {};
 const items = new Array();
@@ -280,6 +302,58 @@ function getPlayerSpeed() { return 240 + (speedLevel - 1) * 38; }
 function getPistolDamage() { return 26 + (gunLevel - 1) * 14; }
 function getMineDuration() { return Math.max(0.3, 1.0 / (1 + (pickLevel - 1) * 0.35)); }
 
+// Расчёт энергосети: щиток + ветряки + удлинители + потребители
+function recomputePowerGrid() {
+  powerWires = new Array();
+  radarActive = false;
+  const nodes = Object.values(buildings).filter(b => ELEC_TYPES.has(b.type));
+  nodes.forEach(n => { n.netEff = 0; n.netProd = 0; n.netDemand = 0; n.hasPanel = false; });
+
+  const visited = new Set();
+  for (let i = 0; i < nodes.length; i++) {
+    const start = nodes[i];
+    const startKey = start.c + '_' + start.r;
+    if (visited.has(startKey)) continue;
+
+    const comp = new Array();
+    const queue = [start];
+    visited.add(startKey);
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      comp.push(cur);
+      const r1 = cur.type === 'pole' ? 6.5 : 5.2;
+      for (let j = 0; j < nodes.length; j++) {
+        const nxt = nodes[j];
+        const nxtKey = nxt.c + '_' + nxt.r;
+        const r2 = nxt.type === 'pole' ? 6.5 : 5.2;
+        const dist = Math.hypot(cur.c - nxt.c, cur.r - nxt.r);
+        if (dist <= Math.max(r1, r2) && dist > 0) {
+          if (cur.c < nxt.c || (cur.c === nxt.c && cur.r < nxt.r)) {
+            powerWires.push({ b1: cur, b2: nxt });
+          }
+          if (!visited.has(nxtKey)) {
+            visited.add(nxtKey);
+            queue.push(nxt);
+          }
+        }
+      }
+    }
+
+    const hasPanel = comp.some(n => n.type === 'panel');
+    const prod = comp.filter(n => n.type === 'windmill').length * 100;
+    const demand = comp.reduce((s, n) => s + (ELEC_LOAD[n.type] || 0), 0);
+    const eff = !hasPanel ? 0 : (demand === 0 ? (prod > 0 ? 1 : 0) : Math.min(1, prod / demand));
+
+    comp.forEach(n => {
+      n.hasPanel = hasPanel;
+      n.netProd = prod;
+      n.netDemand = demand;
+      n.netEff = eff;
+      if (n.type === 'radar' && eff >= 0.25) radarActive = true;
+    });
+  }
+}
 async function pollServerCounts() {
   if (serverId !== 0) return;
   try {
@@ -303,11 +377,76 @@ async function pollServerCounts() {
 pollServerCounts();
 setInterval(pollServerCounts, 2500);
 
-function joinServer(id) {
+function getPlayerSaveKey(srv) {
+  const nick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+  return 'FACT_S' + srv + '_PLAYER_' + nick;
+}
+
+function savePlayerProgressLocal() {
+  if (serverId === 0) return;
+  try {
+    localStorage.setItem(getPlayerSaveKey(serverId), JSON.stringify({
+      inv, x: Math.round(player.x), y: Math.round(player.y),
+      pickLevel, gunLevel, speedLevel, sci: science
+    }));
+  } catch (e) {}
+}
+
+async function savePlayerProgressCloud() {
+  if (serverId === 0) return;
+  savePlayerProgressLocal();
+  const key = getPlayerSaveKey(serverId);
+  const dataStr = localStorage.getItem(key);
+  if (!dataStr) return;
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
+  try {
+    await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(key), { method: 'DELETE', headers });
+    await fetch(SB_URL, { method: 'POST', headers, body: JSON.stringify({ player_id: key, save_data: dataStr }) });
+  } catch (e) {}
+}
+
+function applyPlayerProgress(data) {
+  if (!data) return;
+  if (data.inv) Object.assign(inv, data.inv);
+  if (typeof data.x === 'number') player.x = Math.max(TILE, Math.min((COLS - 1) * TILE, data.x));
+  if (typeof data.y === 'number') player.y = Math.max(TILE, Math.min((ROWS - 1) * TILE, data.y));
+  if (typeof data.pickLevel === 'number') pickLevel = data.pickLevel;
+  if (typeof data.gunLevel === 'number') gunLevel = data.gunLevel;
+  if (typeof data.speedLevel === 'number') speedLevel = data.speedLevel;
+  if (typeof data.sci === 'number') science = data.sci;
+  updHUD();
+}
+
+async function joinServer(id) {
   serverId = id;
   document.getElementById('server-modal').style.display = 'none';
   document.getElementById('ui-srv').textContent = '🌐 Сервер ' + id;
+  try {
+    const raw = localStorage.getItem(getPlayerSaveKey(id));
+    if (raw) applyPlayerProgress(JSON.parse(raw));
+  } catch (e) {}
+  try {
+    const res = await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(getPlayerSaveKey(id)) + '&select=save_data', {
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+    });
+    if (res.ok) {
+      const rows = await res.json(), first = Array.isArray(rows) ? rows.at(0) : null;
+      if (first && first.save_data) { applyPlayerProgress(JSON.parse(first.save_data)); savePlayerProgressLocal(); }
+    }
+  } catch (e) {}
   syncFactoryCloud(false);
+}
+
+function exchangeScienceToCoins() {
+  if (science < 5) {
+    addFloat(player.x, player.y - 24, 'Нужно минимум 5 🧪 Науки для обмена на 15 🪙!', '#c084fc');
+    return;
+  }
+  science -= 5;
+  const coins = Number(localStorage.getItem('gc_coins') || 0) + 15;
+  localStorage.setItem('gc_coins', String(coins));
+  addFloat(player.x, player.y - 24, '-5 🧪 → +15 🪙 Монет портала!', '#fde047');
+  updHUD();
 }
 
 function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', life: 0.95 }); }
@@ -345,6 +484,66 @@ function beginMineTile(c, r) {
   player.facing = Math.atan2((r * TILE + 24) - player.y, (c * TILE + 24) - player.x);
 }
 function startMiningUnderPlayer() { beginMineTile(Math.floor(player.x / TILE), Math.floor(player.y / TILE)); }
+
+function openPowerModal(b) {
+  openedPower = b;
+  recomputePowerGrid();
+  const titleEl = document.getElementById('power-title');
+  const body = document.getElementById('power-body');
+  const pct = Math.round((b.netEff || 0) * 100);
+  const netStatus = !b.hasPanel
+    ? '<b style="color:#f87171">❌ Нет подключения к 🔌 Электрощитку!</b>'
+    : '<b style="color:' + (pct >= 80 ? '#4ade80' : '#fbbf24') + '">⚡ Мощность сети: ' + pct + '% (' + (b.netProd || 0) + ' / ' + (b.netDemand || 0) + ' кВт)</b>';
+
+  if (b.type === 'autocrafter') {
+    titleEl.textContent = '🤖 Автокрафтер';
+    const rec = b.craftRecipe || 'gear';
+    body.innerHTML =
+      '<div style="background:#060913;border:1px solid #334155;padding:10px;border-radius:12px;font-size:13px">' +
+        '<div>' + netStatus + '</div>' +
+        '<div style="margin-top:4px">Выбран рецепт: <b style="color:#c084fc">' + (rec === 'ammo' ? '🔸 Патроны (1 🔩 + 1 🥉 → 10 шт)' : '⚙️ Шестерня (2 🔩 → 1 шт)') + '</b></div>' +
+        '<div style="margin-top:4px">Склад внутри: 🔩 ' + (b.bufIn || 0) + ' • 🥉 ' + (b.bufIn2 || 0) + ' • Готово: <b style="color:#4ade80">' + (b.outCraft || 0) + ' шт.</b></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn" style="flex:1;border-color:#38bdf8" onclick="setAutoCraftRec(\'gear\')">⚙️ Делать Шестерни</button>' +
+        '<button class="btn" style="flex:1;border-color:#f59e0b" onclick="setAutoCraftRec(\'ammo\')">🔸 Делать Патроны</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn" style="flex:1" onclick="feedAutoCrafter(\'iron\')">+2 🔩 Железо (' + inv.iron + ')</button>' +
+        '<button class="btn" style="flex:1" onclick="feedAutoCrafter(\'copper\')">+2 🥉 Медь (' + inv.copper + ')</button>' +
+        '<button class="btn" style="background:#16a34a;color:#fff" onclick="takeAutoCraftOut()">📥 Забрать готовое</button>' +
+      '</div>';
+  } else {
+    titleEl.textContent = b.type === 'panel' ? '🔌 Электрощиток' : (b.type === 'windmill' ? '🌬️ Ветрогенератор (+100 кВт)' : (b.type === 'radar' ? '📡 Радар разведки' : '🔌 Линия электросети'));
+    body.innerHTML =
+      '<div style="background:#060913;border:1px solid #334155;padding:12px;border-radius:12px;font-size:13px;line-height:1.6">' +
+        '<div>' + netStatus + '</div>' +
+        '<div>🌬️ Выработка ветряков в сети: <b style="color:#38bdf8">' + (b.netProd || 0) + ' кВт</b></div>' +
+        '<div>⚡ Потребление приборов: <b style="color:#fbbf24">' + (b.netDemand || 0) + ' кВт</b></div>' +
+        '<div style="color:#94a3b8;font-size:11px;margin-top:6px">Чем больше приборов подключено к щитку, тем меньше мощности достаётся каждому. Ставь больше 🌬️ Ветряков и тяни провода через 🗼 Удлинители!</div>' +
+      '</div>';
+  }
+  document.getElementById('power-modal').style.display = 'flex';
+}
+
+function setAutoCraftRec(rec) { if (!openedPower) return; openedPower.craftRecipe = rec; openPowerModal(openedPower); }
+function feedAutoCrafter(kind) {
+  if (!openedPower) return;
+  const take = Math.min(2, inv[kind] || 0);
+  if (take <= 0) return;
+  inv[kind] -= take;
+  if (kind === 'iron') openedPower.bufIn = (openedPower.bufIn || 0) + take;
+  else openedPower.bufIn2 = (openedPower.bufIn2 || 0) + take;
+  updHUD(); openPowerModal(openedPower);
+}
+function takeAutoCraftOut() {
+  if (!openedPower || !openedPower.outCraft) return;
+  const rec = openedPower.craftRecipe || 'gear';
+  inv[rec] = (inv[rec] || 0) + openedPower.outCraft;
+  openedPower.outCraft = 0;
+  updHUD(); openPowerModal(openedPower);
+}
+
 function openUpgraderModal() {
   const list = document.getElementById('upg-list');
   list.innerHTML = '';
@@ -366,21 +565,16 @@ function openUpgraderModal() {
     row.className = 'craft-row';
     row.innerHTML = '<div><b>' + u.title + '</b><div style="font-size:11px;color:#cbd5e1">' + u.desc + '</div><div style="font-size:11px;margin-top:2px">' + reqTxt + '</div></div>';
     const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.disabled = !can;
-    btn.style.borderColor = can ? '#c084fc' : '#475569';
-    btn.style.color = can ? '#e9d5ff' : '#64748b';
+    btn.className = 'btn'; btn.disabled = !can;
+    btn.style.borderColor = can ? '#c084fc' : '#475569'; btn.style.color = can ? '#e9d5ff' : '#64748b';
     btn.textContent = isMax ? '✅ Макс.' : (can ? '⚡ Улучшить' : 'Не хватает');
     btn.onclick = () => {
       if (!can) return;
       Object.entries(u.need).forEach(([k, v]) => { inv[k] -= v; });
-      if (u.key === 'pick') pickLevel++;
-      else if (u.key === 'gun') gunLevel++;
-      else if (u.key === 'spd') speedLevel++;
+      if (u.key === 'pick') pickLevel++; else if (u.key === 'gun') gunLevel++; else speedLevel++;
       updHUD(); openUpgraderModal();
     };
-    row.appendChild(btn);
-    list.appendChild(row);
+    row.appendChild(btn); list.appendChild(row);
   });
   document.getElementById('upg-modal').style.display = 'flex';
 }
@@ -388,18 +582,24 @@ function openUpgraderModal() {
 function openFurnaceModal(b) {
   openedFurnace = b;
   const isInf = b.type === 'infFurnace';
-  document.getElementById('furnace-title').textContent = isInf ? '💠 Бесконечная Печь (на угле)' : '🔥 Плавильная Печь';
+  const isElec = b.type === 'efurnace';
+  document.getElementById('furnace-title').textContent = isElec ? '⚡ Электропечь (от сети)' : (isInf ? '💠 Бесконечная Печь (на угле)' : '🔥 Плавильная Печь');
   const body = document.getElementById('furnace-body');
   const oreLabel = b.smeltType === 'copperOre' ? '🟠 Медная руда' : '🪨 Железная руда';
+  const fuelRow = isElec
+    ? '<div>⚡ Питание от щитка: <b style="color:#38bdf8">' + Math.round((b.netEff || 0) * 100) + '%</b> (работает без угля!)</div>'
+    : '<div>🔥 Топливо (Уголь): <b style="color:#fbbf24">' + (b.fuel || 0) + ' ед.</b> (в рюкзаке: ⚫ ' + inv.coal + ')</div>';
+  const coalBtn = isElec ? '' : '<button class="btn" style="flex:1;border-color:#94a3b8" onclick="loadFurnace(\'coal\')">+1 ⚫ Уголь (4 заряда)</button>';
+
   body.innerHTML =
     '<div style="background:#060913;border:1px solid #334155;padding:10px;border-radius:12px;font-size:13px">' +
-      (b.owner ? '<div style="color:#fde047;margin-bottom:4px">👤 Владелец: <b>' + b.owner + '</b></div>' : '') +
-      '<div>🔥 Топливо (Уголь): <b style="color:#fbbf24">' + (b.fuel || 0) + ' ед.</b> (в рюкзаке: ⚫ ' + inv.coal + ')</div>' +
+      (b.owner && isInf ? '<div style="color:#fde047;margin-bottom:4px">👤 Владелец: <b>' + b.owner + '</b></div>' : '') +
+      fuelRow +
       '<div style="margin-top:4px">📦 Руда в печи: <b style="color:#38bdf8">' + (b.bufIn || 0) + ' шт.</b> (' + oreLabel + ')</div>' +
       '<div style="margin-top:4px">✅ Готово слитков: <b style="color:#4ade80">🔩 ' + (b.outIron || 0) + ' • 🥉 ' + (b.outCopper || 0) + '</b></div>' +
     '</div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-      '<button class="btn" style="flex:1;border-color:#94a3b8" onclick="loadFurnace(\'coal\')">+1 ⚫ Уголь (4 заряда)</button>' +
+      coalBtn +
       '<button class="btn" style="flex:1;border-color:#38bdf8" onclick="loadFurnace(\'ironOre\')">+1 🪨 Жел. руда (' + inv.ironOre + ')</button>' +
       '<button class="btn" style="flex:1;border-color:#f97316" onclick="loadFurnace(\'copperOre\')">+1 🟠 Мед. руда (' + inv.copperOre + ')</button>' +
     '</div>' +
@@ -417,7 +617,6 @@ function loadFurnace(kind) {
   }
   updHUD(); openFurnaceModal(b);
 }
-
 function takeFurnaceOutput() {
   const b = openedFurnace;
   if (!b) return;
@@ -427,106 +626,58 @@ function takeFurnaceOutput() {
 }
 
 function openChestModal(b) {
-  openedChest = b;
-  b.store = b.store || {};
+  openedChest = b; b.store = b.store || {};
   const body = document.getElementById('chest-body');
   const entries = Object.entries(b.store).filter(([k, v]) => v > 0);
   const total = entries.reduce((s, [, v]) => s + v, 0);
-  const headerHtml = '<div style="background:#060913;border:1px solid #334155;padding:8px 10px;border-radius:10px;font-size:12px;color:#fbbf24">📊 Заполнено: <b>' + total + ' / 500</b> вещей</div>';
-
-  if (!entries.length) {
-    body.innerHTML = headerHtml + '<div style="color:#94a3b8;font-size:13px">Ящик пуст. Подведи конвейер + 🦾 манипулятор, чтобы складывать сюда ресурсы!</div>';
-  } else {
-    body.innerHTML = headerHtml + entries.map(([k, v]) =>
-      '<div class="craft-row"><b>' + (RES_INFO[k] ? RES_INFO[k].ico + ' ' + RES_INFO[k].name : k) + ': ' + v + ' шт.</b>' +
-      '<button class="btn" style="border-color:#4ade80;color:#4ade80" onclick="takeFromChest(\'' + k + '\')">Забрать всё</button></div>'
-    ).join('');
-  }
+  const hdr = '<div style="background:#060913;border:1px solid #334155;padding:8px 10px;border-radius:10px;font-size:12px;color:#fbbf24">📊 Заполнено: <b>' + total + ' / 500</b> вещей</div>';
+  if (!entries.length) body.innerHTML = hdr + '<div style="color:#94a3b8;font-size:13px">Ящик пуст. Подведи конвейер + 🦾 манипулятор!</div>';
+  else body.innerHTML = hdr + entries.map(([k, v]) => '<div class="craft-row"><b>' + (RES_INFO[k] ? RES_INFO[k].ico + ' ' + RES_INFO[k].name : k) + ': ' + v + ' шт.</b><button class="btn" style="border-color:#4ade80;color:#4ade80" onclick="takeFromChest(\'' + k + '\')">Забрать всё</button></div>').join('');
   document.getElementById('chest-modal').style.display = 'flex';
 }
-
 function takeFromChest(k) {
   if (!openedChest || !openedChest.store || !openedChest.store[k]) return;
-  inv[k] = (inv[k] || 0) + openedChest.store[k];
-  openedChest.store[k] = 0;
+  inv[k] = (inv[k] || 0) + openedChest.store[k]; openedChest.store[k] = 0;
   updHUD(); openChestModal(openedChest);
 }
 
 function openInventoryModal() {
-  const grid = document.getElementById('inv-grid');
-  grid.innerHTML = '';
+  const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
   Object.keys(RES_INFO).forEach(k => {
-    const cnt = inv[k] || 0;
-    const card = document.createElement('div');
-    card.className = 'inv-item';
+    const cnt = inv[k] || 0, card = document.createElement('div'); card.className = 'inv-item';
     const dropBtns = (k !== 'infFurnace' && cnt > 0)
-      ? '<div style="display:flex;gap:4px;justify-content:center;margin-top:6px">' +
-          '<button class="btn" style="padding:3px 7px;font-size:10px;border-color:#f59e0b;color:#fde047" onclick="dropItemToGround(\'' + k + '\',1)">⬇ 1</button>' +
-          (cnt >= 5 ? '<button class="btn" style="padding:3px 7px;font-size:10px;border-color:#f59e0b;color:#fde047" onclick="dropItemToGround(\'' + k + '\',5)">⬇ 5</button>' : '') +
-        '</div>'
-      : '';
-    card.innerHTML =
-      '<div style="font-size:22px">' + RES_INFO[k].ico + '</div>' +
-      '<div>' + RES_INFO[k].name + '</div>' +
-      '<div style="color:#fde047;font-size:14px;margin-top:2px">' + cnt + ' шт.</div>' +
-      dropBtns;
+      ? '<div style="display:flex;gap:4px;justify-content:center;margin-top:6px"><button class="btn" style="padding:3px 7px;font-size:10px;border-color:#f59e0b;color:#fde047" onclick="dropItemToGround(\'' + k + '\',1)">⬇ 1</button>' + (cnt >= 5 ? '<button class="btn" style="padding:3px 7px;font-size:10px;border-color:#f59e0b;color:#fde047" onclick="dropItemToGround(\'' + k + '\',5)">⬇ 5</button>' : '') + '</div>' : '';
+    card.innerHTML = '<div style="font-size:22px">' + RES_INFO[k].ico + '</div><div>' + RES_INFO[k].name + '</div><div style="color:#fde047;font-size:14px;margin-top:2px">' + cnt + ' шт.</div>' + dropBtns;
     grid.appendChild(card);
   });
-
-  const cList = document.getElementById('craft-list');
-  cList.innerHTML = '';
+  const cList = document.getElementById('craft-list'); cList.innerHTML = '';
   RECIPES.forEach(rec => {
     const can = Object.entries(rec.need).every(([k, v]) => (inv[k] || 0) >= v);
     const reqParts = Object.entries(rec.need).map(([k, v]) => {
       const have = inv[k] || 0, miss = Math.max(0, v - have);
-      return miss === 0
-        ? '<span style="color:#4ade80">' + RES_INFO[k].ico + ' ' + RES_INFO[k].name + ': ' + have + '/' + v + '</span>'
-        : '<span style="color:#f87171">' + RES_INFO[k].ico + ' ' + RES_INFO[k].name + ': ' + have + '/' + v + ' (не хватает ' + miss + ')</span>';
+      return miss === 0 ? '<span style="color:#4ade80">' + RES_INFO[k].ico + ' ' + RES_INFO[k].name + ': ' + have + '/' + v + '</span>' : '<span style="color:#f87171">' + RES_INFO[k].ico + ' ' + RES_INFO[k].name + ': ' + have + '/' + v + ' (не хватает ' + miss + ')</span>';
     }).join(' • ');
-
-    const row = document.createElement('div');
-    row.className = 'craft-row';
+    const row = document.createElement('div'); row.className = 'craft-row';
     row.innerHTML = '<div><b>' + rec.ico + ' ' + rec.name + '</b><div style="font-size:11px;margin-top:3px">' + reqParts + '</div></div>';
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.disabled = !can;
-    btn.style.borderColor = can ? '#4ade80' : '#475569';
-    btn.style.color = can ? '#4ade80' : '#64748b';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = !can;
+    btn.style.borderColor = can ? '#4ade80' : '#475569'; btn.style.color = can ? '#4ade80' : '#64748b';
     btn.textContent = can ? '🔨 Скрафтить' : 'Не хватает';
-    btn.onclick = () => {
-      if (!can) return;
-      Object.entries(rec.need).forEach(([k, v]) => { inv[k] -= v; });
-      inv[rec.out] = (inv[rec.out] || 0) + rec.cnt;
-      updHUD(); openInventoryModal();
-    };
-    row.appendChild(btn);
-    cList.appendChild(row);
+    btn.onclick = () => { if (!can) return; Object.entries(rec.need).forEach(([k, v]) => { inv[k] -= v; }); inv[rec.out] = (inv[rec.out] || 0) + rec.cnt; updHUD(); openInventoryModal(); };
+    row.appendChild(btn); cList.appendChild(row);
   });
-
   document.getElementById('inv-modal').style.display = 'flex';
 }
 
 function dropItemToGround(kind, amount) {
-  const have = inv[kind] || 0;
-  const take = Math.min(have, amount);
-  if (take <= 0) return;
+  const take = Math.min(inv[kind] || 0, amount); if (take <= 0) return;
   inv[kind] -= take;
-
-  const dropX = player.x + Math.cos(player.facing) * 34;
-  const dropY = player.y + Math.sin(player.facing) * 34;
-  const c = Math.floor(dropX / TILE), r = Math.floor(dropY / TILE);
-  const b = buildings[c + '_' + r];
-
+  const dropX = player.x + Math.cos(player.facing) * 34, dropY = player.y + Math.sin(player.facing) * 34;
+  const c = Math.floor(dropX / TILE), r = Math.floor(dropY / TILE), b = buildings[c + '_' + r];
   for (let i = 0; i < take; i++) {
-    if (b && b.type === 'belt') {
-      spawnItem(c, r, kind);
-    } else {
-      const ang = Math.random() * Math.PI * 2, dist = 6 + Math.random() * 14;
-      groundDrops.push({ x: dropX + Math.cos(ang) * dist, y: dropY + Math.sin(ang) * dist, kind, pickupDelay: 1.2 });
-    }
+    if (b && b.type === 'belt') spawnItem(c, r, kind);
+    else { const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 14; groundDrops.push({ x: dropX + Math.cos(a) * d, y: dropY + Math.sin(a) * d, kind, pickupDelay: 1.2 }); }
   }
-  updHUD();
-  if (document.getElementById('inv-modal').style.display === 'flex') openInventoryModal();
+  updHUD(); if (document.getElementById('inv-modal').style.display === 'flex') openInventoryModal();
 }
 
 function pickupNearbyDrops(forceNow) {
@@ -534,16 +685,9 @@ function pickupNearbyDrops(forceNow) {
   for (let i = groundDrops.length - 1; i >= 0; i--) {
     const d = groundDrops.at(i);
     if (!forceNow && d.pickupDelay > 0) continue;
-    if (Math.hypot(d.x - player.x, d.y - player.y) <= 46) {
-      inv[d.kind] = (inv[d.kind] || 0) + 1;
-      groundDrops.splice(i, 1);
-      picked++;
-    }
+    if (Math.hypot(d.x - player.x, d.y - player.y) <= 46) { inv[d.kind] = (inv[d.kind] || 0) + 1; groundDrops.splice(i, 1); picked++; }
   }
-  if (picked > 0) {
-    addFloat(player.x, player.y - 24, '+' + picked + ' 🎒 Подобрано с пола', '#4ade80');
-    updHUD();
-  }
+  if (picked > 0) { addFloat(player.x, player.y - 24, '+' + picked + ' 🎒 Подобрано с пола', '#4ade80'); updHUD(); }
 }
 
 function shootPistol(angOverride) {
@@ -566,57 +710,49 @@ function payCost(cost) { Object.entries(cost).forEach(([k, v]) => { inv[k] -= v;
 
 function placeOrRemoveAt(c, r, forceErase) {
   if (serverId === 0 || c < 1 || c >= COLS - 1 || r < 1 || r >= ROWS - 1) return;
-  const key = c + '_' + r;
-  const myBaseNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
-
+  const key = c + '_' + r, myBaseNick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
   if (forceErase || selTool === 'erase') {
-    const existing = buildings[key];
-    if (existing) {
-      if (existing.type === 'infFurnace' && (!existing.ownerSid || existing.ownerSid === SESSION_ID || existing.owner === myBaseNick)) {
-        inv.infFurnace = (inv.infFurnace || 0) + 1;
-        addFloat(c * TILE + 24, r * TILE, '+1 💠 Бесконечная печь вернулась!', '#38bdf8');
-      } else if (existing.type === 'ironBlock') {
-        inv.ironBlock = (inv.ironBlock || 0) + 1;
-      } else if (existing.type === 'ironDoor') {
-        inv.ironDoor = (inv.ironDoor || 0) + 1;
-      }
-      delete buildings[key];
-      updHUD(); syncFactoryCloud(true);
+    const ex = buildings[key];
+    if (ex) {
+      if (ex.type === 'infFurnace' && (!ex.ownerSid || ex.ownerSid === SESSION_ID || ex.owner === myBaseNick)) { inv.infFurnace = (inv.infFurnace || 0) + 1; addFloat(c * TILE + 24, r * TILE, '+1 💠 Бесконечная печь вернулась!', '#38bdf8'); }
+      else if (ex.type === 'ironBlock') inv.ironBlock = (inv.ironBlock || 0) + 1;
+      else if (ex.type === 'ironDoor') inv.ironDoor = (inv.ironDoor || 0) + 1;
+      delete buildings[key]; recomputePowerGrid(); updHUD(); syncFactoryCloud(true);
     }
     return;
   }
   if (buildings[key]) {
-    if (buildings[key].type === 'furnace' || buildings[key].type === 'infFurnace') openFurnaceModal(buildings[key]);
-    else if (buildings[key].type === 'upgrader') openUpgraderModal();
-    else if (buildings[key].type === 'chest') openChestModal(buildings[key]);
+    const b = buildings[key];
+    if (b.type === 'furnace' || b.type === 'infFurnace' || b.type === 'efurnace') openFurnaceModal(b);
+    else if (b.type === 'upgrader') openUpgraderModal();
+    else if (b.type === 'chest') openChestModal(b);
+    else if (ELEC_TYPES.has(b.type)) openPowerModal(b);
     return;
   }
   if (selTool === 'pickaxe') {
     const dist = Math.hypot((c * TILE + 24) - player.x, (r * TILE + 24) - player.y);
-    if (dist <= TILE * 2.8) beginMineTile(c, r);
-    else addFloat(c * TILE + 24, r * TILE, 'Подойди ближе к жиле!', '#fbbf24');
+    if (dist <= TILE * 2.8) beginMineTile(c, r); else addFloat(c * TILE + 24, r * TILE, 'Подойди ближе к жиле!', '#fbbf24');
     return;
   }
   const tool = TOOLS.find(t => t.id === selTool);
   if (!tool || tool.id === 'pistol') return;
   if (!canAfford(tool.cost)) {
     const missTxt = Object.entries(tool.cost).filter(([k, v]) => (inv[k] || 0) < v).map(([k, v]) => RES_INFO[k].name + ' (' + (inv[k] || 0) + '/' + v + ')').join(', ');
-    addFloat(c * TILE + 24, r * TILE, 'Не хватает: ' + missTxt, '#f87171');
-    return;
+    addFloat(c * TILE + 24, r * TILE, 'Не хватает: ' + missTxt, '#f87171'); return;
   }
   payCost(tool.cost);
   buildings[key] = {
     type: tool.id, c, r, dir: buildDir, timer: 0, bufIn: 0, bufIn2: 0, fuel: 0,
-    outIron: 0, outCopper: 0, owner: myBaseNick, ownerSid: SESSION_ID, store: {},
+    outIron: 0, outCopper: 0, outCraft: 0, craftRecipe: 'gear', owner: myBaseNick, ownerSid: SESSION_ID, store: {},
     hp: (tool.id === 'ironBlock' || tool.id === 'ironDoor') ? 999999 : (tool.id === 'wall' ? 260 : (tool.id === 'infFurnace' ? 150 : 110))
   };
-  updHUD(); syncFactoryCloud(true);
+  recomputePowerGrid(); updHUD(); syncFactoryCloud(true);
 }
 
 function updHUD() {
   document.getElementById('ui-coins').textContent = '🪙 ' + (localStorage.getItem('gc_coins') || 0);
   document.getElementById('ui-sci').textContent = '🧪 ' + science;
-  renderHotbar();
+  renderHotbar(); savePlayerProgressLocal();
   if (openedFurnace && document.getElementById('furnace-modal').style.display === 'flex') openFurnaceModal(openedFurnace);
   if (openedChest && document.getElementById('chest-modal').style.display === 'flex') openChestModal(openedChest);
 }
@@ -624,12 +760,10 @@ updHUD();
 
 async function sendChatMsg() {
   if (serverId === 0) return;
-  const inp = document.getElementById('chat-input');
-  const txt = (inp.value || '').trim();
+  const inp = document.getElementById('chat-input'), txt = (inp.value || '').trim();
   if (!txt) return;
   inp.value = '';
-  const nick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
-  const id = Date.now() + '_' + SESSION_ID;
+  const nick = localStorage.getItem('gc_active_user_v1') || 'Инженер', id = Date.now() + '_' + SESSION_ID;
   appendChatLine(id, nick, txt);
   try {
     await fetch(SB_URL, {
@@ -643,8 +777,7 @@ async function sendChatMsg() {
 function appendChatLine(id, nick, txt) {
   if (lastChatIds.has(id)) return;
   lastChatIds.add(id);
-  const box = document.getElementById('chat-msgs');
-  const line = document.createElement('div');
+  const box = document.getElementById('chat-msgs'), line = document.createElement('div');
   line.innerHTML = '<b style="color:#38bdf8">' + nick + ':</b> ' + txt.replace(/</g, '&lt;');
   box.appendChild(line);
   while (box.children.length > 25) box.removeChild(box.firstChild);
@@ -659,8 +792,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyG') pickupNearbyDrops(true);
   if (e.code === 'KeyE') {
     const m = document.getElementById('inv-modal');
-    if (m.style.display === 'flex') m.style.display = 'none';
-    else openInventoryModal();
+    if (m.style.display === 'flex') m.style.display = 'none'; else openInventoryModal();
   }
   if (e.code === 'Space') startMiningUnderPlayer();
   if (e.code.startsWith('Digit')) {
@@ -677,27 +809,17 @@ cv.addEventListener('mousedown', e => {
   if (serverId === 0) return;
   const camX = player.x - cv.width / 2, camY = player.y - cv.height / 2;
   const wx = e.clientX + camX, wy = e.clientY + camY;
-
   if (trader && Math.hypot(wx - trader.x, wy - trader.y) < 34) {
-    if (Math.hypot(player.x - trader.x, player.y - trader.y) > TILE * 3.5) {
-      addFloat(trader.x, trader.y - 26, 'Подойди ближе к торговцу!', '#34d399');
-    } else {
-      openTraderModal();
-    }
+    if (Math.hypot(player.x - trader.x, player.y - trader.y) > TILE * 3.5) addFloat(trader.x, trader.y - 26, 'Подойди ближе к торговцу!', '#34d399');
+    else openTraderModal();
     return;
   }
-
   if (airdrop && Math.hypot(wx - airdrop.x, wy - airdrop.y) < 34) {
-    if (Math.hypot(player.x - airdrop.x, player.y - airdrop.y) > TILE * 3.2) {
-      addFloat(airdrop.x, airdrop.y - 24, 'Подойди ближе к посылке!', '#fbbf24');
-    } else if (airdrop.looted) {
-      addFloat(airdrop.x, airdrop.y - 24, 'Посылка пуста! Исчезнет через ' + Math.ceil(airdrop.emptyTimer) + 'с', '#94a3b8');
-    } else {
-      collectAirdropLoot();
-    }
+    if (Math.hypot(player.x - airdrop.x, player.y - airdrop.y) > TILE * 3.2) addFloat(airdrop.x, airdrop.y - 24, 'Подойди ближе к посылке!', '#fbbf24');
+    else if (airdrop.looted) addFloat(airdrop.x, airdrop.y - 24, 'Посылка пуста! Исчезнет через ' + Math.ceil(airdrop.emptyTimer) + 'с', '#94a3b8');
+    else collectAirdropLoot();
     return;
   }
-
   const ang = Math.atan2(e.clientY - cv.height / 2, e.clientX - cv.width / 2);
   player.facing = ang;
   if (e.button === 0 && (selTool === 'pistol' || e.shiftKey)) { shootPistol(ang); return; }
@@ -706,103 +828,67 @@ cv.addEventListener('mousedown', e => {
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-let airdrop = null;
-let nextAirdropTimer = 180 + Math.floor(Math.random() * 241);
-
+let airdrop = null, nextAirdropTimer = 180 + Math.floor(Math.random() * 241);
 function spawnAirdrop() {
-  const c = 15 + Math.floor(Math.random() * (COLS - 30));
-  const r = 15 + Math.floor(Math.random() * (ROWS - 30));
+  const c = 15 + Math.floor(Math.random() * (COLS - 30)), r = 15 + Math.floor(Math.random() * (ROWS - 30));
   airdrop = {
-    x: c * TILE + 24, y: r * TILE + 24, c, r,
-    looted: false, emptyTimer: 15.0,
-    loot: {
-      iron: 12 + Math.floor(Math.random() * 14),
-      copper: 8 + Math.floor(Math.random() * 12),
-      gear: 4 + Math.floor(Math.random() * 6),
-      ammo: 20 + Math.floor(Math.random() * 25),
-      coal: 8 + Math.floor(Math.random() * 10),
-      emerald: 1 + Math.floor(Math.random() * 3),
-      coins: 15 + Math.floor(Math.random() * 25)
-    }
+    x: c * TILE + 24, y: r * TILE + 24, c, r, looted: false, emptyTimer: 15.0,
+    loot: { iron: 12 + Math.floor(Math.random() * 14), copper: 8 + Math.floor(Math.random() * 12), gear: 4 + Math.floor(Math.random() * 6), ammo: 20 + Math.floor(Math.random() * 25), coal: 8 + Math.floor(Math.random() * 10), emerald: 1 + Math.floor(Math.random() * 3), coins: 15 + Math.floor(Math.random() * 25) }
   };
   appendChatLine('drop_' + Date.now(), '📦 ГРУЗ', 'Сброшена воздушная посылка в секторе [' + c + ', ' + r + ']! Смотри на мини-карту!');
 }
-
 function collectAirdropLoot() {
   if (!airdrop || airdrop.looted) return;
   const l = airdrop.loot;
-  inv.iron += l.iron; inv.copper += l.copper; inv.gear += l.gear;
-  inv.ammo += l.ammo; inv.coal += l.coal; inv.emerald = (inv.emerald || 0) + l.emerald;
+  inv.iron += l.iron; inv.copper += l.copper; inv.gear += l.gear; inv.ammo += l.ammo; inv.coal += l.coal; inv.emerald = (inv.emerald || 0) + l.emerald;
   localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + l.coins));
-  airdrop.looted = true;
-  airdrop.emptyTimer = 15.0;
-  spawnSparks(airdrop.x, airdrop.y, '#fde047');
+  airdrop.looted = true; airdrop.emptyTimer = 15.0; spawnSparks(airdrop.x, airdrop.y, '#fde047');
   addFloat(airdrop.x, airdrop.y - 26, '🎁 +' + l.emerald + '💚 +' + l.iron + '🔩 +' + l.copper + '🥉 +' + l.gear + '⚙️ +' + l.coins + '🪙', '#fde047');
   updHUD();
 }
 
-let trader = null;
-let lastCheckedDay = -1;
-let daysUntilTrader = 4 + Math.floor(Math.random() * 7);
-
+let trader = null, lastCheckedDay = -1, daysUntilTrader = 4 + Math.floor(Math.random() * 7);
 const TRADER_POOL = [
-  { give: 'emerald',   giveCnt: 1,  need: { iron: 12 },   title: 'Продать 12 🔩 Железных слитков' },
-  { give: 'emerald',   giveCnt: 1,  need: { copper: 10 }, title: 'Продать 10 🥉 Медных слитков' },
-  { give: 'emerald',   giveCnt: 2,  need: { gear: 8 },    title: 'Продать 8 ⚙️ Шестерён' },
-  { give: 'emerald',   giveCnt: 1,  need: { coal: 16 },   title: 'Продать 16 ⚫ Угля' },
-  { give: 'iron',      giveCnt: 18, need: { emerald: 1 }, title: 'Купить 18 🔩 Железных слитков' },
-  { give: 'copper',    giveCnt: 16, need: { emerald: 1 }, title: 'Купить 16 🥉 Медных слитков' },
-  { give: 'gear',      giveCnt: 10, need: { emerald: 1 }, title: 'Купить 10 ⚙️ Шестерён' },
-  { give: 'ammo',      giveCnt: 40, need: { emerald: 1 }, title: 'Купить 40 🔸 Патронов' },
-  { give: 'ironBlock', giveCnt: 2,  need: { emerald: 2 }, title: 'Купить 2 🛡️ Железных блока' },
-  { give: 'coins',     giveCnt: 50, need: { emerald: 2 }, title: 'Обменять 2 💚 на 50 🪙 Монет портала' }
+  { give: 'emerald', giveCnt: 1, need: { iron: 12 }, title: 'Продать 12 🔩 Железных слитков' },
+  { give: 'emerald', giveCnt: 1, need: { copper: 10 }, title: 'Продать 10 🥉 Медных слитков' },
+  { give: 'emerald', giveCnt: 2, need: { gear: 8 }, title: 'Продать 8 ⚙️ Шестерён' },
+  { give: 'emerald', giveCnt: 1, need: { coal: 16 }, title: 'Продать 16 ⚫ Угля' },
+  { give: 'iron', giveCnt: 18, need: { emerald: 1 }, title: 'Купить 18 🔩 Железных слитков' },
+  { give: 'copper', giveCnt: 16, need: { emerald: 1 }, title: 'Купить 16 🥉 Медных слитков' },
+  { give: 'gear', giveCnt: 10, need: { emerald: 1 }, title: 'Купить 10 ⚙️ Шестерён' },
+  { give: 'ammo', giveCnt: 40, need: { emerald: 1 }, title: 'Купить 40 🔸 Патронов' },
+  { give: 'ironBlock', giveCnt: 2, need: { emerald: 2 }, title: 'Купить 2 🛡️ Железных блока' },
+  { give: 'coins', giveCnt: 50, need: { emerald: 2 }, title: 'Обменять 2 💚 на 50 🪙 Монет портала' }
 ];
-
 function spawnWanderingTrader() {
   const shuffled = TRADER_POOL.slice().sort(() => Math.random() - 0.5);
   const count = 5 + Math.floor(Math.random() * 6);
   const offers = shuffled.slice(0, count).map(o => Object.assign({}, o, { left: 3 }));
-  trader = {
-    x: player.x + (Math.random() > 0.5 ? 160 : -160),
-    y: player.y + (Math.random() > 0.5 ? 120 : -120),
-    vx: 45, vy: 25, wanderT: 2.0, offers
-  };
+  trader = { x: player.x + (Math.random() > 0.5 ? 160 : -160), y: player.y + (Math.random() > 0.5 ? 120 : -120), vx: 45, vy: 25, wanderT: 2.0, offers };
   appendChatLine('tr_' + Date.now(), '🧙‍♂️ ТОРГОВЕЦ', 'На рассвете прибыл Бродячий Торговец! У него ' + count + ' предложений — успей до ночи!');
 }
-
 function openTraderModal() {
   if (!trader) return;
   document.getElementById('trader-em-cnt').textContent = '💚 ' + (inv.emerald || 0);
-  const list = document.getElementById('trader-list');
-  list.innerHTML = '';
+  const list = document.getElementById('trader-list'); list.innerHTML = '';
   trader.offers.forEach(off => {
     const can = off.left > 0 && Object.entries(off.need).every(([k, v]) => (inv[k] || 0) >= v);
-    const reqTxt = Object.entries(off.need).map(([k, v]) => {
-      const have = inv[k] || 0;
-      return '<span style="color:' + (have >= v ? '#4ade80' : '#f87171') + '">' + RES_INFO[k].ico + ' ' + have + '/' + v + '</span>';
-    }).join(' • ');
+    const reqTxt = Object.entries(off.need).map(([k, v]) => '<span style="color:' + ((inv[k] || 0) >= v ? '#4ade80' : '#f87171') + '">' + RES_INFO[k].ico + ' ' + (inv[k] || 0) + '/' + v + '</span>').join(' • ');
     const rewardLabel = off.give === 'coins' ? ('🪙 +' + off.giveCnt + ' Монет') : (RES_INFO[off.give].ico + ' +' + off.giveCnt + ' ' + RES_INFO[off.give].name);
-
-    const row = document.createElement('div');
-    row.className = 'craft-row';
+    const row = document.createElement('div'); row.className = 'craft-row';
     row.innerHTML = '<div><b>' + off.title + ' → <span style="color:#34d399">' + rewardLabel + '</span></b>' +
       '<div style="font-size:11px;margin-top:3px">Цена: ' + reqTxt + ' • Осталось сделок: ' + off.left + '</div></div>';
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.disabled = !can;
-    btn.style.borderColor = can ? '#10b981' : '#475569';
-    btn.style.color = can ? '#34d399' : '#64748b';
+    const btn = document.createElement('button'); btn.className = 'btn'; btn.disabled = !can;
+    btn.style.borderColor = can ? '#10b981' : '#475569'; btn.style.color = can ? '#34d399' : '#64748b';
     btn.textContent = off.left <= 0 ? 'Распродано' : (can ? '🤝 Обменять' : 'Не хватает');
     btn.onclick = () => {
       if (!can) return;
       Object.entries(off.need).forEach(([k, v]) => { inv[k] -= v; });
       if (off.give === 'coins') localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + off.giveCnt));
       else inv[off.give] = (inv[off.give] || 0) + off.giveCnt;
-      off.left -= 1;
-      updHUD(); openTraderModal();
+      off.left -= 1; updHUD(); openTraderModal();
     };
-    row.appendChild(btn);
-    list.appendChild(row);
+    row.appendChild(btn); list.appendChild(row);
   });
   document.getElementById('trader-modal').style.display = 'flex';
 }
@@ -824,8 +910,7 @@ async function syncFastPlayers() {
           x: Math.round(player.x), y: Math.round(player.y),
           vx: Math.round(player.vx), vy: Math.round(player.vy),
           facing: Number(player.facing.toFixed(2)),
-          hand: selTool, swing: swingT > 0 ? 1 : 0,
-          t: Date.now()
+          hand: selTool, swing: swingT > 0 ? 1 : 0, t: Date.now()
         })
       })
     });
@@ -838,11 +923,9 @@ async function syncFastPlayers() {
           if (!p || !p.sid || p.sid === SESSION_ID || (now - p.t) > 15000) return;
           seen.add(p.sid);
           const prev = remoteEngineers[p.sid];
-          if (!prev) {
-            remoteEngineers[p.sid] = Object.assign({}, p, { tx: p.x, ty: p.y });
-          } else {
-            prev.nick = p.nick; prev.tx = p.x; prev.ty = p.y;
-            prev.vx = p.vx || 0; prev.vy = p.vy || 0;
+          if (!prev) remoteEngineers[p.sid] = Object.assign({}, p, { tx: p.x, ty: p.y });
+          else {
+            prev.nick = p.nick; prev.tx = p.x; prev.ty = p.y; prev.vx = p.vx || 0; prev.vy = p.vy || 0;
             prev.facing = p.facing || 0; prev.hand = p.hand || 'pickaxe'; prev.swing = p.swing || 0;
           }
         } catch (e) {}
@@ -853,6 +936,8 @@ async function syncFastPlayers() {
   } catch (e) {}
 }
 setInterval(syncFastPlayers, 280);
+setInterval(() => { if (serverId !== 0) savePlayerProgressCloud(); }, 3500);
+window.addEventListener('beforeunload', () => { savePlayerProgressLocal(); });
 
 async function syncFactoryCloud(pushMap) {
   if (serverId === 0) return;
@@ -863,13 +948,14 @@ async function syncFactoryCloud(pushMap) {
     if (pushMap) {
       const compact = {};
       Object.entries(buildings).forEach(([k, b]) => {
-        compact[k] = { type: b.type, c: b.c, r: b.r, dir: b.dir, fuel: b.fuel || 0, bufIn: b.bufIn || 0, smeltType: b.smeltType || 'ironOre', owner: b.owner || '', ownerSid: b.ownerSid || '' };
+        compact[k] = {
+          type: b.type, c: b.c, r: b.r, dir: b.dir, fuel: b.fuel || 0, bufIn: b.bufIn || 0, bufIn2: b.bufIn2 || 0,
+          smeltType: b.smeltType || 'ironOre', craftRecipe: b.craftRecipe || 'gear',
+          owner: b.owner || '', ownerSid: b.ownerSid || '', store: b.store || {}
+        };
       });
       await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(worldKey), { method: 'DELETE', headers });
-      await fetch(SB_URL, {
-        method: 'POST', headers,
-        body: JSON.stringify({ player_id: worldKey, save_data: JSON.stringify({ map: compact, sci: science }) })
-      });
+      await fetch(SB_URL, { method: 'POST', headers, body: JSON.stringify({ player_id: worldKey, save_data: JSON.stringify({ map: compact }) }) });
     } else {
       const resW = await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(worldKey) + '&select=save_data', { headers });
       if (resW.ok) {
@@ -877,6 +963,7 @@ async function syncFactoryCloud(pushMap) {
         if (first && first.save_data) {
           const wd = JSON.parse(first.save_data);
           if (wd && wd.map) {
+            let changed = false;
             Object.keys(buildings).forEach(k => {
               if (!wd.map[k]) {
                 const oldB = buildings[k];
@@ -885,21 +972,22 @@ async function syncFactoryCloud(pushMap) {
                   addFloat(player.x, player.y - 26, '💠 Бесконечная печь вернулась в инвентарь!', '#38bdf8');
                   updHUD();
                 }
-                delete buildings[k];
+                delete buildings[k]; changed = true;
               }
             });
             Object.entries(wd.map).forEach(([k, b]) => {
               if (!buildings[k]) {
                 buildings[k] = {
-                  type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: b.bufIn || 0, bufIn2: 0,
-                  fuel: b.fuel || 0, smeltType: b.smeltType || 'ironOre', owner: b.owner || '', ownerSid: b.ownerSid || '',
-                  outIron: 0, outCopper: 0, store: {},
+                  type: b.type, c: b.c, r: b.r, dir: b.dir, timer: 0, bufIn: b.bufIn || 0, bufIn2: b.bufIn2 || 0,
+                  fuel: b.fuel || 0, smeltType: b.smeltType || 'ironOre', craftRecipe: b.craftRecipe || 'gear',
+                  owner: b.owner || '', ownerSid: b.ownerSid || '', outIron: 0, outCopper: 0, outCraft: 0, store: b.store || {},
                   hp: (b.type === 'ironBlock' || b.type === 'ironDoor') ? 999999 : (b.type === 'wall' ? 260 : (b.type === 'infFurnace' ? 150 : 110))
                 };
+                changed = true;
               }
             });
+            if (changed) recomputePowerGrid();
           }
-          if (typeof wd.sci === 'number' && wd.sci > science) { science = wd.sci; updHUD(); }
         }
       }
       const resChat = await fetch(SB_URL + '?player_id=like.FACT_S' + serverId + '_CHAT_*&select=save_data', { headers });
@@ -929,12 +1017,16 @@ function tryAcceptItem(b, kind) {
     }
     return false;
   }
-  if (b.type === 'furnace' || b.type === 'infFurnace') {
-    if (kind === 'coal' && (b.fuel || 0) < 20) { b.fuel = (b.fuel || 0) + 4; return true; }
+  if (b.type === 'furnace' || b.type === 'infFurnace' || b.type === 'efurnace') {
+    if (b.type !== 'efurnace' && kind === 'coal' && (b.fuel || 0) < 20) { b.fuel = (b.fuel || 0) + 4; return true; }
     if ((kind === 'ironOre' || kind === 'copperOre') && (b.bufIn || 0) < 6) {
       if ((b.bufIn || 0) > 0 && b.smeltType && b.smeltType !== kind) return false;
       b.bufIn = (b.bufIn || 0) + 1; b.smeltType = kind; return true;
     }
+  }
+  if (b.type === 'autocrafter') {
+    if (kind === 'iron' && (b.bufIn || 0) < 8) { b.bufIn = (b.bufIn || 0) + 1; return true; }
+    if (kind === 'copper' && (b.bufIn2 || 0) < 8) { b.bufIn2 = (b.bufIn2 || 0) + 1; return true; }
   }
   if (b.type === 'assembler' && kind === 'iron' && (b.bufIn || 0) < 6) { b.bufIn = (b.bufIn || 0) + 1; return true; }
   if (b.type === 'lab' && (kind === 'gear' || kind === 'copper')) {
@@ -1062,30 +1154,28 @@ function loop(now) {
   pickupNearbyDrops(false);
 
   Object.values(buildings).forEach(b => {
-    const d = DIRS.at(b.dir);
-    const tc = b.c + d.dx, tr = b.r + d.dy;
-    const targetB = buildings[tc + '_' + tr];
+    const d = DIRS.at(b.dir), tc = b.c + d.dx, tr = b.r + d.dy, targetB = buildings[tc + '_' + tr];
 
     if (b.type === 'drill') {
       b.timer += dt;
       if (b.timer >= 1.6) {
         b.timer = 0;
         const res = (ground.at(b.r) && ground.at(b.r).at(b.c)) || 'ironOre';
-        if (targetB && tryAcceptItem(targetB, res)) {}
-        else spawnItem(tc, tr, res);
+        if (targetB && tryAcceptItem(targetB, res)) {} else spawnItem(tc, tr, res);
       }
     } else if (b.type === 'inserter') {
       b.timer += dt;
       if (b.timer >= 0.75) {
-        const bc = b.c - d.dx, br = b.r - d.dy;
-        const srcB = buildings[bc + '_' + br];
+        const bc = b.c - d.dx, br = b.r - d.dy, srcB = buildings[bc + '_' + br];
         let grabbed = null;
         if (srcB && srcB.type === 'belt') {
           const idx = items.findIndex(it => Math.floor(it.x / TILE) === bc && Math.floor(it.y / TILE) === br);
           if (idx !== -1) { grabbed = items[idx].kind; items.splice(idx, 1); }
-        } else if (srcB && (srcB.type === 'furnace' || srcB.type === 'infFurnace')) {
+        } else if (srcB && (srcB.type === 'furnace' || srcB.type === 'infFurnace' || srcB.type === 'efurnace')) {
           if ((srcB.outIron || 0) > 0) { srcB.outIron--; grabbed = 'iron'; }
           else if ((srcB.outCopper || 0) > 0) { srcB.outCopper--; grabbed = 'copper'; }
+        } else if (srcB && srcB.type === 'autocrafter' && (srcB.outCraft || 0) > 0) {
+          srcB.outCraft--; grabbed = srcB.craftRecipe || 'gear';
         } else if (srcB && srcB.type === 'chest' && srcB.store) {
           const found = Object.entries(srcB.store).find(([k, v]) => v > 0);
           if (found) { srcB.store[found[0]]--; grabbed = found[0]; }
@@ -1098,11 +1188,14 @@ function loop(now) {
         }
       }
       if (b.swingAnim > 0) b.swingAnim = Math.max(0, b.swingAnim - dt);
-    } else if (b.type === 'furnace' || b.type === 'infFurnace') {
-      if ((b.bufIn || 0) > 0 && (b.fuel || 0) > 0) {
-        b.timer += dt;
+    } else if (b.type === 'furnace' || b.type === 'infFurnace' || b.type === 'efurnace') {
+      const isElec = b.type === 'efurnace';
+      const powerMult = isElec ? (b.netEff || 0) : ((b.fuel || 0) > 0 ? 1 : 0);
+      if ((b.bufIn || 0) > 0 && powerMult > 0) {
+        b.timer += dt * (isElec ? (1.3 * powerMult) : 1);
         if (b.timer >= 1.8) {
-          b.timer = 0; b.bufIn -= 1; b.fuel -= 1;
+          b.timer = 0; b.bufIn -= 1;
+          if (!isElec) b.fuel -= 1;
           const out = b.smeltType === 'copperOre' ? 'copper' : 'iron';
           if (targetB && targetB.type === 'belt') spawnItem(tc, tr, out);
           else if (targetB && tryAcceptItem(targetB, out)) {}
@@ -1111,12 +1204,25 @@ function loop(now) {
           if (openedFurnace === b && document.getElementById('furnace-modal').style.display === 'flex') openFurnaceModal(b);
         }
       } else { b.timer = 0; }
+    } else if (b.type === 'autocrafter') {
+      const eff = b.netEff || 0;
+      const rec = b.craftRecipe || 'gear';
+      const hasRes = rec === 'ammo' ? ((b.bufIn || 0) >= 1 && (b.bufIn2 || 0) >= 1) : ((b.bufIn || 0) >= 2);
+      if (eff > 0 && hasRes) {
+        b.timer += dt * eff;
+        if (b.timer >= 1.6) {
+          b.timer = 0;
+          if (rec === 'ammo') { b.bufIn -= 1; b.bufIn2 -= 1; b.outCraft = (b.outCraft || 0) + 10; }
+          else { b.bufIn -= 2; b.outCraft = (b.outCraft || 0) + 1; }
+          if (targetB && targetB.type === 'belt' && b.outCraft > 0) { b.outCraft--; spawnItem(tc, tr, rec); }
+          if (openedPower === b && document.getElementById('power-modal').style.display === 'flex') openPowerModal(b);
+        }
+      }
     } else if (b.type === 'assembler' && (b.bufIn || 0) >= 2) {
       b.timer += dt;
       if (b.timer >= 2.0) {
         b.timer = 0; b.bufIn -= 2; inv.gear++;
-        if (targetB && tryAcceptItem(targetB, 'gear')) {}
-        else spawnItem(tc, tr, 'gear');
+        if (targetB && tryAcceptItem(targetB, 'gear')) {} else spawnItem(tc, tr, 'gear');
         updHUD();
       }
     } else if (b.type === 'lab' && (b.bufIn || 0) >= 1 && (b.bufIn2 || 0) >= 1) {
@@ -1206,7 +1312,7 @@ function loop(now) {
           updHUD();
         }
         delete buildings[tb.c + '_' + tb.r];
-        syncFactoryCloud(true);
+        recomputePowerGrid(); syncFactoryCloud(true);
       }
     }
   }
@@ -1267,6 +1373,38 @@ function loop(now) {
         ctx.beginPath(); ctx.moveTo(s, -10); ctx.lineTo(s + 6, 0); ctx.lineTo(s, 10); ctx.lineTo(s - 3, 10); ctx.lineTo(s + 3, 0); ctx.lineTo(s - 3, -10); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
+    } else if (b.type === 'windmill') {
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(now * 0.004);
+      ctx.fillStyle = '#e2e8f0';
+      for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-2, -19, 4, 17); }
+      ctx.restore();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (b.type === 'panel') {
+      ctx.fillStyle = '#0c4a6e'; ctx.beginPath(); ctx.roundRect(x + 4, y + 4, TILE - 8, TILE - 8, 7); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.font = '18px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔌', cx, cy + 6);
+    } else if (b.type === 'pole') {
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (b.type === 'lamp') {
+      const lit = (b.netEff || 0) > 0;
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = lit ? '#fef08a' : '#475569';
+      if (lit) { ctx.shadowColor = '#fde047'; ctx.shadowBlur = 18; }
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (b.type === 'radar') {
+      ctx.fillStyle = '#064e3b'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
+      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy);
+      if ((b.netEff || 0) >= 0.25) ctx.rotate(now * 0.003);
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 12, -0.7, 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, 0); ctx.stroke();
+      ctx.restore();
     } else if (b.type === 'ironBlock') {
       const grad = ctx.createLinearGradient(x, y, x + TILE, y + TILE);
       grad.addColorStop(0, '#94a3b8'); grad.addColorStop(0.5, '#64748b'); grad.addColorStop(1, '#334155');
@@ -1291,23 +1429,24 @@ function loop(now) {
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
       ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x+3, cy); ctx.lineTo(x+TILE-3, cy); ctx.moveTo(cx, y+3); ctx.lineTo(cx, cy); ctx.moveTo(x+14, cy); ctx.lineTo(x+14, y+TILE-3); ctx.stroke();
-    } else if (b.type === 'furnace' || b.type === 'infFurnace') {
-      const isInf = b.type === 'infFurnace';
+    } else if (b.type === 'furnace' || b.type === 'infFurnace' || b.type === 'efurnace') {
+      const isInf = b.type === 'infFurnace', isElec = b.type === 'efurnace';
       const grad = ctx.createLinearGradient(x, y, x, y + TILE);
-      grad.addColorStop(0, isInf ? '#0369a1' : '#7c2d12'); grad.addColorStop(1, isInf ? '#082f49' : '#29150c');
+      grad.addColorStop(0, isElec ? '#1d4ed8' : (isInf ? '#0369a1' : '#7c2d12'));
+      grad.addColorStop(1, isElec ? '#172554' : (isInf ? '#082f49' : '#29150c'));
       ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 9); ctx.fill();
-      ctx.strokeStyle = isInf ? '#38bdf8' : '#f97316'; ctx.lineWidth = 2.5; ctx.stroke();
-      const burning = (b.bufIn || 0) > 0 && (b.fuel || 0) > 0;
+      ctx.strokeStyle = isElec ? '#60a5fa' : (isInf ? '#38bdf8' : '#f97316'); ctx.lineWidth = 2.5; ctx.stroke();
+      const burning = (b.bufIn || 0) > 0 && (isElec ? (b.netEff || 0) > 0 : (b.fuel || 0) > 0);
       ctx.fillStyle = '#090d14'; ctx.beginPath(); ctx.arc(cx, cy + 5, 12, Math.PI, 0); ctx.fill();
       if (burning) {
-        ctx.shadowColor = isInf ? '#38bdf8' : '#f97316'; ctx.shadowBlur = 14;
-        ctx.fillStyle = isInf ? '#38bdf8' : '#f97316';
+        ctx.shadowColor = isElec ? '#60a5fa' : (isInf ? '#38bdf8' : '#f97316'); ctx.shadowBlur = 14;
+        ctx.fillStyle = isElec ? '#60a5fa' : (isInf ? '#38bdf8' : '#f97316');
         ctx.beginPath(); ctx.arc(cx, cy + 5, 9 + Math.sin(now * 0.02) * 1.5, Math.PI, 0); ctx.fill();
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(cx, cy + 5, 5, Math.PI, 0); ctx.fill();
         ctx.shadowBlur = 0;
       }
       ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('⚫' + (b.fuel || 0) + ' 🪨' + (b.bufIn || 0), cx, y + 13);
+      ctx.fillText(isElec ? ('⚡' + Math.round((b.netEff || 0) * 100) + '% 🪨' + (b.bufIn || 0)) : ('⚫' + (b.fuel || 0) + ' 🪨' + (b.bufIn || 0)), cx, y + 13);
       if (isInf && b.owner) { ctx.fillStyle = '#38bdf8'; ctx.font = '900 11px Segoe UI, sans-serif'; ctx.fillText('💠 ' + b.owner, cx, y - 6); }
     } else if (b.type === 'drill') {
       ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 8); ctx.fill();
@@ -1350,6 +1489,17 @@ function loop(now) {
     }
   });
 
+  // Провода энергосети между щитками, ветряками, удлинителями и приборами
+  powerWires.forEach(w => {
+    const eff = w.b1.netEff || 0;
+    ctx.strokeStyle = !w.b1.hasPanel ? 'rgba(148,163,184,0.35)' : (eff >= 0.8 ? 'rgba(56,189,248,0.75)' : 'rgba(250,204,21,0.75)');
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w.b1.c * TILE + 24, w.b1.r * TILE + 24);
+    ctx.lineTo(w.b2.c * TILE + 24, w.b2.r * TILE + 24);
+    ctx.stroke();
+  });
+
   if (airdrop) {
     ctx.save();
     ctx.shadowColor = airdrop.looted ? '#64748b' : '#fde047';
@@ -1377,7 +1527,6 @@ function loop(now) {
     ctx.fillText('🧙‍♂️ ТОРГОВЕЦ [ЛКМ]', trader.x, trader.y - 33);
     ctx.restore();
   }
-
   if (miningTask) {
     const mx = miningTask.c * TILE, my = miningTask.r * TILE - 10;
     const pct = Math.min(1, miningTask.progress / miningTask.duration);
@@ -1422,18 +1571,53 @@ function loop(now) {
   floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = 'bold 12px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
   ctx.restore();
 
+  // Ночное затемнение + свет от подключённых Ламп (💡)
   if (cycle.isNight) {
-    const g = ctx.createRadialGradient(cv.width / 2, cv.height / 2, 90, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.55);
-    g.addColorStop(0, 'rgba(2, 6, 23, 0.05)');
-    g.addColorStop(1, 'rgba(2, 6, 23, 0.72)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+    const darkCv = document.createElement('canvas');
+    darkCv.width = cv.width; darkCv.height = cv.height;
+    const dCtx = darkCv.getContext('2d');
+    dCtx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+    dCtx.fillRect(0, 0, cv.width, cv.height);
+    dCtx.globalCompositeOperation = 'destination-out';
+
+    const cutLight = (sx, sy, rad) => {
+      const g = dCtx.createRadialGradient(sx, sy, rad * 0.25, sx, sy, rad);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      dCtx.fillStyle = g;
+      dCtx.beginPath(); dCtx.arc(sx, sy, rad, 0, Math.PI * 2); dCtx.fill();
+    };
+    cutLight(cv.width / 2, cv.height / 2, 190);
+    Object.values(buildings).forEach(b => {
+      if (b.type === 'lamp' && (b.netEff || 0) > 0) {
+        cutLight(b.c * TILE + 24 - camX, b.r * TILE + 24 - camY, 160 + 110 * b.netEff);
+      }
+    });
+    ctx.drawImage(darkCv, 0, 0);
   }
 
-  const mmSize = 112, mmX = cv.width - mmSize - 12, mmY = 64;
-  ctx.fillStyle = 'rgba(6, 9, 19, 0.88)'; ctx.fillRect(mmX, mmY, mmSize, mmSize);
-  ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
+  // Мини-карта 140x140 (при включённом Радаре показывает руды, монстров, посылки и всех игроков!)
+  const mmSize = 116, mmX = cv.width - mmSize - 12, mmY = 64;
+  ctx.fillStyle = 'rgba(6, 9, 19, 0.9)'; ctx.fillRect(mmX, mmY, mmSize, mmSize);
+  ctx.strokeStyle = radarActive ? '#10b981' : '#475569'; ctx.lineWidth = 2; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
+
+  if (radarActive) {
+    for (let r = 0; r < ROWS; r += 2) {
+      for (let c = 0; c < COLS; c += 2) {
+        const res = ground.at(r).at(c);
+        if (!res) continue;
+        ctx.fillStyle = res === 'ironOre' ? 'rgba(56,189,248,0.45)' : (res === 'copperOre' ? 'rgba(251,146,60,0.45)' : 'rgba(148,163,184,0.4)');
+        ctx.fillRect(mmX + (c / COLS) * mmSize, mmY + (r / ROWS) * mmSize, 2, 2);
+      }
+    }
+    bugs.forEach(bg => {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(mmX + (bg.x / (COLS * TILE)) * mmSize - 1, mmY + (bg.y / (ROWS * TILE)) * mmSize - 1, 3, 3);
+    });
+  }
+
   Object.values(buildings).forEach(b => {
-    ctx.fillStyle = b.type === 'infFurnace' ? '#38bdf8' : (b.type === 'ironBlock' || b.type === 'ironDoor' ? '#e2e8f0' : '#f59e0b');
+    ctx.fillStyle = b.type === 'infFurnace' ? '#38bdf8' : (b.type === 'radar' ? '#10b981' : (b.type === 'ironBlock' || b.type === 'ironDoor' ? '#e2e8f0' : '#f59e0b'));
     ctx.fillRect(mmX + (b.c / COLS) * mmSize, mmY + (b.r / ROWS) * mmSize, 2, 2);
   });
   if (airdrop) {
