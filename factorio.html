@@ -1151,7 +1151,7 @@ cv.addEventListener('mousedown', e => {
   if (selTool === 'radar' && (inv.radar || 0) > 0) { inv.radar--; radarActive = true; radarTimer = 35; addFloat(player.x, player.y - 24, '📡 Радар включён на 35с!', '#34d399'); updHUD(); return; }
 
   const tile = getTileAt(c, r);
-    if (selTool === 'pickaxe') {
+  if (selTool === 'pickaxe') {
     if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтяной насос 🛢️!', '#a855f7'); return; }
     if (tile && tile !== 'water') {
       const spd = 1 + (skills.mineSpeed || 0) * 0.18;
@@ -1163,6 +1163,18 @@ cv.addEventListener('mousedown', e => {
     }
     return;
   }
+
+  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
+    if ((selTool === 'bridge' || selTool === 'pump') && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
+    if (selTool !== 'bridge' && selTool !== 'pump' && tile === 'water') return;
+    if (selTool === 'pumpjack' && tile !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
+    inv[selTool]--;
+    if (selTool === 'lumberBotBox') { lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, wood: 0, state: 'idle' }); updHUD(); return; }
+    if (selTool === 'farmerBotBox') { farmerBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, state: 'idle' }); updHUD(); return; }
+    buildings[k] = { type: selTool, c, r, dir, hp: 100 };
+    recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
+  }
+});
 
 function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
