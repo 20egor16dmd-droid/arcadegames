@@ -794,7 +794,38 @@ setInterval(async () => {
   const idx = lastChatId ? list.findIndex(x => x.id === lastChatId) : -1;
   const fresh = idx >= 0 ? list.slice(idx + 1) : list.slice(-5);
   fresh.forEach(m => { if (m && m.txt && m.id !== lastChatId) { appendChat(m.nick || 'Игрок', m.txt); lastChatId = m.id; } });
-}, 4000);
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d');
+const cam = { x: 0, y: 0 };
+const keys = {};
+const DIR_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+const DIR_DELTA = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+function startMiningUnderPlayer() {
+  tryActionAt(player.x, player.y, true);
+}
+
+function shootPistol() {
+  if ((inv.pistol || 0) <= 0) { addFloat(player.x, player.y - 24, 'Нужен пистолет 🔫!', '#f87171'); return; }
+  if ((inv.ammo || 0) <= 0) { addFloat(player.x, player.y - 24, 'Нет патронов 🔸!', '#f87171'); return; }
+  inv.ammo--;
+  const ang = DIR_ANGLES[dir] || 0;
+  bullets.push({ x: player.x + Math.cos(ang) * 20, y: player.y + Math.sin(ang) * 20, vx: Math.cos(ang) * 360, vy: Math.sin(ang) * 360, dmg: 28 + (upgrades.pistolLvl || 0) * 15, life: 1.0, fromPlayer: true });
+  updHUD(); renderHotbar();
+}
+
+function pickupNearbyDrops(manual) {
+  const rad = (manual ? 90 : 40) * (1 + (skills.magnetRad || 0) * 0.25);
+  for (let i = groundDrops.length - 1; i >= 0; i--) {
+    const d = groundDrops[i];
+    if (Math.hypot(d.x - player.x, d.y - player.y) <= rad) {
+      inv[d.item] = (inv[d.item] || 0) + d.cnt;
+      addFloat(d.x, d.y - 12, '+' + d.cnt + ' ' + (RES_INFO[d.item]?.ico || ''), '#fde047');
+      groundDrops.splice(i, 1); updHUD(); renderHotbar();
+    }
+  }
+}
+
 function tryActionAt(wx, wy, isRightClick = false) {
   if (!serverId) { document.getElementById('server-modal').style.display = 'flex'; return; }
   const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
@@ -804,8 +835,7 @@ function tryActionAt(wx, wy, isRightClick = false) {
   if (isRightClick || selTool === 'pickaxe') {
     if (buildings[k]) {
       const b = buildings[k];
-      if (b.type === 'infFurnace') { openFurnaceModal(b); return; }
-      if (b.type === 'furnace') { openFurnaceModal(b); return; }
+      if (b.type === 'infFurnace' || b.type === 'furnace') { openFurnaceModal(b); return; }
       if (b.type === 'chest') { openChestModal(b); return; }
       if (b.type === 'fridge') { openFridgeModal(b); return; }
       if (b.type === 'purifier') { openPurifierModal(b); return; }
@@ -813,28 +843,26 @@ function tryActionAt(wx, wy, isRightClick = false) {
       if (b.type === 'charger') { openChargerModal(b); return; }
       if (b.type === 'grinder') { openGrinderModal(b); return; }
       if (b.type === 'kitchen') { openKitchenModal(b); return; }
-      if (b.type === 'solar' || b.type === 'coalGen' || b.type === 'wire') { openPowerModal(b); return; }
+      if (b.type === 'upgradePad') { openUpgradeModal(); return; }
+      if (['solar', 'windmill', 'pole', 'lamp'].includes(b.type)) { openPowerModal(b); return; }
       delete buildings[k];
       inv[b.type] = (inv[b.type] || 0) + 1;
       addFloat(c * TILE + 24, r * TILE, 'Собрано: ' + (RES_INFO[b.type]?.name || b.type), '#e2e8f0');
       syncWorldCloud(true); updHUD(); renderHotbar();
       return;
     }
-    const tile = world[r][c];
+    const tile = world[r]?.[c];
     if (tile && tile !== 'water') {
-      const bonus = 1 + (skills.miner || 0) * 0.25 + (upgrades.pickSpeed || 0) * 0.2;
-      const dropMap = {
-        ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', stone: 'stone',
-        goldOre: 'goldOre', diamondOre: 'diamondOre', oilSpot: 'crudeOil', wood: 'wood'
-      };
+      if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтенасос 🛢️!', '#c084fc'); return; }
+      const mult = (Math.random() < (skills.doubleOre || 0) * 0.15) ? 2 : 1;
+      const dropMap = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', stone: 'stone', goldOre: 'goldOre', diamondOre: 'diamondOre', wood: 'wood' };
       const out = dropMap[tile];
       if (out) {
-        const cnt = Math.max(1, Math.round(bonus * (Math.random() < 0.35 ? 2 : 1)));
-        inv[out] = (inv[out] || 0) + cnt;
-        addFloat(c * TILE + 24, r * TILE, '+' + cnt + ' ' + (RES_INFO[out]?.ico || ''), '#fde047');
+        inv[out] = (inv[out] || 0) + mult;
+        addFloat(c * TILE + 24, r * TILE, '+' + mult + ' ' + (RES_INFO[out]?.ico || ''), '#fde047');
         addBurst(c * TILE + 24, r * TILE + 24, '#fbbf24', 6);
         gainXp(4);
-        if (tile !== 'oilSpot' && tile !== 'wood') world[r][c] = null;
+        if (tile !== 'wood') world[r][c] = null;
         updHUD(); renderHotbar();
       }
       return;
@@ -842,72 +870,28 @@ function tryActionAt(wx, wy, isRightClick = false) {
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (Math.hypot(e.x - wx, e.y - wy) < 34) {
-        const dmg = 22 + (skills.fighter || 0) * 8 + (upgrades.turretDmg || 0) * 6;
-        e.hp -= dmg;
-        addFloat(e.x, e.y - 20, '-' + dmg, '#f87171');
-        addBurst(e.x, e.y, '#ef4444', 7);
-        if (e.hp <= 0) {
-          enemies.splice(i, 1);
-          coins += 8; inv.emerald = (inv.emerald || 0) + 1;
-          gainXp(25);
-          addFloat(e.x, e.y - 28, '+8 🪙 +1 💚', '#4ade80');
-          updHUD(); renderHotbar();
-        }
+        const dmg = 22 + (upgrades.pistolLvl || 0) * 10;
+        e.hp -= dmg; addFloat(e.x, e.y - 20, '-' + dmg, '#f87171');
+        if (e.hp <= 0) { enemies.splice(i, 1); coins += 8; inv.emerald = (inv.emerald || 0) + 1; gainXp(25); addFloat(e.x, e.y - 28, '+8 🪙 +1 💚', '#4ade80'); updHUD(); renderHotbar(); }
         return;
       }
     }
     return;
   }
 
-  const foodList = ['cleanWater', 'berry', 'apple', 'mushroom', 'bread', 'steak', 'soup'];
-  if (foodList.includes(selTool)) { eatItem(selTool); return; }
+  if (FOOD_IDS.has(selTool) || selTool === 'cleanWater') { eatItem(selTool); return; }
+  if (selTool === 'pistol') { shootPistol(); return; }
+  if (selTool === 'lumberBotBox' && (inv.lumberBotBox || 0) > 0) { inv.lumberBotBox--; lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, timer: 0 }); addFloat(c * TILE + 24, r * TILE, '🤖 Дровосек запущен!', '#4ade80'); updHUD(); renderHotbar(); return; }
+  if (selTool === 'farmerBotBox' && (inv.farmerBotBox || 0) > 0) { inv.farmerBotBox--; farmerBots.push({ x: c * TILE + 24, y: r * TILE + 24, timer: 0 }); addFloat(c * TILE + 24, r * TILE, '🌾 Фермер запущен!', '#4ade80'); updHUD(); renderHotbar(); return; }
+  if (selTool === 'wheatSeed' && (inv.wheatSeed || 0) > 0 && !world[r][c]) { inv.wheatSeed--; world[r][c] = 'wheatCrop'; addFloat(c * TILE + 24, r * TILE, '🌾 Посажено!', '#86efac'); updHUD(); renderHotbar(); return; }
+  if (world[r]?.[c] === 'wheatCrop') { world[r][c] = null; inv.wheat = (inv.wheat || 0) + 2; inv.wheatSeed = (inv.wheatSeed || 0) + 1; gainXp(5); updHUD(); renderHotbar(); return; }
+  if (world[r]?.[c] === 'water' && selTool !== 'pump' && selTool !== 'bridge') { inv.rawWater = (inv.rawWater || 0) + 1; addFloat(c * TILE + 24, r * TILE, '+1 🌊', '#38bdf8'); updHUD(); renderHotbar(); return; }
 
-  if (selTool === 'turret') {
-    if ((inv.turret || 0) <= 0 || buildings[k]) return;
-    inv.turret--;
-    buildings[k] = { type: 'turret', c, r, dir, hp: 160, cd: 0 };
-    syncWorldCloud(true); updHUD(); renderHotbar();
-    return;
-  }
-  if (selTool === 'lumberBot') {
-    if ((inv.lumberBot || 0) <= 0) return;
-    inv.lumberBot--;
-    lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, timer: 0 });
-    addFloat(c * TILE + 24, r * TILE, '🤖 Дровосек запущен!', '#4ade80');
-    updHUD(); renderHotbar();
-    return;
-  }
-  if (selTool === 'farmerBot') {
-    if ((inv.farmerBot || 0) <= 0) return;
-    inv.farmerBot--;
-    farmerBots.push({ x: c * TILE + 24, y: r * TILE + 24, timer: 0 });
-    addFloat(c * TILE + 24, r * TILE, '🌾 Фермер запущен!', '#4ade80');
-    updHUD(); renderHotbar();
-    return;
-  }
-  if (selTool === 'wheatSeed') {
-    if ((inv.wheatSeed || 0) <= 0 || world[r][c]) return;
-    inv.wheatSeed--;
-    world[r][c] = 'wheatCrop';
-    addFloat(c * TILE + 24, r * TILE, '🌾 Посажено!', '#86efac');
-    updHUD(); renderHotbar();
-    return;
-  }
-  if (world[r][c] === 'wheatCrop') {
-    world[r][c] = null;
-    inv.wheat = (inv.wheat || 0) + 2;
-    inv.wheatSeed = (inv.wheatSeed || 0) + 1;
-    gainXp(5); updHUD(); renderHotbar();
-    return;
-  }
-  if (world[r][c] === 'water' && (inv.rawWater !== undefined)) {
-    inv.rawWater = (inv.rawWater || 0) + 1;
-    addFloat(c * TILE + 24, r * TILE, '+1 🌊', '#38bdf8');
-    updHUD(); renderHotbar();
-    return;
-  }
-
-  if ((inv[selTool] || 0) > 0 && !buildings[k] && world[r][c] !== 'water') {
+  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0 && !buildings[k]) {
+    const t = world[r]?.[c];
+    if ((selTool === 'pump' || selTool === 'bridge') && t !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
+    if (selTool !== 'pump' && selTool !== 'bridge' && t === 'water') return;
+    if (selTool === 'pumpjack' && t !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
     inv[selTool]--;
     buildings[k] = { type: selTool, c, r, dir, hp: 120, timer: 0, netProd: 0, netUse: 0, netEff: 1 };
     addFloat(c * TILE + 24, r * TILE, 'Построено: ' + (RES_INFO[selTool]?.name || selTool), '#93c5fd');
@@ -917,8 +901,7 @@ function tryActionAt(wx, wy, isRightClick = false) {
 
 canvas.addEventListener('mousedown', e => {
   const rect = canvas.getBoundingClientRect();
-  const wx = e.clientX - rect.left + cam.x, wy = e.clientY - rect.top + cam.y;
-  tryActionAt(wx, wy, e.button === 2);
+  tryActionAt(e.clientX - rect.left + cam.x, e.clientY - rect.top + cam.y, e.button === 2);
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -926,38 +909,23 @@ window.addEventListener('keydown', e => {
   if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (e.key >= '1' && e.key <= '9') {
-    selSlot = Number(e.key) - 1;
-    selTool = hotbarSlots[selSlot] || 'pickaxe';
-    renderHotbar();
-  }
+  if (e.key >= '1' && e.key <= '9') { selSlot = Number(e.key) - 1; selTool = hotbarSlots[selSlot] || 'pickaxe'; renderHotbar(); }
   if (k === 'r') rotateDir();
   if (k === 'e') openInventoryModal();
-  if (k === 'f') {
-    const cx = Math.floor(player.x / TILE), cy = Math.floor(player.y / TILE);
-    if (world[cy]?.[cx] === 'wheatCrop') {
-      world[cy][cx] = null; inv.wheat = (inv.wheat || 0) + 2; inv.wheatSeed = (inv.wheatSeed || 0) + 1;
-      gainXp(5); updHUD(); renderHotbar();
-    } else if (world[cy]?.[cx] === 'water') {
-      inv.rawWater = (inv.rawWater || 0) + 1;
-      addFloat(player.x, player.y - 24, '+1 🌊', '#38bdf8'); updHUD(); renderHotbar();
-    }
-  }
-  if (k === ' ') {
-    e.preventDefault();
-    const ang = DIR_ANGLES[dir] || 0;
-    bullets.push({ x: player.x + Math.cos(ang) * 20, y: player.y + Math.sin(ang) * 20, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340, dmg: 25 + (skills.fighter || 0) * 8, life: 1.0, fromPlayer: true });
-  }
+  if (k === 'g') pickupNearbyDrops(true);
+  if (k === 'f') shootPistol();
+  if (k === ' ') { e.preventDefault(); startMiningUnderPlayer(); }
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
 function updatePowerNetwork() {
   let prod = 0, use = 0;
-  const isNight = (Math.floor(dayTime / 60) % 24) >= 20 || (Math.floor(dayTime / 60) % 24) < 6;
+  const hr = Math.floor(dayTime / 60) % 24;
+  const isNight = hr >= 20 || hr < 6;
   Object.values(buildings).forEach(b => {
-    if (b.type === 'solar') { const p = isNight ? 5 : 25; prod += p; b.netProd = p; b.netUse = 0; }
-    else if (b.type === 'coalGen') { prod += 40; b.netProd = 40; b.netUse = 0; }
-    else if (['miner', 'drill', 'crusher', 'turret', 'refinery', 'charger', 'grinder'].includes(b.type)) { use += 10; b.netProd = 0; b.netUse = 10; }
+    if (b.type === 'solar') { const p = isNight ? 4 : 25; prod += p; b.netProd = p; b.netUse = 0; }
+    else if (b.type === 'windmill') { prod += 18; b.netProd = 18; b.netUse = 0; }
+    else if (['drill', 'pumpjack', 'turret', 'refinery', 'charger', 'grinder'].includes(b.type)) { use += 10; b.netProd = 0; b.netUse = 10; }
   });
   const eff = use <= 0 ? 1 : Math.min(1, prod / use);
   Object.values(buildings).forEach(b => { b.netEff = eff; });
@@ -974,11 +942,14 @@ function stepSimulation(dt) {
   if (keys['d'] || keys['arrowright']) vx += 1;
   if (vx || vy) {
     const len = Math.hypot(vx, vy);
-    const spd = 175 * (1 + (skills.speed || 0) * 0.15 + (upgrades.moveSpd || 0) * 0.1);
+    const spd = 175 * (1 + (skills.moveSpeed || 0) * 0.1);
     const nx = player.x + (vx / len) * spd * dt;
     const ny = player.y + (vy / len) * spd * dt;
     const nc = Math.floor(nx / TILE), nr = Math.floor(ny / TILE);
-    if (world[nr]?.[nc] !== 'water') { player.x = Math.max(24, Math.min(WORLD_W * TILE - 24, nx)); player.y = Math.max(24, Math.min(WORLD_H * TILE - 24, ny)); }
+    if (world[nr]?.[nc] !== 'water' || buildings[nc + '_' + nr]?.type === 'bridge') {
+      player.x = Math.max(24, Math.min(WORLD_W * TILE - 24, nx));
+      player.y = Math.max(24, Math.min(WORLD_H * TILE - 24, ny));
+    }
     if (Math.abs(vx) >= Math.abs(vy)) dir = vx >= 0 ? 0 : 2;
     else dir = vy >= 0 ? 1 : 3;
     document.getElementById('ui-dir').textContent = DIR_ARROWS[dir];
@@ -997,19 +968,22 @@ function stepSimulation(dt) {
 
   Object.entries(buildings).forEach(([k, b]) => {
     b.timer = (b.timer || 0) + dt;
-    if (b.type === 'miner' && b.timer >= 2.2) {
+    if (b.type === 'drill' && b.timer >= 2.2) {
       b.timer = 0;
       const tile = world[b.r]?.[b.c];
-      if (tile && tile !== 'water' && tile !== 'wheatCrop') {
-        const dropMap = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', stone: 'stone', goldOre: 'goldOre', diamondOre: 'diamondOre', oilSpot: 'crudeOil', wood: 'wood' };
-        if (dropMap[tile]) groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: dropMap[tile], cnt: 1, life: 25 });
-      }
+      const dropMap = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', stone: 'stone', goldOre: 'goldOre', diamondOre: 'diamondOre' };
+      if (dropMap[tile]) groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: dropMap[tile], cnt: 1, life: 25 });
+    }
+    if (b.type === 'pumpjack' && b.timer >= 2.5 && world[b.r]?.[b.c] === 'oilSpot') {
+      b.timer = 0; groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: 'crudeOil', cnt: 1, life: 25 });
+    }
+    if (b.type === 'pump' && b.timer >= 2.5 && world[b.r]?.[b.c] === 'water') {
+      b.timer = 0; groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: 'rawWater', cnt: 1, life: 25 });
     }
     if (b.type === 'belt' && b.timer >= 0.25) {
       b.timer = 0;
       const [dc, dr] = DIR_DELTA[b.dir || 0];
-      const targetKey = (b.c + dc) + '_' + (b.r + dr);
-      const nb = buildings[targetKey];
+      const nb = buildings[(b.c + dc) + '_' + (b.r + dr)];
       if (nb && nb.type === 'chest') {
         const nearDrop = groundDrops.find(d => Math.hypot(d.x - (b.c * TILE + 24), d.y - (b.r * TILE + 24)) < 36);
         if (nearDrop) {
@@ -1026,7 +1000,7 @@ function stepSimulation(dt) {
         b.cd = 0.7;
         const bx = b.c * TILE + 24, by = b.r * TILE + 24;
         const ang = Math.atan2(target.y - by, target.x - bx);
-        bullets.push({ x: bx, y: by, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380, dmg: 18 + (upgrades.turretDmg || 0) * 6, life: 0.8, fromPlayer: true });
+        bullets.push({ x: bx, y: by, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380, dmg: 18 + (upgrades.turretLvl || 0) * 6, life: 0.8, fromPlayer: true });
       }
     }
   });
