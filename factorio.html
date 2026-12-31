@@ -390,17 +390,12 @@ const SKILLS_DEF = [
 ];
 
 const inv = {
-  ironOre: 12, copperOre: 8, coal: 8, wood: 14, ironPlate: 6, copperPlate: 4,
-  gear: 3, wire: 4, circuit: 2, sciPack: 1, drill: 2, furnace: 1, belt: 6,
-  chest: 1, pump: 1, purifier: 1, pumpjack: 1, refinery: 1, fuel: 2,
-  carBox: 1, rawWater: 2, cleanWater: 3, crudeOil: 2, plastic: 2,
-  ironBlock: 4, ironDoor: 2, bridge: 6, windmill: 2, solar: 2, pole: 4,
-  lamp: 3, lumberBotBox: 1, farmerBotBox: 1, charger: 1, grinder: 1,
-  farmPlot: 4, wateringCan: 1, fertilizer: 4, wheatSeed: 4, carrotSeed: 3,
-  potatoSeed: 3, berrySeed: 3, kitchen: 1, fridge: 1, bread: 3, berry: 3,
-  pistol: 1, radar: 1, upgradePad: 1, erase: 1
+  pistol: 1,
+  ammo: 50,
+  infFurnace: 1,
+  erase: 1
 };
-let hotbarSlots = ['pickaxe','drill','furnace','belt','pumpjack','carBox','lumberBotBox','bread','erase'];
+let hotbarSlots = ['pickaxe', 'pistol', 'infFurnace', 'erase', null, null, null, null, null];
 let selSlot = 0, selTool = 'pickaxe', dir = 0;
 
 let player = { x: 105 * TILE + 24, y: 105 * TILE + 24, facing: 0, hunger: 100, thirst: 100, xp: 0, level: 1, skillStars: 0 };
