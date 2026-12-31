@@ -1164,7 +1164,7 @@ cv.addEventListener('mousedown', e => {
     return;
   }
 
-   if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
+  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
     if ((selTool === 'bridge' || selTool === 'pump') && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
     if (selTool !== 'bridge' && selTool !== 'pump' && tile === 'water') return;
     if (selTool === 'pumpjack' && tile !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
@@ -1174,7 +1174,6 @@ cv.addEventListener('mousedown', e => {
     buildings[k] = { type: selTool, c, r, dir, hp: 100 };
     recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
   }
-});
 
 function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
