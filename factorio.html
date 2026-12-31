@@ -245,6 +245,51 @@
   </div>
 </div>
 
+<div class="modal" id="dev-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="box" style="max-width:480px;border-color:#a855f7">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#c084fc;font-size:18px">🛠️ Консоль разработчика</h2>
+      <button class="btn" onclick="document.getElementById('dev-modal').style.display='none'">✕</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+      <div class="craft-row" style="flex-direction:column;align-items:stretch">
+        <b style="color:#fde047;font-size:13px">1. 🎁 Выдать предмет</b>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <select id="dev-item-sel" class="chat-in" style="flex:1"></select>
+          <input id="dev-item-cnt" type="number" class="chat-in" value="50" min="1" max="9999" style="width:80px">
+          <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="devGiveItem()">Выдать</button>
+        </div>
+      </div>
+
+      <div class="craft-row" style="flex-direction:column;align-items:stretch">
+        <b style="color:#38bdf8;font-size:13px">2. 🛡️ Выключить монстров на время (мин.)</b>
+        <div style="display:flex;gap:6px;margin-top:4px;align-items:center">
+          <input id="dev-peace-mins" type="number" class="chat-in" value="10" min="1" max="999" style="width:90px">
+          <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="devSetPeace()">Применить</button>
+          <span id="dev-peace-status" style="font-size:11px;color:#94a3b8">Монстры включены</span>
+        </div>
+      </div>
+
+      <div class="craft-row" style="flex-direction:column;align-items:stretch">
+        <b style="color:#f87171;font-size:13px">3. 🔄 Ресет инвентаря игрока (ник)</b>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <input id="dev-reset-nick" class="chat-in" placeholder="Ник (или пусто для себя)">
+          <button class="btn" style="border-color:#ef4444;color:#fca5a5" onclick="devResetInventory()">Сбросить</button>
+        </div>
+      </div>
+
+      <div class="craft-row">
+        <div>
+          <b style="color:#fbbf24;font-size:13px">4. ☀️ / 🌙 Время суток</b>
+          <div style="font-size:11px;color:#94a3b8" id="dev-time-info">Сейчас: день</div>
+        </div>
+        <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="devToggleDayNight()">Переключить День/Ночь</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="hotbar" id="hotbar"></div>
 <div class="mob-pad" id="mob-pad" style="display:none">
   <div></div><button class="m-btn" data-k="up">▲</button><div></div>
@@ -252,6 +297,7 @@
   <div></div><button class="m-btn" data-k="down">▼</button><div></div>
 </div>
 <canvas id="cv"></canvas>
+
 
 <script>
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co';
