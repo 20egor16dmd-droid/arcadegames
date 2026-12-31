@@ -487,7 +487,6 @@ function getTileAt(c, r) {
   return null;
 }
 
-
 function isWalkableTile(c, r) {
   const b = buildings[c + '_' + r];
   if (b) {
@@ -496,7 +495,7 @@ function isWalkableTile(c, r) {
     return false;
   }
   const t = getTileAt(c, r);
-  return t !== 'water' && t !== 'tree' && t !== 'ironOre' && t !== 'copperOre' && t !== 'coal' && t !== 'oilSpot' && t !== 'ruin';
+  return t !== 'water' && t !== 'tree' && t !== 'ruin';
 }
 
 function addFloat(x, y, txt, col) { floatTexts.push({ x, y, txt, col: col || '#fde047', t: 1.2 }); }
