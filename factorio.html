@@ -1094,7 +1094,6 @@ cv.addEventListener('mousedown', e => {
     buildings[k] = { type: selTool, c, r, dir, hp: 100 };
     recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
   }
-});
 
   if (airdrop && Math.hypot(wx - airdrop.x, wy - airdrop.y) < 32 && !airdrop.looted) {
     airdrop.looted = true;
