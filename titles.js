@@ -2,17 +2,17 @@ const TITLES_LIST = [
   { id: 'none',     tag: '',           name: 'Без звания',    desc: 'Стандартный никнейм',                                                  cost: 0,    col: '#94a3b8' },
   { id: 'newbie',   tag: '[Новичок]',  name: 'Новичок',       desc: 'Стартовое звание',                                                     cost: 0,    col: '#38bdf8' },
   { id: 'engineer', tag: '[Инженер]',  name: 'Инженер',       desc: 'Строитель заводов',                                                    cost: 150,  col: '#f59e0b' },
-  { id: 'pro',      tag: '[PRO]',      name: 'Профи',         desc: 'наиграй 5 ч в игровом центре',                                         cost: -1,   col: '#38bdf8', hoursReq: 5 },
-  { id: 'gamer',    tag: '[GAMER]',    name: 'Геймер',        desc: 'наиграй 24 ч в игровом центре',                                        cost: -1,   col: '#06b6d4', hoursReq: 24 },
-  { id: 'friendly', tag: '[FRIENDLY]', name: 'Душа компании', desc: 'добавь 10 друзей в Игровом Центре',                                    cost: -1,   col: '#86efac', friendsReq: 10 },
-  { id: 'leader',   tag: '[LEADER]',   name: 'Лидер клана',   desc: 'создай свой клан и собери в нём 5 участников',                         cost: -1,   col: '#3b82f6', clanReq: 5 },
-  { id: 'vip',      tag: '[VIP]',      name: 'VIP Игрок',     desc: 'даёт преимущества в игровом центре',                                   cost: 5000, col: '#ffd700', glow: true },
+  { id: 'pro',      tag: '[PRO]',      name: 'Профи',         desc: 'Наиграй 5 ч в игровом центре',                                         cost: -1,   col: '#38bdf8', hoursReq: 5 },
+  { id: 'gamer',    tag: '[GAMER]',    name: 'Геймер',        desc: 'Наиграй 24 ч в игровом центре',                                        cost: -1,   col: '#06b6d4', hoursReq: 24 },
+  { id: 'friendly', tag: '[FRIENDLY]', name: 'Душа компании', desc: 'Добавь 10 друзей в Игровом Центре',                                    cost: -1,   col: '#86efac', friendsReq: 10 },
+  { id: 'leader',   tag: '[LEADER]',   name: 'Лидер клана',   desc: 'Создай свой клан и собери в нём 5 участников',                         cost: -1,   col: '#3b82f6', clanReq: 5 },
+  { id: 'vip',      tag: '[VIP]',      name: 'VIP Игрок',     desc: 'Даёт преимущества в игровом центре',                                   cost: 5000, col: '#ffd700', glow: true },
   { id: 'boss',     tag: '[БОСС]',     name: 'Босс Арены',    desc: 'Повелитель битв',                                                      cost: 3000, col: '#ef4444' },
   { id: 'legend',   tag: '[ЛЕГЕНДА]',  name: 'Легенда 16в1',  desc: 'Мастер всех игр',                                                      cost: 7500, col: '#c084fc' },
-  { id: 'hero',     tag: '[HERO]',     name: 'Герой портала', desc: 'есть у людей которые уведомлили создателей о баге',                     cost: -1,   col: '#a855f7', devOnly: true },
+  { id: 'hero',     tag: '[HERO]',     name: 'Герой портала', desc: 'Есть у людей которые уведомлили создателей о баге',                     cost: -1,   col: '#a855f7', devOnly: true },
   { id: 'tester',   tag: '[TESTER]',   name: 'Тестер',        desc: 'Этот титл есть у людей которые играли на самых раниих версиях игры', cost: -1,   col: '#090d14', outline: '#94a3b8', devOnly: true },
   { id: 'admin',    tag: '[ADMIN]',    name: 'Администратор', desc: 'Это особеные люди которые следят за порядком',                         cost: -1,   col: '#991b1b', devOnly: true },
-  { id: 'owner',    tag: '[OWNER]',    name: 'Владелец',      desc: 'Он есть только у 1',                                                   cost: -1,   col: '#ff1e42', devOnly: true }
+  { id: 'owner',    tag: '[OWNER]',    name: 'Владелец',      desc: 'Есть только 1',                                                   cost: -1,   col: '#ff1e42', devOnly: true }
 ];
 
 function getTitlesUser() {
