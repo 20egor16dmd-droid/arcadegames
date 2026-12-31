@@ -39,6 +39,9 @@ function openDevPanel() {
   const bCups = el('button', 'width:100%;padding:12px;background:#0284c7;font-size:14px', '🏆 Выдать кубки клану', list);
   bCups.className = 'btn-main'; bCups.onclick = () => openDevGiveClan();
 
+  const bTitles = el('button', 'width:100%;padding:12px;background:#9333ea;font-size:14px', '🏷️ Выдать / Снять титул', list);
+  bTitles.className = 'btn-main'; bTitles.onclick = () => openDevGiveTitle();
+
   const bRep = el('button', 'width:100%;padding:12px;background:#ea580c;font-size:14px', '🚩 Жалобы игроков (' + totalRep + ')', list);
   bRep.className = 'btn-main'; bRep.onclick = () => openDevReports();
 
@@ -82,6 +85,7 @@ function openDevGiveUser(type) {
     st.style.color = '#34d399'; st.textContent = '✅ Игроку ' + target + ' выдано: ' + (val > 0 ? '+' : '') + val;
   };
 }
+
 function openDevGiveClan() {
   const box = modal('🏆 Выдать кубки клану'), clanList = Object.values(getC());
   el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Название или тег клана:', box);
@@ -108,6 +112,98 @@ function openDevGiveClan() {
     if (!found) { st.style.color = '#f87171'; st.textContent = '❌ Клан не найден'; return; }
     found.bonusCups = Math.max(0, (Number(found.bonusCups) || 0) + val);
     setC(cs); st.style.color = '#34d399'; st.textContent = '✅ Добавлено: +' + val + ' 🏆';
+  };
+}
+
+function openDevGiveTitle() {
+  const box = modal('🏷️ Выдать / Снять титул');
+  const all = getU(), nicks = Object.keys(all);
+
+  el('div', 'font-size:12px;color:#94a3b8;margin:10px 0 4px', 'Никнейм игрока:', box);
+  const iNick = el('input', 'width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff', null, box);
+  if (user) iNick.value = user;
+
+  if (nicks.length) {
+    const chips = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px', null, box);
+    nicks.forEach(n => {
+      const ch = el('button', 'font-size:11px;padding:4px 8px', '👤 ' + n, chips);
+      ch.className = 'btn'; ch.onclick = () => { iNick.value = n; };
+    });
+  }
+
+  el('div', 'font-size:12px;color:#94a3b8;margin-bottom:4px', 'Выберите титул:', box);
+  const selTitle = el('select', 'width:100%;padding:10px;margin-bottom:10px;border-radius:10px;border:1px solid #334155;background:#090d16;color:#fff;font-size:14px', null, box);
+  const listTitles = (typeof TITLES_LIST !== 'undefined') ? TITLES_LIST.filter(t => t.id !== 'none') : [];
+  listTitles.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = t.tag + ' — ' + t.name + (t.devOnly ? ' (Dev)' : '');
+    selTitle.appendChild(o);
+  });
+
+  const st = el('div', 'font-size:12px;min-height:20px;margin-bottom:8px;font-weight:700', '', box);
+  const row = el('div', 'display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:6px', null, box);
+  const bBack = el('button', null, '← Назад', row); bBack.className = 'btn'; bBack.onclick = openDevPanel;
+  const bGive = el('button', 'background:#9333ea', '🏷️ Выдать', row); bGive.className = 'btn-main';
+  const bRemove = el('button', 'background:#dc2626', '🗑️ Снять', row); bRemove.className = 'btn-main';
+
+  bGive.onclick = () => {
+    const target = iNick.value.trim();
+    const tid = selTitle.value;
+    const tObj = listTitles.find(x => x.id === tid);
+    if (!target || !tObj) { st.style.color = '#f87171'; st.textContent = '❌ Укажите игрока и титул'; return; }
+
+    const users = getU();
+    if (!users[target]) { st.style.color = '#f87171'; st.textContent = '❌ Игрок "' + target + '" не найден'; return; }
+
+    const key = 'gc_titles_' + target;
+    let data = { owned: ['none', 'newbie'], active: 'none' };
+    try { data = Object.assign(data, users[target].titlesData || JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) {}
+
+    if (!data.owned.includes(tid)) data.owned.push(tid);
+    data.active = tid;
+    localStorage.setItem(key, JSON.stringify(data));
+
+    users[target].prefix = tObj.tag;
+    users[target].prefixCol = tObj.col;
+    users[target].titlesData = data;
+    setU(users);
+
+    if (user === target && typeof saveMyTitlesData === 'function') saveMyTitlesData(data);
+    if (typeof saveToCloud === 'function') saveToCloud(true);
+
+    st.style.color = '#34d399';
+    st.textContent = '✅ Титул ' + tObj.tag + ' выдан игроку ' + target + '!';
+  };
+
+  bRemove.onclick = () => {
+    const target = iNick.value.trim();
+    const tid = selTitle.value;
+    const tObj = listTitles.find(x => x.id === tid);
+    if (!target || !tObj) { st.style.color = '#f87171'; st.textContent = '❌ Укажите игрока и титул'; return; }
+
+    const users = getU();
+    if (!users[target]) { st.style.color = '#f87171'; st.textContent = '❌ Игрок "' + target + '" не найден'; return; }
+
+    const key = 'gc_titles_' + target;
+    let data = { owned: ['none', 'newbie'], active: 'none' };
+    try { data = Object.assign(data, users[target].titlesData || JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) {}
+
+    data.owned = data.owned.filter(x => x !== tid);
+    if (data.active === tid) data.active = 'none';
+    localStorage.setItem(key, JSON.stringify(data));
+
+    const actObj = (typeof TITLES_LIST !== 'undefined') ? TITLES_LIST.find(x => x.id === data.active) : null;
+    users[target].prefix = actObj ? actObj.tag : '';
+    users[target].prefixCol = actObj ? actObj.col : '#94a3b8';
+    users[target].titlesData = data;
+    setU(users);
+
+    if (user === target && typeof saveMyTitlesData === 'function') saveMyTitlesData(data);
+    if (typeof saveToCloud === 'function') saveToCloud(true);
+
+    st.style.color = '#f87171';
+    st.textContent = '🗑️ Титул ' + tObj.tag + ' снят с игрока ' + target;
   };
 }
 
