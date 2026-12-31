@@ -1094,6 +1094,7 @@ cv.addEventListener('mousedown', e => {
     buildings[k] = { type: selTool, c, r, dir, hp: 100 };
     recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
   }
+});
 
 function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
@@ -1102,29 +1103,6 @@ function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
   ctx.fillRect(10, -3, tool === 'pistol' ? 14 : 18, 5);
   ctx.restore();
 }
-
-  if (selTool === 'carBox') {
-    if (!drivingCar && (inv.carBox || 0) > 0) { inv.carBox--; drivingCar = true; addFloat(player.x, player.y - 24, '🚗 Сел в машину!', '#fde047'); updHUD(); }
-    else if (drivingCar) { drivingCar = false; inv.carBox = (inv.carBox || 0) + 1; addFloat(player.x, player.y - 24, '📦 Убрал машину в коробку', '#94a3b8'); updHUD(); }
-    return;
-  }
-  if (selTool === 'fuel' && (inv.fuel || 0) > 0) { inv.fuel--; carFuel = Math.min(100, carFuel + 50); addFloat(player.x, player.y - 24, '⛽ +50% топлива!', '#4ade80'); updHUD(); return; }
-  if ((FOOD_IDS.has(selTool) || selTool === 'cleanWater') && (inv[selTool] || 0) > 0) { eatItem(selTool); return; }
-  if (selTool === 'radar' && (inv.radar || 0) > 0) { inv.radar--; radarActive = true; radarTimer = 35; addFloat(player.x, player.y - 24, '📡 Радар включён на 35с!', '#34d399'); updHUD(); return; }
-
-  const tile = getTileAt(c, r);
-  if (selTool === 'pickaxe') {
-    if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтяной насос 🛢️!', '#a855f7'); return; }
-    if (tile && tile !== 'water') {
-      const spd = 1 + (skills.mineSpeed || 0) * 0.18;
-      miningTask = { c, r, res: tile, progress: 0, duration: 1.1 / spd };
-      swingT = 0.35;
-    } else if (tile === 'water') {
-      inv.rawWater = (inv.rawWater || 0) + 1;
-      addFloat(c * TILE + 24, r * TILE, '+1 🌊 Сырая вода', '#38bdf8'); updHUD();
-    }
-    return;
-  }
 
   if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
     if ((selTool === 'bridge' || selTool === 'pump') && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
