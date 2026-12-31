@@ -481,20 +481,6 @@ function getTileAt(c, r) {
 }
 
 
-  if (zone > 0.45) {
-    if (v > 1.72) return 'ironOre';
-    if (v < -1.72) return 'copperOre';
-  }
-  if (zone < -0.50 && Math.abs(Math.sin(c * 0.09) * Math.cos(r * 0.09)) > 0.955) return 'coal';
-  if (Math.sin(c * 0.25 - r * 0.21) * Math.cos(c * 0.18 + r * 0.29) > 0.965) return 'oilSpot';
-  if (hash2(c, r) > 0.9985) return 'ruin';
-
-  if (biome === 'meadow' || biome === 'snow') {
-    const forest = Math.sin(c * 0.13 - r * 0.15) + Math.cos(c * 0.10 + r * 0.12);
-    if (forest > 1.15 && hash2(c, r) > (biome === 'meadow' ? 0.65 : 0.82)) return 'tree';
-  }
-  return null;
-
 function isWalkableTile(c, r) {
   const b = buildings[c + '_' + r];
   if (b) {
