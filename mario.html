@@ -17,9 +17,9 @@
   .slot { width: 50px; height: 50px; background: #090d16; border: 2px solid #334155; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 22px; }
   .slot.act { border-color: #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, 0.45); transform: translateY(-3px); }
   .slot span { position: absolute; bottom: 2px; right: 5px; font-size: 11px; font-weight: 900; color: #fde047; }
-  .chat-box { position: fixed; bottom: 86px; left: 12px; width: 280px; z-index: 22; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+  .chat-box { position: fixed; bottom: 86px; left: 12px; width: 290px; z-index: 22; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
   .chat-log { max-height: 115px; overflow: hidden; display: flex; flex-direction: column; gap: 3px; font-size: 12px; text-shadow: 0 1px 3px #000; }
-  .chat-msg { background: rgba(9, 13, 22, 0.72); padding: 4px 8px; border-radius: 8px; border-left: 3px solid #38bdf8; }
+  .chat-msg { background: rgba(9, 13, 22, 0.78); padding: 4px 8px; border-radius: 8px; border-left: 3px solid #38bdf8; }
   .chat-row { display: flex; gap: 4px; pointer-events: auto; }
   .chat-in { flex: 1; background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; outline: none; user-select: text; }
   .chat-in:focus { border-color: #fde047; }
@@ -101,6 +101,8 @@
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
 const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 const INV_KEY = 'gc_mario_inv_v1', COL_KEY = 'gc_mario_col_v1';
+const TILE = 48, COLS = 220, ROWS = 34;
+
 const MARIO_COLORS = new Array(
   { name: '🔴 Красный', body: '#ef4444', cap: '#dc2626', pants: '#2563eb' },
   { name: '🟢 Зелёный', body: '#22c55e', cap: '#16a34a', pants: '#1d4ed8' },
@@ -178,26 +180,56 @@ const remotePlayers = {};
 const myNick = localStorage.getItem('gc_active_user_v1') || ('Игрок_' + Math.floor(100 + Math.random() * 899));
 let myChatMsg = '', myChatUntil = 0, lastChatId = 0, lastHitId = 0, lastGiftId = 0, liveBusy = false, netSeq = 0, lastWorldCheck = 0, myLastFire = null;
 
+function getMyPrefix() {
+  const tag = localStorage.getItem('gc_active_prefix') || '';
+  const col = localStorage.getItem('gc_active_prefix_col') || '#fde047';
+  if (tag) return { tag, col };
+  try {
+    const tData = JSON.parse(localStorage.getItem('gc_titles_' + myNick) || 'null');
+    if (tData && tData.active && typeof TITLES_LIST !== 'undefined') {
+      const found = TITLES_LIST.find(x => x.id === tData.active);
+      if (found) return { tag: found.tag, col: found.col };
+    }
+  } catch (e) {}
+  return { tag: '', col: '#fde047' };
+}
+
 function sendChat() {
   const inp = document.getElementById('chat-in');
   const txt = (inp.value || '').trim();
   if (!txt) return;
   inp.value = '';
   myChatMsg = txt; myChatUntil = Date.now() + 5000; lastChatId = Date.now();
-  pushChatLine(myNick, txt); syncLive();
+  const pf = getMyPrefix();
+  pushChatLine(myNick, txt, null, pf.tag, pf.col);
+  syncLive();
 }
 
-function pushChatLine(nick, txt, sysColor) {
+function pushChatLine(nick, txt, sysColor, prefixTag, prefixCol) {
   const log = document.getElementById('chat-log');
   if (!log) return;
   const div = document.createElement('div');
   div.className = 'chat-msg';
-  if (sysColor) { div.style.borderLeftColor = sysColor; div.style.color = sysColor; div.textContent = txt; }
-  else { div.textContent = nick + ': ' + txt; }
+  if (sysColor) {
+    div.style.borderLeftColor = sysColor;
+    div.style.color = sysColor;
+    div.textContent = txt;
+  } else {
+    if (prefixTag) {
+      const sp = document.createElement('span');
+      sp.textContent = prefixTag + ' ';
+      if (prefixCol === '#090d14') {
+        sp.style.cssText = 'color:#090d14;background:#94a3b8;padding:0 4px;border-radius:4px;font-weight:900;margin-right:3px;';
+      } else {
+        sp.style.cssText = 'color:' + (prefixCol || '#fde047') + ';font-weight:900;';
+      }
+      div.appendChild(sp);
+    }
+    div.appendChild(document.createTextNode(nick + ': ' + txt));
+  }
   log.appendChild(div);
   while (log.children.length > 5) log.removeChild(log.firstChild);
 }
-
 function openDevConsole() {
   if (!devUnlocked) {
     const pass = prompt('Введите пароль разработчика:');
@@ -226,6 +258,7 @@ function openDevConsole() {
   document.getElementById('dev-modal').style.display = 'flex';
 }
 function closeDevConsole() { document.getElementById('dev-modal').style.display = 'none'; }
+
 async function devGiveItem() {
   const target = (document.getElementById('dev-nick').value || '').trim();
   const selEl = document.getElementById('dev-item');
@@ -445,9 +478,11 @@ async function syncLive() {
   liveBusy = true;
   const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
+  const pf = getMyPrefix();
   netSeq += 1;
   const mePayload = {
-    nick: myNick, x: Math.round(player.x), y: Math.round(player.y),
+    nick: myNick, prefix: pf.tag, prefixCol: pf.col,
+    x: Math.round(player.x), y: Math.round(player.y),
     vx: Math.round(player.vx), vy: Math.round(player.vy),
     seq: netSeq, facing: player.facing, colorIdx, handIco,
     dead: player.deadT > 0, fly: player.flyMode && hand && hand.id === 'wings',
@@ -462,87 +497,80 @@ async function syncLive() {
       rows.forEach(r => {
         try {
           const p = JSON.parse(r.save_data);
-                   if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
+          if (!p || !p.nick || p.nick === myNick || (now - p.t) > 15000) return;
           seen.add(p.nick);
           const prev = remotePlayers[p.nick];
           if (prev && p.seq && prev.seq && p.seq < prev.seq) return;
-          if (!prev) pushChatLine('', '🟢 ' + p.nick + ' зашёл на сервер', '#4ade80');
-          if (p.chat && p.chatUntil > now && (!prev || prev.chatId !== p.chatId)) pushChatLine(p.nick, p.chat);
-          if (p.fire && p.fire.id && (!prev || !prev.fire || prev.fire.id !== p.fire.id)) {
-            fireballs.push({ x: p.fire.x, y: p.fire.y, vx: p.fire.vx, vy: p.fire.vy, life: 1.6, remote: true });
+          remotePlayers[p.nick] = Object.assign({}, p, { tx: p.x, ty: p.y, x: prev ? prev.x : p.x, y: prev ? prev.y : p.y });
+          if (p.chat && p.chatId && (!prev || prev.lastSeenChat !== p.chatId)) {
+            remotePlayers[p.nick].lastSeenChat = p.chatId;
+            pushChatLine(p.nick, p.chat, null, p.prefix, p.prefixCol);
           }
-          const nx = Number(p.x) || 0, ny = Number(p.y) || 0;
-          if (prev) { p.x = prev.x; p.y = prev.y; p.tx = nx; p.ty = ny; }
-          else { p.tx = nx; p.ty = ny; }
-          p.missCount = 0; remotePlayers[p.nick] = p;
+          if (p.fire && (!prev || prev.lastFireId !== p.fire.id)) {
+            remotePlayers[p.nick].lastFireId = p.fire.id;
+            fireballs.push({ x: p.fire.x, y: p.fire.y, vx: p.fire.vx, vy: p.fire.vy, life: 1.5, remote: true });
+          }
         } catch (e) {}
       });
-      Object.keys(remotePlayers).forEach(k => {
-        if (!seen.has(k)) {
-          remotePlayers[k].missCount = (remotePlayers[k].missCount || 0) + 1;
-          if (remotePlayers[k].missCount >= 12) { pushChatLine('', '🔴 ' + k + ' вышел с сервера', '#f87171'); delete remotePlayers[k]; }
-        }
-      });
-      document.getElementById('ui-online').textContent = '👥 Игроков: ' + (Object.keys(remotePlayers).length + 1);
+      Object.keys(remotePlayers).forEach(k => { if (!seen.has(k)) delete remotePlayers[k]; });
+      document.getElementById('ui-online').textContent = '👥 Игроков: ' + seen.size;
     }
 
-    if (Date.now() - lastWorldCheck > 400) {
+    const resHit = await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick) + '&select=save_data', { headers });
+    if (resHit.ok) {
+      const hRows = await resHit.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
+      if (hFirst && hFirst.save_data) {
+        const hit = JSON.parse(hFirst.save_data);
+        if (hit && hit.id > lastHitId && (Date.now() - hit.id) < 10000 && player.deadT <= 0 && player.invulnT <= 0) {
+          lastHitId = hit.id;
+          player.hp = Math.max(0, player.hp - (Number(hit.dmg) || 1));
+          player.vy = -340; player.vx = (hit.dir || 1) * 280; player.invulnT = 0.6;
+          document.getElementById('ui-hp').textContent = player.hp > 0 ? '❤️'.repeat(player.hp) : '💀 ПОГИБ';
+          addFloat(player.x + 16, player.y - 16, '⚔️ Удар от ' + hit.from + '!', '#ef4444');
+          if (player.hp <= 0) killPlayer(hit.from);
+        }
+      }
+    }
+
+    const resGift = await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick) + '&select=save_data', { headers });
+    if (resGift.ok) {
+      const gRows = await resGift.json(), gFirst = Array.isArray(gRows) ? gRows.at(0) : null;
+      if (gFirst && gFirst.save_data) {
+        const gift = JSON.parse(gFirst.save_data);
+        if (gift && gift.id > lastGiftId && (Date.now() - gift.id) < 30000) {
+          lastGiftId = gift.id;
+          if (gift.itemId === 'coin') {
+            localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + (Number(gift.cnt) || 1)));
+            saveInv();
+          } else {
+            addItem(gift.itemId, gift.cnt);
+          }
+          playSfx('lucky');
+          addFloat(player.x + 16, player.y - 26, '🎁 Подарок от ' + gift.from + '!', '#fde047');
+        }
+      }
+    }
+
+    if (Date.now() - lastWorldCheck > 1500) {
       lastWorldCheck = Date.now();
-      const [wRes, hRes, gRes] = await Promise.all([
-        fetch(SB_URL + '?player_id=eq.mario_world_blocks&select=save_data', { headers }),
-        fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick) + '&select=save_data', { headers }),
-        fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick) + '&select=save_data', { headers })
-      ]);
-      if (wRes.ok) {
-        const wRows = await wRes.json(), wFirst = Array.isArray(wRows) ? wRows.at(0) : null;
+      const resW = await fetch(SB_URL + '?player_id=eq.mario_world_blocks&select=save_data', { headers });
+      if (resW.ok) {
+        const wRows = await resW.json(), wFirst = Array.isArray(wRows) ? wRows.at(0) : null;
         if (wFirst && wFirst.save_data && wFirst.save_data !== lastWorldSig) {
           lastWorldSig = wFirst.save_data;
-          const parsed = JSON.parse(wFirst.save_data);
-          if (parsed._resetAt && parsed._resetAt !== worldEdits._resetAt) {
+          const remoteEdits = JSON.parse(wFirst.save_data);
+          if (remoteEdits._resetAt && remoteEdits._resetAt !== worldEdits._resetAt) {
             Object.keys(worldEdits).forEach(k => delete worldEdits[k]);
-            worldEdits._resetAt = parsed._resetAt;
-            buildBaseMap(); pushChatLine('', '🔄 Карта мира была сброшена!', '#38bdf8');
+            worldEdits._resetAt = remoteEdits._resetAt;
+            buildBaseMap();
           }
-          Object.keys(parsed).forEach(k => {
-            if (k === '_resetAt') return;
-            const ed = parsed[k];
-            if (ed && (!worldEdits[k] || ed.t > worldEdits[k].t)) {
-              worldEdits[k] = ed;
-              if (ed.r >= 0 && ed.r < ROWS && ed.c >= 0 && ed.c < COLS) map[ed.r][ed.c] = ed.blk;
+          Object.entries(remoteEdits).forEach(([k, v]) => {
+            if (k === '_resetAt' || !v) return;
+            if (!worldEdits[k] || v.t > worldEdits[k].t) {
+              worldEdits[k] = v;
+              if (map[v.r]) map[v.r][v.c] = v.blk;
             }
           });
-        }
-      }
-      if (hRes.ok) {
-        const hRows = await hRes.json(), hFirst = Array.isArray(hRows) ? hRows.at(0) : null;
-        if (hFirst && hFirst.save_data) {
-          const hit = JSON.parse(hFirst.save_data);
-          if (hit && hit.id && hit.id !== lastHitId && player.deadT <= 0 && player.invulnT <= 0) {
-            lastHitId = hit.id;
-            await fetch(SB_URL + '?player_id=eq.mario_hit_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
-            player.vy = -380; player.vx = (hit.dir || 1) * 320;
-            player.hp = Math.max(0, player.hp - (hit.dmg || 1));
-            document.getElementById('ui-hp').textContent = player.hp > 0 ? '❤️'.repeat(player.hp) : '💀 ПОГИБ';
-            addFloat(player.x, player.y - 24, '-' + hit.dmg + ' ❤️ от ' + hit.from, '#f87171');
-            playSfx('sword');
-            if (player.hp <= 0) killPlayer(hit.from);
-          }
-        }
-      }
-      if (gRes.ok) {
-        const gRows = await gRes.json(), gFirst = Array.isArray(gRows) ? gRows.at(0) : null;
-        if (gFirst && gFirst.save_data) {
-          const gift = JSON.parse(gFirst.save_data);
-          if (gift && gift.id && gift.id !== lastGiftId) {
-            lastGiftId = gift.id;
-            await fetch(SB_URL + '?player_id=eq.mario_gift_' + encodeURIComponent(myNick), { method: 'DELETE', headers });
-            if (gift.itemId === 'coin') { localStorage.setItem('gc_coins', String(Number(localStorage.getItem('gc_coins') || 0) + Number(gift.cnt || 1))); saveInv(); }
-            else if (ITEMS[gift.itemId]) addItem(gift.itemId, Number(gift.cnt || 1));
-            const lbl = gift.itemId === 'coin' ? ('🪙 +' + gift.cnt) : (ITEMS[gift.itemId].ico + ' x' + gift.cnt);
-            addFloat(player.x, player.y - 30, '🎁 ' + gift.from + ' выдал: ' + lbl, '#34d399');
-            pushChatLine('', '🎁 Получено от ' + gift.from + ': ' + lbl, '#34d399');
-            playSfx('lucky');
-          }
         }
       }
     }
@@ -550,14 +578,15 @@ async function syncLive() {
   liveBusy = false;
 }
 
-const TILE = 48, COLS = 220, ROWS = 34;
-const map = new Array();
+const map = [];
 function buildBaseMap() {
   map.length = 0;
   for (let r = 0; r < ROWS; r++) {
-    const row = new Array();
+    const row = [];
     for (let c = 0; c < COLS; c++) {
-      const hill = Math.round(Math.sin(c * 0.11) * 3 + Math.cos(c * 0.05) * 2), groundR = 24 + hill;
+      let groundR = 23;
+      if (c > 24 && c < 30) groundR = 35;
+      if (c > 75 && c < 82) groundR = 35;
       if (r === groundR) row.push('grass');
       else if (r > groundR) row.push('stone');
       else row.push(null);
@@ -600,7 +629,7 @@ function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight
 window.addEventListener('resize', resize); resize();
 
 const player = { x: 200, y: 760, w: 32, h: 42, vx: 0, vy: 0, onGround: false, jumpsLeft: 1, facing: 1, hp: 5, starT: 0, featherT: 0, swingT: 0, deadT: 0, invulnT: 0, flyMode: false };
-const drops = new Array(), floatTexts = new Array(), bumps = new Array(), mobs = new Array(), fireballs = new Array();
+const drops = [], floatTexts = [], bumps = [], mobs = [], fireballs = [];
 for (let i = 0; i < 28; i++) {
   const kind = i % 3 === 0 ? 'turtle' : (i % 3 === 1 ? 'bat' : 'slime');
   mobs.push({ kind, x: 480 + i * 330, y: kind === 'bat' ? 680 : 920, vx: -85, hp: kind === 'turtle' ? 4 : 3 });
@@ -627,7 +656,7 @@ function triggerLuckyBlock(r, c) {
   bumps.push({ r, c, t: 0.18 });
   playSfx('lucky');
   const wx = c * TILE + TILE / 2, wy = r * TILE;
-  const pool = new Array(
+  const pool = [
     { id: 'sword',   cnt: 1, label: '🗡️ АЛМАЗНЫЙ МЕЧ!' },
     { id: 'flower',  cnt: 1, label: '🔥 ОГНЕННЫЙ ЦВЕТОК!' },
     { id: 'feather', cnt: 1, label: '🪶 ПЕРО ПОЛЁТА!' },
@@ -636,8 +665,8 @@ function triggerLuckyBlock(r, c) {
     { id: 'brick',   cnt: 10, label: '🧱 +10 Кирпичей' },
     { id: 'lucky',   cnt: 2, label: '🟨 +2 Лаки-блока!' },
     { id: 'coin',    cnt: 30, label: '🪙 +30 Монет!' }
-  );
-  const loot = pool.at(Math.floor(Math.random() * pool.length));
+  ];
+  const loot = pool[Math.floor(Math.random() * pool.length)];
   drops.push({ x: wx, y: wy - 10, vx: 0, vy: -260, pickupDelay: 0.25, id: loot.id, cnt: loot.cnt, label: loot.label });
   addFloat(wx, wy - 20, '✨ ?', '#fde047');
 }
@@ -883,7 +912,7 @@ cv.addEventListener('mousedown', e => {
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
-function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, chatTxt, flyOn) {
+function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, chatTxt, flyOn, prefixTag, prefixCol) {
   if (flyOn) {
     ctx.save();
     ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
@@ -900,8 +929,28 @@ function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, cha
     ctx.fillText(handIco, x + (facing > 0 ? 38 : -6), y + 24 + (swingOn ? 10 : 0));
   }
   if (nick) {
-    ctx.fillStyle = flyOn ? '#fde047' : '#fff'; ctx.font = '800 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(nick, x + 16, y - 8);
+    ctx.font = '800 12px Segoe UI, sans-serif';
+    if (prefixTag) {
+      const tagTxt = prefixTag + ' ';
+      const tagW = ctx.measureText(tagTxt).width;
+      const nickW = ctx.measureText(nick).width;
+      const startX = x + 16 - (tagW + nickW) / 2;
+
+      ctx.textAlign = 'left';
+      if (prefixCol === '#090d14') {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(startX - 3, y - 19, tagW, 14);
+      }
+      ctx.fillStyle = prefixCol || '#fde047';
+      ctx.fillText(tagTxt, startX, y - 8);
+
+      ctx.fillStyle = flyOn ? '#fde047' : '#fff';
+      ctx.fillText(nick, startX + tagW, y - 8);
+    } else {
+      ctx.fillStyle = flyOn ? '#fde047' : '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText(nick, x + 16, y - 8);
+    }
   }
   if (chatTxt) {
     ctx.font = '800 12px Segoe UI, sans-serif';
@@ -912,6 +961,7 @@ function drawMarioChar(x, y, facing, colCfg, starOn, swingOn, handIco, nick, cha
     ctx.fillText(chatTxt, x + 16, y - 32);
   }
 }
+
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -1016,14 +1066,15 @@ function loop(now) {
     }
     const rCol = MARIO_COLORS.at((rp.colorIdx || 0) % MARIO_COLORS.length);
     const rChat = (rp.chat && rp.chatUntil > Date.now()) ? rp.chat : '';
-    drawMarioChar(rp.x, rp.y, rp.facing || 1, rCol, false, false, rp.handIco, rp.nick, rChat, !!rp.fly);
+    drawMarioChar(rp.x, rp.y, rp.facing || 1, rCol, false, false, rp.handIco, rp.nick, rChat, !!rp.fly, rp.prefix, rp.prefixCol);
   });
 
   if (player.deadT <= 0) {
     const hand = inventory.at(selSlot), handIco = (hand && ITEMS[hand.id]) ? ITEMS[hand.id].ico : '';
     const activeChat = Date.now() < myChatUntil ? myChatMsg : '';
     const isFlyingNow = player.flyMode && hand && hand.id === 'wings';
-    drawMarioChar(player.x, player.y, player.facing, MARIO_COLORS.at(colorIdx), player.starT > 0, player.swingT > 0, handIco, myNick, activeChat, isFlyingNow);
+    const pf = getMyPrefix();
+    drawMarioChar(player.x, player.y, player.facing, MARIO_COLORS.at(colorIdx), player.starT > 0, player.swingT > 0, handIco, myNick, activeChat, isFlyingNow, pf.tag, pf.col);
   }
 
   floatTexts.forEach(f => { ctx.fillStyle = f.col; ctx.font = '900 15px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y); });
@@ -1034,6 +1085,6 @@ requestAnimationFrame(loop);
 pushChatLine('', '🟢 ' + myNick + ' (Вы) зашли на сервер', '#4ade80');
 syncCloud(false); syncLive(); setInterval(syncLive, 60);
 </script>
+<script src="titles.js"></script>
 </body>
 </html>
-
