@@ -1164,17 +1164,6 @@ cv.addEventListener('mousedown', e => {
     return;
   }
 
-  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
-    if ((selTool === 'bridge' || selTool === 'pump') && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
-    if (selTool !== 'bridge' && selTool !== 'pump' && tile === 'water') return;
-    if (selTool === 'pumpjack' && tile !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
-    inv[selTool]--;
-    if (selTool === 'lumberBotBox') { lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, wood: 0, state: 'idle' }); updHUD(); return; }
-    if (selTool === 'farmerBotBox') { farmerBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, state: 'idle' }); updHUD(); return; }
-    buildings[k] = { type: selTool, c, r, dir, hp: 100 };
-    recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
-  }
-
 function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
   if (swing) ctx.rotate(Math.sin(now * 0.03) * 0.6);
@@ -1188,6 +1177,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   const cycle = getDayCycle();
+
 
   if (swingT > 0) swingT = Math.max(0, swingT - dt);
   if (radarActive) { radarTimer -= dt; if (radarTimer <= 0) radarActive = false; }
