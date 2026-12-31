@@ -1164,9 +1164,9 @@ cv.addEventListener('mousedown', e => {
     return;
   }
 
-  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
-    if (selTool === 'bridge' && tile !== 'water') return;
-    if (selTool !== 'bridge' && tile === 'water') return;
+   if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
+    if ((selTool === 'bridge' || selTool === 'pump') && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
+    if (selTool !== 'bridge' && selTool !== 'pump' && tile === 'water') return;
     if (selTool === 'pumpjack' && tile !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
     inv[selTool]--;
     if (selTool === 'lumberBotBox') { lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, wood: 0, state: 'idle' }); updHUD(); return; }
@@ -1192,7 +1192,6 @@ function loop(now) {
 
   if (swingT > 0) swingT = Math.max(0, swingT - dt);
   if (radarActive) { radarTimer -= dt; if (radarTimer <= 0) radarActive = false; }
-
   if (serverId) {
     player.hunger = Math.max(0, player.hunger - 0.14 * dt);
     player.thirst = Math.max(0, player.thirst - 0.19 * dt);
