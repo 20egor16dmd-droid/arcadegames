@@ -461,9 +461,25 @@ function getTileAt(c, r) {
   if (dc >= 2 && dc <= 3 && dr >= 4 && dr <= 5) return 'oilSpot';
   const lake = Math.sin(c * 0.08 + 0.7) * Math.cos(r * 0.08 - 0.5);
   if (lake > 0.62) return 'water';
-   const biome = getBiomeAt(c, r);
+  const biome = getBiomeAt(c, r);
   const v = Math.sin(c * 0.08 + r * 0.06) + Math.cos(c * 0.05 - r * 0.09);
   const zone = Math.sin(c * 0.025) * Math.cos(r * 0.025);
+
+  if (zone > 0.45) {
+    if (v > 1.72) return 'ironOre';
+    if (v < -1.72) return 'copperOre';
+  }
+  if (zone < -0.50 && Math.abs(Math.sin(c * 0.09) * Math.cos(r * 0.09)) > 0.955) return 'coal';
+  if (Math.sin(c * 0.25 - r * 0.21) * Math.cos(c * 0.18 + r * 0.29) > 0.965) return 'oilSpot';
+  if (hash2(c, r) > 0.9985) return 'ruin';
+
+  if (biome === 'meadow' || biome === 'snow') {
+    const forest = Math.sin(c * 0.13 - r * 0.15) + Math.cos(c * 0.10 + r * 0.12);
+    if (forest > 1.15 && hash2(c, r) > (biome === 'meadow' ? 0.65 : 0.82)) return 'tree';
+  }
+  return null;
+}
+
 
   if (zone > 0.45) {
     if (v > 1.72) return 'ironOre';
