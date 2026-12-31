@@ -98,17 +98,29 @@
 </div>
 
 <div class="modal" id="inv-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fde047;font-size:18px">🎒 Инвентарь и Крафтер</h2>
+  <div class="box" style="max-width:720px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="color:#fde047;font-size:18px">🎒 Рюкзак и Крафтер</h2>
+      <input class="chat-in" id="inv-search" placeholder="🔍 Поиск предмета или рецепта..." oninput="openInventoryModal()" style="max-width:240px">
       <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
     </div>
-    <div style="font-size:12px;color:#fbbf24;margin-top:4px">💡 Нажми «📌 На панель», чтобы положить предмет в один из 9 слотов внизу.</div>
+
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:10px 0" id="inv-tabs">
+      <button class="btn" onclick="invTab='all';openInventoryModal()">📦 Все</button>
+      <button class="btn" onclick="invTab='factory';openInventoryModal()">⚙️ Завод и Сеть</button>
+      <button class="btn" onclick="invTab='farm';openInventoryModal()">🌾 Ферма и Еда</button>
+      <button class="btn" onclick="invTab='bots';openInventoryModal()">🤖 Роботы и Авто</button>
+      <button class="btn" onclick="invTab='res';openInventoryModal()">🔩 Ресурсы</button>
+    </div>
+
+    <div style="font-size:12px;color:#fbbf24;margin-bottom:6px">💡 Нажми на цифру <b>1–9</b> под предметом, чтобы сразу положить его в нужный слот внизу.</div>
     <div class="inv-grid" id="inv-grid"></div>
-    <div style="font-size:13px;font-weight:900;color:#38bdf8;margin-bottom:8px">🔨 Крафт предметов и механизмов:</div>
+
+    <div style="font-size:13px;font-weight:900;color:#38bdf8;margin:10px 0 6px">🔨 Крафт предметов и механизмов (×1 или ×5):</div>
     <div class="craft-list" id="craft-list"></div>
   </div>
 </div>
+
 
 <div class="modal" id="skills-modal" onclick="if(event.target===this)this.style.display='none'">
   <div class="box" style="max-width:520px;border-color:#a855f7">
