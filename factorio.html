@@ -922,6 +922,8 @@ function startMiningUnderPlayer() {
   const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
   const res = getTileAt(c, r);
   if (!res || res === 'water') { addFloat(player.x, player.y - 20, 'Встань на руду или дерево!', '#94a3b8'); return; }
+  if (res === 'oilSpot') { addFloat(player.x, player.y - 20, 'Нефть добывается только Нефтяным насосом 🛢️!', '#a855f7'); return; }
+
   const spd = 1 + (skills.mineSpeed || 0) * 0.18;
   miningTask = { c, r, res, progress: 0, duration: 1.1 / spd };
   swingT = 0.35;
@@ -1012,7 +1014,8 @@ cv.addEventListener('mousedown', e => {
   if (selTool === 'radar' && (inv.radar || 0) > 0) { inv.radar--; radarActive = true; radarTimer = 35; addFloat(player.x, player.y - 24, '📡 Радар включён на 35с!', '#34d399'); updHUD(); return; }
 
   const tile = getTileAt(c, r);
-  if (selTool === 'pickaxe') {
+    if (selTool === 'pickaxe') {
+    if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтяной насос 🛢️!', '#a855f7'); return; }
     if (tile && tile !== 'water') {
       const spd = 1 + (skills.mineSpeed || 0) * 0.18;
       miningTask = { c, r, res: tile, progress: 0, duration: 1.1 / spd };
