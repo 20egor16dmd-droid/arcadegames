@@ -1022,6 +1022,86 @@ cv.addEventListener('mousedown', e => {
   if (selTool === 'radar' && (inv.radar || 0) > 0) { inv.radar--; radarActive = true; radarTimer = 35; addFloat(player.x, player.y - 24, '📡 Радар включён на 35с!', '#34d399'); updHUD(); return; }
 
   const tile = getTileAt(c, r);
+  if (selTool === 'pickaxe') {
+    if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтяной насос 🛢️!', '#a855f7'); return; }
+    if (tile && tile !== 'water') {
+      const spd = 1 + (skills.mineSpeed || 0) * 0.18;
+      miningTask = { c, r, res: tile, progress: 0, duration: 1.1 / spd };
+      swingT = 0.35;
+    } else if (tile === 'water') {
+      inv.rawWater = (inv.rawWater || 0) + 1;
+      addFloat(c * TILE + 24, r * TILE, '+1 🌊 Сырая вода', '#38bdf8'); updHUD();
+    }
+    return;
+  }
+
+  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0) {
+    if ((selTool === 'bridge' || selTool === 'pump') && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
+    if (selTool !== 'bridge' && selTool !== 'pump' && tile === 'water') return;
+    if (selTool === 'pumpjack' && tile !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
+    inv[selTool]--;
+    if (selTool === 'lumberBotBox') { lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, wood: 0, state: 'idle' }); updHUD(); return; }
+    if (selTool === 'farmerBotBox') { farmerBots.push({ x: c * TILE + 24, y: r * TILE + 24, battery: 100, state: 'idle' }); updHUD(); return; }
+    buildings[k] = { type: selTool, c, r, dir, hp: 100 };
+    recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
+  }
+});
+
+  if (airdrop && Math.hypot(wx - airdrop.x, wy - airdrop.y) < 32 && !airdrop.looted) {
+    airdrop.looted = true;
+    inv.emerald = (inv.emerald || 0) + 2; inv.sciPack = (inv.sciPack || 0) + 2; inv.fuel = (inv.fuel || 0) + 2;
+    addFloat(airdrop.x, airdrop.y - 20, '+2💚 +2🧪 +2⛽!', '#fde047'); updHUD(); return;
+  }
+  if (trader && Math.hypot(wx - trader.x, wy - trader.y) < 32) { openTraderModal(); return; }
+
+  const ex = buildings[k];
+  if (e.button === 2 || selTool === 'erase') {
+    if (ex) {
+      inv[ex.type] = (inv[ex.type] || 0) + 1;
+      delete buildings[k];
+      recomputePowerGrid(); syncWorldCloud(true); updHUD();
+    }
+    return;
+  }
+
+  if (ex) {
+    if (ex.type === 'ironDoor') { ex.open = !ex.open; syncWorldCloud(true); return; }
+    if (ex.type === 'furnace' || ex.type === 'infFurnace') { openFurnaceModal(ex); return; }
+    if (ex.type === 'chest') { openChestModal(ex); return; }
+    if (ex.type === 'fridge') { openFridgeModal(ex); return; }
+    if (ex.type === 'purifier') { openPurifierModal(ex); return; }
+    if (ex.type === 'refinery') { openRefineryModal(ex); return; }
+    if (ex.type === 'charger') { openChargerModal(ex); return; }
+    if (ex.type === 'grinder') { openGrinderModal(ex); return; }
+    if (ex.type === 'kitchen') { openKitchenModal(ex); return; }
+    if (ex.type === 'upgradePad') { openUpgradeModal(); return; }
+    if (new Set(['windmill','solar','pole','lamp']).has(ex.type)) { openPowerModal(ex); return; }
+    if (ex.type === 'farmPlot') {
+      if (CROP_MAP[selTool] && !ex.crop && (inv[selTool] || 0) > 0) {
+        inv[selTool]--; ex.crop = CROP_MAP[selTool].crop; ex.growSec = 0; updHUD(); return;
+      }
+      if (selTool === 'wateringCan') { ex.watered = true; addFloat(c * TILE + 24, r * TILE, '💧 Полито!', '#38bdf8'); return; }
+      if (selTool === 'fertilizer' && (inv.fertilizer || 0) > 0) { inv.fertilizer--; ex.fertilized = true; addFloat(c * TILE + 24, r * TILE, '🌿 Удобрено!', '#4ade80'); updHUD(); return; }
+      if (ex.crop && (ex.growSec || 0) >= 300) {
+        const mult = Math.random() < (skills.doubleOre || 0) * 0.15 ? 2 : 1;
+        inv[ex.crop] = (inv[ex.crop] || 0) + 2 * mult;
+        addFloat(c * TILE + 24, r * TILE, '+' + (2 * mult) + ' ' + (RES_INFO[ex.crop]?.ico || '🌾'), '#4ade80');
+        ex.crop = null; ex.growSec = 0; ex.watered = false; ex.fertilized = false; gainXp(12); updHUD(); return;
+      }
+    }
+    return;
+  }
+
+  if (selTool === 'carBox') {
+    if (!drivingCar && (inv.carBox || 0) > 0) { inv.carBox--; drivingCar = true; addFloat(player.x, player.y - 24, '🚗 Сел в машину!', '#fde047'); updHUD(); }
+    else if (drivingCar) { drivingCar = false; inv.carBox = (inv.carBox || 0) + 1; addFloat(player.x, player.y - 24, '📦 Убрал машину в коробку', '#94a3b8'); updHUD(); }
+    return;
+  }
+  if (selTool === 'fuel' && (inv.fuel || 0) > 0) { inv.fuel--; carFuel = Math.min(100, carFuel + 50); addFloat(player.x, player.y - 24, '⛽ +50% топлива!', '#4ade80'); updHUD(); return; }
+  if ((FOOD_IDS.has(selTool) || selTool === 'cleanWater') && (inv[selTool] || 0) > 0) { eatItem(selTool); return; }
+  if (selTool === 'radar' && (inv.radar || 0) > 0) { inv.radar--; radarActive = true; radarTimer = 35; addFloat(player.x, player.y - 24, '📡 Радар включён на 35с!', '#34d399'); updHUD(); return; }
+
+  const tile = getTileAt(c, r);
     if (selTool === 'pickaxe') {
     if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтяной насос 🛢️!', '#a855f7'); return; }
     if (tile && tile !== 'water') {
