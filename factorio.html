@@ -1094,51 +1094,15 @@ cv.addEventListener('mousedown', e => {
     buildings[k] = { type: selTool, c, r, dir, hp: 100 };
     recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
   }
+});
 
-  if (airdrop && Math.hypot(wx - airdrop.x, wy - airdrop.y) < 32 && !airdrop.looted) {
-    airdrop.looted = true;
-    inv.emerald = (inv.emerald || 0) + 2; inv.sciPack = (inv.sciPack || 0) + 2; inv.fuel = (inv.fuel || 0) + 2;
-    addFloat(airdrop.x, airdrop.y - 20, '+2💚 +2🧪 +2⛽!', '#fde047'); updHUD(); return;
-  }
-  if (trader && Math.hypot(wx - trader.x, wy - trader.y) < 32) { openTraderModal(); return; }
-
-  const ex = buildings[k];
-  if (e.button === 2 || selTool === 'erase') {
-    if (ex) {
-      inv[ex.type] = (inv[ex.type] || 0) + 1;
-      delete buildings[k];
-      recomputePowerGrid(); syncWorldCloud(true); updHUD();
-    }
-    return;
-  }
-
-  if (ex) {
-    if (ex.type === 'ironDoor') { ex.open = !ex.open; syncWorldCloud(true); return; }
-    if (ex.type === 'furnace' || ex.type === 'infFurnace') { openFurnaceModal(ex); return; }
-    if (ex.type === 'chest') { openChestModal(ex); return; }
-    if (ex.type === 'fridge') { openFridgeModal(ex); return; }
-    if (ex.type === 'purifier') { openPurifierModal(ex); return; }
-    if (ex.type === 'refinery') { openRefineryModal(ex); return; }
-    if (ex.type === 'charger') { openChargerModal(ex); return; }
-    if (ex.type === 'grinder') { openGrinderModal(ex); return; }
-    if (ex.type === 'kitchen') { openKitchenModal(ex); return; }
-    if (ex.type === 'upgradePad') { openUpgradeModal(); return; }
-    if (new Set(['windmill','solar','pole','lamp']).has(ex.type)) { openPowerModal(ex); return; }
-    if (ex.type === 'farmPlot') {
-      if (CROP_MAP[selTool] && !ex.crop && (inv[selTool] || 0) > 0) {
-        inv[selTool]--; ex.crop = CROP_MAP[selTool].crop; ex.growSec = 0; updHUD(); return;
-      }
-      if (selTool === 'wateringCan') { ex.watered = true; addFloat(c * TILE + 24, r * TILE, '💧 Полито!', '#38bdf8'); return; }
-      if (selTool === 'fertilizer' && (inv.fertilizer || 0) > 0) { inv.fertilizer--; ex.fertilized = true; addFloat(c * TILE + 24, r * TILE, '🌿 Удобрено!', '#4ade80'); updHUD(); return; }
-      if (ex.crop && (ex.growSec || 0) >= 300) {
-        const mult = Math.random() < (skills.doubleOre || 0) * 0.15 ? 2 : 1;
-        inv[ex.crop] = (inv[ex.crop] || 0) + 2 * mult;
-        addFloat(c * TILE + 24, r * TILE, '+' + (2 * mult) + ' ' + (RES_INFO[ex.crop]?.ico || '🌾'), '#4ade80');
-        ex.crop = null; ex.growSec = 0; ex.watered = false; ex.fertilized = false; gainXp(12); updHUD(); return;
-      }
-    }
-    return;
-  }
+function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (swing) ctx.rotate(Math.sin(now * 0.03) * 0.6);
+  ctx.fillStyle = tool === 'pistol' ? '#38bdf8' : '#cbd5e1';
+  ctx.fillRect(10, -3, tool === 'pistol' ? 14 : 18, 5);
+  ctx.restore();
+}
 
   if (selTool === 'carBox') {
     if (!drivingCar && (inv.carBox || 0) > 0) { inv.carBox--; drivingCar = true; addFloat(player.x, player.y - 24, '🚗 Сел в машину!', '#fde047'); updHUD(); }
