@@ -586,15 +586,21 @@ function eatItem(id) {
   if ((inv[id] || 0) <= 0) return;
   inv[id]--;
   const map = {
-    berry:, carrot:, bread:, bakedPotato:,
-    berryPie:, stew:, cleanWater: [0, 35]
+    berry:       { h: 15, w: 10 },
+    carrot:      { h: 20, w: 5 },
+    bread:       { h: 28, w: 10 },
+    bakedPotato: { h: 22, w: 5 },
+    berryPie:    { h: 42, w: 18 },
+    stew:        { h: 50, w: 25 },
+    cleanWater:  { h: 0,  w: 35 }
   };
-  const [dh, dw] = map[id] ||;
-  player.hunger = Math.min(100, player.hunger + dh);
-  player.thirst = Math.min(100, player.thirst + dw);
-  addFloat(player.x, player.y - 24, '+' + dh + '🍖 +' + dw + '💧', '#4ade80');
+  const item = map[id] || { h: 10, w: 5 };
+  player.hunger = Math.min(100, player.hunger + item.h);
+  player.thirst = Math.min(100, player.thirst + item.w);
+  addFloat(player.x, player.y - 24, '+' + item.h + '🍖 +' + item.w + '💧', '#4ade80');
   updHUD();
 }
+
 
 function openSkillsModal() {
   document.getElementById('skills-stars-cnt').textContent = '🌟 ' + player.skillStars;
