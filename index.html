@@ -476,6 +476,46 @@ async function loadFromCloud() {
   }
 }
 
+async function autoBootstrapNewDevice() {
+  if (localStorage.getItem('gc_device_linked_v1') === '1') return;
+
+  const existingUsers = (typeof getU === 'function') ? getU() : {};
+  const activeNow = (typeof getActNick === 'function') ? getActNick() : localStorage.getItem('gc_active_user_v1');
+  if (Object.keys(existingUsers).length > 0 || (activeNow && activeNow !== 'Гость')) {
+    localStorage.setItem('gc_device_linked_v1', '1');
+    return;
+  }
+
+  try {
+    const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+    const resAcc = await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent('a') + '&select=save_data', { headers });
+    const rowsAcc = resAcc.ok ? await resAcc.json() : [];
+    const accFirst = Array.isArray(rowsAcc) ? rowsAcc.at(0) : null;
+
+    if (accFirst && accFirst.save_data) {
+      const userData = JSON.parse(accFirst.save_data);
+      if (!userData.pass || userData.pass === '1234') {
+        if (typeof getU === 'function' && typeof setU === 'function') {
+          const all = getU();
+          all['a'] = userData;
+          setU(all);
+        }
+        localStorage.setItem('gc_active_user_v1', 'a');
+        if (typeof applyUser === 'function') applyUser('a');
+
+        localStorage.setItem('gc_device_linked_v1', '1');
+        if (typeof logoutUser === 'function') {
+          logoutUser();
+        } else {
+          localStorage.removeItem('gc_active_user_v1');
+          if (typeof applyUser === 'function') applyUser(null);
+        }
+        if (typeof updatePortalBadges === 'function') updatePortalBadges();
+      }
+    }
+  } catch (e) {}
+}
+
 async function updatePortalBadges() {
   try {
     const all = (typeof getU === 'function') ? getU() : {};
@@ -516,7 +556,8 @@ async function updatePortalBadges() {
   } catch (e) {}
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+  await autoBootstrapNewDevice();
   try {
     const recs = JSON.parse(localStorage.getItem('gc_records') || '{}');
     const osuEl = document.getElementById('r-osu');
