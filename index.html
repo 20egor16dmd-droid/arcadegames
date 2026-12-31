@@ -232,6 +232,7 @@
         <button class="btn" onclick="openProfileSearch()">👤 Профиль</button>
         <button class="btn" onclick="openFriends()">👥 Друзья<span class="dot" id="f-dot"></span></button>
         <button class="btn" onclick="openClans()">🛡️ Кланы<span class="dot" id="c-dot"></span></button>
+        <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openTitles()">🏷️ Звания</button>
       </div>
       <div class="nav-btns">
         <button class="btn" id="mob-btn" onclick="toggleMobile()">📱 Режим телефона: ВЫКЛ</button>
@@ -240,6 +241,7 @@
       </div>
     </div>
   </div>
+
   <div class="sec-head">
     <div class="sec-title">🔥 Экшен, Онлайн и Рейтинговые режимы</div>
     <div class="sec-line"></div>
@@ -370,6 +372,7 @@
     </div>
   </div>
 </div>
+
 <div class="m-bg" id="m-bg" onclick="if(event.target===this)closeM()">
   <div class="m-box" id="m-box"></div>
 </div>
@@ -389,7 +392,9 @@ async function saveToCloud(silent) {
     const userPayload = Object.assign({}, all[me], {
       coins: Number(localStorage.getItem('gc_coins') || all[me].coins || 0),
       records: JSON.parse(localStorage.getItem('gc_records') || JSON.stringify(all[me].records || {})),
-      brawlSave: localStorage.getItem('gc_brawl_save_v7') || null
+      brawlSave: localStorage.getItem('gc_brawl_save_v7') || null,
+      titlesData: (typeof getMyTitlesData === 'function') ? getMyTitlesData() : null,
+      playtimeSec: Number(localStorage.getItem('gc_playtime_' + me) || all[me].playtimeSec || 0)
     });
     const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' };
     await fetch(SB_URL + '?player_id=eq.ACC_' + encodeURIComponent(me), { method: 'DELETE', headers });
@@ -452,6 +457,8 @@ async function loadFromCloud() {
 
     if (typeof userData.coins === 'number') localStorage.setItem('gc_coins', String(userData.coins));
     if (userData.records) localStorage.setItem('gc_records', JSON.stringify(userData.records));
+    if (userData.titlesData) localStorage.setItem('gc_titles_' + targetNick, JSON.stringify(userData.titlesData));
+    if (typeof userData.playtimeSec === 'number') localStorage.setItem('gc_playtime_' + targetNick, String(userData.playtimeSec));
 
     if (typeof getU === 'function' && typeof setU === 'function') {
       const all = getU();
@@ -460,6 +467,7 @@ async function loadFromCloud() {
     }
     localStorage.setItem('gc_active_user_v1', targetNick);
     if (typeof applyUser === 'function') applyUser(targetNick);
+    if (typeof renderTitleBadge === 'function') renderTitleBadge();
 
     alert('✅ Аккаунт "' + targetNick + '" успешно загружен из облака!');
     location.reload();
@@ -534,5 +542,6 @@ window.addEventListener('DOMContentLoaded', () => {
 <script src="clans.js"></script>
 <script src="mobile.js"></script>
 <script src="dev.js"></script>
+<script src="titles.js"></script>
 </body>
 </html>
