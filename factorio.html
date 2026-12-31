@@ -3,937 +3,541 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>factorio⚙️</title>
+<title>Factorio⚙️</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none;font-family:'Segoe UI',system-ui,sans-serif}
   body{background:#090d14;color:#f8fafc;overflow:hidden;width:100vw;height:100vh}
   canvas{display:block;width:100%;height:100%;cursor:crosshair}
-  .hud-top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;pointer-events:none;z-index:20;flex-wrap:wrap}
-  .hud-grp{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto;align-items:center}
-  .pill{background:rgba(15,23,42,.92);border:1px solid #334155;padding:5px 9px;border-radius:10px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-  .btn{background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:5px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;transition:.15s}
+  .hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;z-index:20;flex-wrap:wrap}
+  .grp{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto;align-items:center}
+  .pill{background:rgba(15,23,42,.92);border:1px solid #334155;padding:5px 9px;border-radius:10px;font-size:12px;font-weight:800}
+  .btn{background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:5px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer}
   .btn:hover{background:#334155;border-color:#f59e0b}
-  .btn:active{transform:scale(.96)}
-  .hotbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;background:rgba(15,23,42,.94);padding:6px;border-radius:14px;border:1px solid #334155;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.6)}
-  .slot{width:62px;height:62px;background:#0f172a;border:2px solid #334155;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:2px;text-align:center}
-  .slot.active{border-color:#f59e0b;background:#1e293b;box-shadow:0 0 12px rgba(245,158,11,.4)}
-  .slot-ico{font-size:20px;line-height:1.1}
-  .slot-name{font-size:9px;font-weight:700;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56px}
-  .slot-cost{font-size:9px;color:#fde047;font-weight:800}
-  .modal{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
-  .box{background:#0f172a;border:2px solid #f59e0b;border-radius:16px;padding:16px;width:100%;max-width:560px;max-height:86vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.8)}
-  .inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;margin:8px 0}
-  .inv-item{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:6px;text-align:center;font-size:11px;font-weight:800}
-  .craft-list{display:flex;flex-direction:column;gap:6px}
-  .craft-row{display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1px solid #334155;padding:8px 10px;border-radius:10px;gap:8px}
-  .chat-box{position:fixed;bottom:86px;left:12px;width:270px;background:rgba(15,23,42,.88);border:1px solid #334155;border-radius:12px;padding:7px;z-index:20;font-size:11px}
-  .chat-msgs{height:76px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:5px;color:#e2e8f0}
-  .chat-row{display:flex;gap:4px}
-  .chat-in{flex:1;background:#090d14;border:1px solid #475569;color:#fff;border-radius:8px;padding:4px 7px;font-size:11px;outline:none}
+  .hotbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;background:rgba(15,23,42,.94);padding:6px;border-radius:14px;border:1px solid #334155;z-index:20}
+  .slot{width:58px;height:58px;background:#0f172a;border:2px solid #334155;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+  .slot.active{border-color:#f59e0b;background:#1e293b}
+  .modal{position:fixed;inset:0;background:rgba(2,6,23,.84);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+  .box{background:#0f172a;border:2px solid #f59e0b;border-radius:16px;padding:16px;width:100%;max-width:640px;max-height:85vh;overflow-y:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:8px 0}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:6px;text-align:center;font-size:11px;font-weight:700}
+  .row{display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1px solid #334155;padding:7px 10px;border-radius:10px;gap:8px;margin-bottom:5px}
+  .in{background:#090d14;border:1px solid #475569;color:#fff;border-radius:8px;padding:5px 8px;font-size:12px;outline:none}
+  .chat{position:fixed;bottom:84px;left:12px;width:260px;background:rgba(15,23,42,.88);border:1px solid #334155;border-radius:12px;padding:7px;z-index:20;font-size:11px}
+  .msgs{height:70px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
   .srv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-  .srv-card{background:#1e293b;border:2px solid #334155;border-radius:12px;padding:12px;cursor:pointer;text-align:left;transition:.15s}
-  .srv-card:hover{border-color:#f59e0b;background:#263349}
-  .mob-pad{position:fixed;bottom:88px;right:12px;display:grid;grid-template-columns:repeat(3,44px);gap:4px;z-index:25}
-  .m-btn{width:44px;height:44px;background:rgba(30,41,59,.85);border:1px solid #475569;border-radius:10px;color:#fff;font-size:16px;font-weight:900}
-  @media(max-width:760px){.slot{width:42px;height:46px}.slot-name{display:none}.chat-box{width:200px;bottom:68px}}
+  .srv{background:#1e293b;border:2px solid #334155;border-radius:12px;padding:12px;cursor:pointer;color:#fff;text-align:left}
+  .srv:hover{border-color:#f59e0b}
 </style>
 </head>
 <body>
 
-<div class="modal" id="server-modal" style="display:flex">
-  <div class="box" style="max-width:500px;text-align:center">
-    <h2 style="color:#fde047;font-size:20px">🏭 Факторио 2D Онлайн</h2>
-    <p style="color:#94a3b8;font-size:12px;margin-top:4px">Выбери сервер с общим миром и облачным сохранением</p>
+<div class="modal" id="srv-modal" style="display:flex">
+  <div class="box" style="max-width:480px;text-align:center">
+    <h2 style="color:#fde047">🏭 Факторио 2D Онлайн</h2>
+    <p style="color:#94a3b8;font-size:12px;margin-top:4px">Выбери сервер с общим миром и сохранением</p>
     <div class="srv-grid">
-      <button class="srv-card" onclick="joinServer(1)"><b style="color:#4ade80">🟢 Сервер 1 — Альфа</b><div style="font-size:11px;color:#94a3b8;margin-top:3px">Общий завод • 24/7</div></button>
-      <button class="srv-card" onclick="joinServer(2)"><b style="color:#38bdf8">🔵 Сервер 2 — Бета</b><div style="font-size:11px;color:#94a3b8;margin-top:3px">Свободная стройка</div></button>
-      <button class="srv-card" onclick="joinServer(3)"><b style="color:#f59e0b">🟠 Сервер 3 — Гамма</b><div style="font-size:11px;color:#94a3b8;margin-top:3px">Индустриальный мир</div></button>
-      <button class="srv-card" onclick="joinServer(4)"><b style="color:#c084fc">🟣 Сервер 4 — Омега</b><div style="font-size:11px;color:#94a3b8;margin-top:3px">Экспериментальный</div></button>
+      <button class="srv" onclick="joinServer(1)"><b style="color:#4ade80">🟢 Сервер 1 — Альфа</b><div style="font-size:11px;color:#94a3b8">Основной завод</div></button>
+      <button class="srv" onclick="joinServer(2)"><b style="color:#38bdf8">🔵 Сервер 2 — Бета</b><div style="font-size:11px;color:#94a3b8">Свободная стройка</div></button>
+      <button class="srv" onclick="joinServer(3)"><b style="color:#f59e0b">🟠 Сервер 3 — Гамма</b><div style="font-size:11px;color:#94a3b8">Индустрия</div></button>
+      <button class="srv" onclick="joinServer(4)"><b style="color:#c084fc">🟣 Сервер 4 — Омега</b><div style="font-size:11px;color:#94a3b8">Песочница</div></button>
     </div>
-    <button class="btn" style="margin-top:12px;width:100%" onclick="location.href='index.html'">← В главное меню</button>
   </div>
 </div>
 
-<div class="hud-top">
-  <div class="hud-grp">
-    <button class="btn" onclick="savePlayerProgressCloud().finally(()=>location.href='index.html')">← В меню</button>
+<div class="hud">
+  <div class="grp">
     <div class="pill" style="color:#38bdf8" id="ui-srv">🌐 Сервер 1</div>
     <div class="pill" style="color:#fde047" id="ui-time">☀️ 12:00</div>
     <div class="pill" style="color:#f87171" id="ui-hp">❤️ 100%</div>
-    <div class="pill" style="color:#fb923c" id="ui-hunger">🍖 100%</div>
-    <div class="pill" style="color:#38bdf8" id="ui-thirst">💧 100%</div>
-    <div class="pill" style="color:#a78bfa" id="ui-lvl">⭐ Ур. 1 (0/100 XP)</div>
+    <div class="pill" style="color:#fb923c" id="ui-food">🍖 100%</div>
     <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
-    <div class="pill" style="color:#34d399;cursor:pointer" id="ui-sci" onclick="exchangeScienceToCoins()">🧪 0</div>
   </div>
-  <div class="hud-grp">
-    <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openInventoryModal()">🎒 Инвентарь (E)</button>
-    <button class="btn" style="border-color:#c084fc;color:#e9d5ff" id="ui-skills-btn" onclick="openSkillsModal()">🌟 Умения (0)</button>
-    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="pickupNearbyDrops(true)">🧲 (G)</button>
-    <button class="btn" style="border-color:#fbbf24;color:#fde047" onclick="startMiningUnderPlayer()">⛏️ Копать</button>
-    <button class="btn" style="border-color:#ef4444;color:#fca5a5" onclick="shootPistol()">🔫 (F)</button>
-    <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="rotateDir()">🔄 (<span id="ui-dir">→</span>)</button>
-    <button class="btn" style="border-color:#a855f7;color:#e9d5ff" onclick="openDevModal()">🛠️ Dev</button>
+  <div class="grp">
+    <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openInv()">🎒 Инвентарь (E)</button>
+    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="pickupDrops(true)">🧲 (G)</button>
+    <button class="btn" style="border-color:#fbbf24" onclick="mineUnder()">⛏️ Копать (Пробел)</button>
+    <button class="btn" style="border-color:#ef4444" onclick="shoot()">🔫 (F)</button>
+    <button class="btn" onclick="rotDir()">🔄 (<span id="ui-dir">→</span>)</button>
+    <button class="btn" style="border-color:#a855f7;color:#e9d5ff" onclick="openDev()">🛠️ Dev</button>
   </div>
 </div>
 
-<div class="chat-box">
-  <div class="chat-msgs" id="chat-msgs"></div>
-  <div class="chat-row">
-    <input class="chat-in" id="chat-input" placeholder="Чат сервера..." onkeydown="if(event.key==='Enter')sendChatMsg()">
-    <button class="btn" style="padding:4px 8px" onclick="sendChatMsg()">➤</button>
+<div class="chat">
+  <div class="msgs" id="chat-msgs"></div>
+  <div style="display:flex;gap:4px">
+    <input class="in" id="chat-in" style="flex:1" placeholder="Чат..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="btn" onclick="sendChat()">➤</button>
   </div>
 </div>
 
 <div class="modal" id="inv-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box" style="max-width:720px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <h2 style="color:#fde047;font-size:18px">🎒 Рюкзак и Крафтер</h2>
-      <input class="chat-in" id="inv-search" placeholder="🔍 Поиск предмета или рецепта..." oninput="openInventoryModal()" style="max-width:240px">
+      <input class="in" id="inv-q" placeholder="🔍 Поиск..." oninput="openInv()">
       <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
     </div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:10px 0" id="inv-tabs">
-      <button class="btn" onclick="invTab='all';openInventoryModal()">📦 Все</button>
-      <button class="btn" onclick="invTab='factory';openInventoryModal()">⚙️ Завод и Сеть</button>
-      <button class="btn" onclick="invTab='farm';openInventoryModal()">🌾 Ферма и Еда</button>
-      <button class="btn" onclick="invTab='bots';openInventoryModal()">🤖 Роботы и Авто</button>
-      <button class="btn" onclick="invTab='res';openInventoryModal()">🔩 Ресурсы</button>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0">
+      <button class="btn" onclick="invTab='all';openInv()">📦 Все</button>
+      <button class="btn" onclick="invTab='fac';openInv()">⚙️ Завод</button>
+      <button class="btn" onclick="invTab='res';openInv()">🔩 Ресурсы</button>
+      <button class="btn" onclick="invTab='war';openInv()">🔫 Оборона</button>
     </div>
-    <div style="font-size:12px;color:#fbbf24;margin-bottom:6px">💡 Нажми на цифру <b>1–9</b> под предметом, чтобы сразу положить его в нужный слот внизу.</div>
-    <div class="inv-grid" id="inv-grid"></div>
-    <div style="font-size:13px;font-weight:900;color:#38bdf8;margin:10px 0 6px">🔨 Крафт предметов и механизмов (×1 или ×5):</div>
-    <div class="craft-list" id="craft-list"></div>
+    <div style="font-size:11px;color:#94a3b8">Нажми цифру <b>1–9</b>, чтобы положить предмет в быстрый слот:</div>
+    <div class="grid" id="inv-grid"></div>
+    <h3 style="color:#38bdf8;font-size:14px;margin:8px 0">🔨 Крафт:</h3>
+    <div id="craft-list"></div>
   </div>
 </div>
 
-<div class="modal" id="skills-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#c084fc;font-size:18px">🌟 Умения (<span id="skills-stars-cnt">0</span>)</h2><button class="btn" onclick="document.getElementById('skills-modal').style.display='none'">✕</button></div><div class="craft-list" id="skills-list" style="margin-top:10px"></div></div>
-</div>
-<div class="modal" id="upg-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#38bdf8;font-size:18px">🔬 Лаборатория улучшений</h2><button class="btn" onclick="document.getElementById('upg-modal').style.display='none'">✕</button></div><div class="craft-list" id="upg-list" style="margin-top:10px"></div></div>
-</div>
-<div class="modal" id="furnace-modal" onclick="if(event.target===this)this.style.display='none'">
-<div class="modal" id="furnace-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#fb923c;font-size:18px" id="furnace-title">🔥 Печь</h2><button class="btn" onclick="document.getElementById('furnace-modal').style.display='none';openedFurnace=null;">✕</button></div><div id="furnace-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="chest-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#fde047;font-size:18px">📦 Сундук</h2><button class="btn" onclick="document.getElementById('chest-modal').style.display='none';openedChest=null;">✕</button></div><div id="chest-body" style="margin-top:10px;display:flex;flex-direction:column;gap:6px"></div></div>
-</div>
-<div class="modal" id="fridge-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#38bdf8;font-size:18px">🧊 Холодильник</h2><button class="btn" onclick="document.getElementById('fridge-modal').style.display='none';openedFridge=null;">✕</button></div><div id="fridge-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="purifier-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#38bdf8;font-size:18px">🚰 Очиститель воды</h2><button class="btn" onclick="document.getElementById('purifier-modal').style.display='none';openedPurifier=null;">✕</button></div><div id="purifier-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="refinery-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#c084fc;font-size:18px">🏭 Нефтезавод</h2><button class="btn" onclick="document.getElementById('refinery-modal').style.display='none';openedRefinery=null;">✕</button></div><div id="refinery-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="charger-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#4ade80;font-size:18px">🔋 Станция роботов</h2><button class="btn" onclick="document.getElementById('charger-modal').style.display='none';openedCharger=null;">✕</button></div><div id="charger-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="grinder-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#fbbf24;font-size:18px">⚙️ Дробилка руды</h2><button class="btn" onclick="document.getElementById('grinder-modal').style.display='none';openedGrinder=null;">✕</button></div><div id="grinder-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="kitchen-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#fb923c;font-size:18px">🍳 Кухня</h2><button class="btn" onclick="document.getElementById('kitchen-modal').style.display='none';openedKitchen=null;">✕</button></div><div class="craft-list" id="kitchen-list" style="margin-top:10px"></div></div>
-</div>
-<div class="modal" id="power-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#38bdf8;font-size:18px" id="power-title">🔌 Энергосеть</h2><button class="btn" onclick="document.getElementById('power-modal').style.display='none';openedPower=null;">✕</button></div><div id="power-body" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div></div>
-</div>
-<div class="modal" id="trader-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="color:#10b981;font-size:18px">🧙‍♂️ Торговец (<span id="trader-em-cnt">💚 0</span>)</h2><button class="btn" onclick="document.getElementById('trader-modal').style.display='none'">✕</button></div><div class="craft-list" id="trader-body" style="margin-top:10px"></div></div>
+<div class="modal" id="box-modal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="box" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#fde047;font-size:17px" id="box-title">Постройка</h2>
+      <button class="btn" onclick="document.getElementById('box-modal').style.display='none'">✕</button>
+    </div>
+    <div id="box-body" style="margin-top:10px"></div>
+  </div>
 </div>
 
 <div class="modal" id="dev-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box" style="max-width:480px;border-color:#a855f7">
+  <div class="box" style="max-width:440px;border-color:#a855f7">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#c084fc;font-size:18px">🛠️ Консоль разработчика</h2>
+      <h2 style="color:#c084fc;font-size:17px">🛠️ Консоль разработчика</h2>
       <button class="btn" onclick="document.getElementById('dev-modal').style.display='none'">✕</button>
     </div>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
-      <div class="craft-row" style="flex-direction:column;align-items:stretch">
-        <b style="color:#fde047;font-size:13px">1. 🎁 Выдать предмет</b>
-        <div style="display:flex;gap:6px;margin-top:4px">
-          <select id="dev-item-sel" class="chat-in" style="flex:1"></select>
-          <input id="dev-item-cnt" type="number" class="chat-in" value="50" min="1" max="9999" style="width:80px">
-          <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="devGiveItem()">Выдать</button>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <b style="color:#fde047;font-size:12px">1. Выдать предмет</b>
+        <div style="display:flex;gap:5px;margin-top:4px">
+          <select id="dev-sel" class="in" style="flex:1"></select>
+          <input id="dev-cnt" type="number" class="in" value="50" style="width:75px">
+          <button class="btn" style="border-color:#4ade80" onclick="devGive()">Выдать</button>
         </div>
       </div>
-      <div class="craft-row" style="flex-direction:column;align-items:stretch">
-        <b style="color:#38bdf8;font-size:13px">2. 🛡️ Выключить монстров на время (мин.)</b>
-        <div style="display:flex;gap:6px;margin-top:4px;align-items:center">
-          <input id="dev-peace-mins" type="number" class="chat-in" value="10" min="1" max="999" style="width:90px">
-          <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="devSetPeace()">Применить</button>
-          <span id="dev-peace-status" style="font-size:11px;color:#94a3b8">Монстры включены</span>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <b style="color:#38bdf8;font-size:12px">2. Выключить монстров (мин.)</b>
+        <div style="display:flex;gap:5px;margin-top:4px;align-items:center">
+          <input id="dev-peace" type="number" class="in" value="15" style="width:75px">
+          <button class="btn" style="border-color:#38bdf8" onclick="devSetPeace()">Применить</button>
+          <span id="dev-peace-txt" style="font-size:11px;color:#94a3b8">Вкл.</span>
         </div>
       </div>
-      <div class="craft-row" style="flex-direction:column;align-items:stretch">
-        <b style="color:#f87171;font-size:13px">3. 🔄 Ресет инвентаря игрока (ник)</b>
-        <div style="display:flex;gap:6px;margin-top:4px">
-          <input id="dev-reset-nick" class="chat-in" placeholder="Ник (или пусто для себя)">
-          <button class="btn" style="border-color:#ef4444;color:#fca5a5" onclick="devResetInventory()">Сбросить</button>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <b style="color:#f87171;font-size:12px">3. Ресет инвентаря (ник)</b>
+        <div style="display:flex;gap:5px;margin-top:4px">
+          <input id="dev-nick" class="in" style="flex:1" placeholder="Ник (или пусто для себя)">
+          <button class="btn" style="border-color:#ef4444" onclick="devReset()">Сброс</button>
         </div>
       </div>
-      <div class="craft-row">
-        <div>
-          <b style="color:#fbbf24;font-size:13px">4. ☀️ / 🌙 Время суток</b>
-          <div style="font-size:11px;color:#94a3b8" id="dev-time-info">Сейчас: день</div>
-        </div>
-        <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="devToggleDayNight()">Переключить День/Ночь</button>
+      <div class="row">
+        <b style="color:#fbbf24;font-size:12px">4. День / Ночь</b>
+        <button class="btn" style="border-color:#f59e0b" onclick="devToggleDay()">Переключить</button>
       </div>
     </div>
   </div>
 </div>
 
 <div class="hotbar" id="hotbar"></div>
-<div class="mob-pad" id="mob-pad" style="display:none">
-  <div></div><button class="m-btn" data-k="up">▲</button><div></div>
-  <button class="m-btn" data-k="left">◄</button><button class="m-btn" id="mob-mine">⛏️</button><button class="m-btn" data-k="right">►</button>
-  <div></div><button class="m-btn" data-k="down">▼</button><div></div>
-</div>
 <canvas id="cv"></canvas>
-
 <script>
-const CLOUD_URL = 'https://firebaseio.com';
-const DEV_CODE = '44211';
-const TILE = 48, WORLD_W = 54, WORLD_H = 42;
+const DB_URL = 'https://firebaseio.com';
+const DEV_PIN = '44211';
+const TILE = 48, COLS = 56, ROWS = 42;
+const ARROWS = ['→', '↓', '←', '↑'];
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const DIR_ARROWS = ['→', '↓', '←', '↑'];
-const FOOD_IDS = new Set(['berry', 'apple', 'bread', 'mushroom', 'steak', 'soup']);
-const PLACEABLE_IDS = new Set([
-  'belt', 'inserter', 'furnace', 'infFurnace', 'chest', 'fridge', 'drill', 'pumpjack', 'pump',
-  'purifier', 'refinery', 'charger', 'grinder', 'kitchen', 'wall', 'ironDoor', 'turret',
-  'windmill', 'solar', 'pole', 'lamp', 'bridge', 'farmPlot', 'upgradePad', 'lumberBotBox', 'farmerBotBox'
-]);
+const ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 
-const RES_INFO = {
-  wood: { name: 'Дерево', ico: '🌲', cat: 'res' },
-  stone: { name: 'Камень', ico: '🪨', cat: 'res' },
-  coal: { name: 'Уголь', ico: '⚫', cat: 'res' },
-  ironOre: { name: 'Жел. руда', ico: '🥉', cat: 'res' },
-  copperOre: { name: 'Мед. руда', ico: '🟠', cat: 'res' },
-  goldOre: { name: 'Зол. руда', ico: '🟡', cat: 'res' },
-  diamondOre: { name: 'Алмаз', ico: '💎', cat: 'res' },
-  emerald: { name: 'Изумруд', ico: '💚', cat: 'res' },
-  rawWater: { name: 'Сырая вода', ico: '🌊', cat: 'res' },
-  cleanWater: { name: 'Чистая вода', ico: '💧', cat: 'farm' },
-  oilSpot: { name: 'Нефть (пятно)', ico: '🛢️', cat: 'res' },
-  crudeOil: { name: 'Сырая нефть', ico: '🛢️', cat: 'res' },
-  fuel: { name: 'Топливо', ico: '⛽', cat: 'factory' },
-  plastic: { name: 'Пластик', ico: '🧴', cat: 'factory' },
-  ironPlate: { name: 'Жел. слиток', ico: '🔩', cat: 'res' },
-  copperPlate: { name: 'Мед. слиток', ico: '🔶', cat: 'res' },
-  goldPlate: { name: 'Зол. слиток', ico: '🪙', cat: 'res' },
-  steel: { name: 'Сталь', ico: '⚙️', cat: 'res' },
-  gear: { name: 'Шестерня', ico: '⚙', cat: 'factory' },
-  wire: { name: 'Провод', ico: '🔌', cat: 'factory' },
-  circuit: { name: 'Плата', ico: '🟩', cat: 'factory' },
-  sciPack: { name: 'Наука', ico: '🧪', cat: 'factory' },
-  pickaxe: { name: 'Кирка', ico: '⛏️', cat: 'factory' },
-  pistol: { name: 'Пистолет', ico: '🔫', cat: 'bots' },
-  ammo: { name: 'Патроны', ico: '🔸', cat: 'bots' },
-  carBox: { name: 'Машина', ico: '🚗', cat: 'bots' },
-  radar: { name: 'Радар', ico: '📡', cat: 'bots' },
-  wateringCan: { name: 'Лейка', ico: '🚿', cat: 'farm' },
-  fertilizer: { name: 'Удобрение', ico: '🌿', cat: 'farm' },
-  berrySeed: { name: 'Семена ягод', ico: '🫐', cat: 'farm' },
-  appleSeed: { name: 'Семена яблок', ico: '🍏', cat: 'farm' },
-  wheatSeed: { name: 'Семена пшеницы', ico: '🌾', cat: 'farm' },
-  shroomSeed: { name: 'Спор. грибов', ico: '🍄', cat: 'farm' },
-  berry: { name: 'Ягоды', ico: '🫐', cat: 'farm' },
-  apple: { name: 'Яблоки', ico: '🍎', cat: 'farm' },
-  wheat: { name: 'Пшеница', ico: '🌾', cat: 'farm' },
-  mushroom: { name: 'Грибы', ico: '🍄', cat: 'farm' },
-  bread: { name: 'Хлеб', ico: '🍞', cat: 'farm' },
-  steak: { name: 'Стейк', ico: '🥩', cat: 'farm' },
-  soup: { name: 'Суп', ico: '🍲', cat: 'farm' },
-  belt: { name: 'Конвейер', ico: '➡️', cat: 'factory' },
-  inserter: { name: 'Манипулятор', ico: '🦾', cat: 'factory' },
-  furnace: { name: 'Печь', ico: '🔥', cat: 'factory' },
-  infFurnace: { name: 'Беск. печь', ico: '💠', cat: 'factory' },
-  chest: { name: 'Сундук', ico: '📦', cat: 'factory' },
-  fridge: { name: 'Холодильник', ico: '🧊', cat: 'farm' },
-  drill: { name: 'Бур', ico: '⛏', cat: 'factory' },
-  pumpjack: { name: 'Нефтенасос', ico: '🛢', cat: 'factory' },
-  pump: { name: 'Водонасос', ico: '🚰', cat: 'factory' },
-  purifier: { name: 'Очиститель', ico: '🫧', cat: 'factory' },
-  refinery: { name: 'Нефтезавод', ico: '🏭', cat: 'factory' },
-  charger: { name: 'Зарядка', ico: '🔋', cat: 'bots' },
-  grinder: { name: 'Дробилка', ico: '⚙️', cat: 'factory' },
-  kitchen: { name: 'Кухня', ico: '🍳', cat: 'farm' },
-  wall: { name: 'Стена', ico: '🧱', cat: 'bots' },
-  ironDoor: { name: 'Жел. дверь', ico: '🚪', cat: 'bots' },
-  turret: { name: 'Турель', ico: '🔫', cat: 'bots' },
-  windmill: { name: 'Ветряк', ico: '🌬️', cat: 'factory' },
-  solar: { name: 'Солн. панель', ico: '☀️', cat: 'factory' },
-  pole: { name: 'Опора', ico: '⚡', cat: 'factory' },
-  lamp: { name: 'Лампа', ico: '💡', cat: 'factory' },
-  bridge: { name: 'Мост', ico: '🌉', cat: 'factory' },
-  farmPlot: { name: 'Грядка', ico: '🌱', cat: 'farm' },
-  upgradePad: { name: 'Лаборатория', ico: '🔬', cat: 'factory' },
-  lumberBotBox: { name: 'Дровосек-бот', ico: '🪓', cat: 'bots' },
-  farmerBotBox: { name: 'Фермер-бот', ico: '🧑‍🌾', cat: 'bots' }
+const ITEMS = {
+  pickaxe:    { name: 'Кирка 1 ур.',   ico: '⛏️', cat: 'fac', place: false },
+  pistol:     { name: 'Пистолет',      ico: '🔫', cat: 'war', place: false },
+  ammo:       { name: 'Патроны',       ico: '🔸', cat: 'war', place: false },
+  infFurnace: { name: 'Вечная печь',   ico: '💠', cat: 'fac', place: true },
+  furnace:    { name: 'Печь',          ico: '🔥', cat: 'fac', place: true },
+  drill:      { name: 'Бур',           ico: '⚙️', cat: 'fac', place: true },
+  pump:       { name: 'Водонасос',     ico: '🚰', cat: 'fac', place: true },
+  pumpjack:   { name: 'Нефтенасос',    ico: '🛢️', cat: 'fac', place: true },
+  belt:       { name: 'Конвейер',      ico: '➡️', cat: 'fac', place: true },
+  chest:      { name: 'Сундук',        ico: '📦', cat: 'fac', place: true },
+  wall:       { name: 'Стена',         ico: '🧱', cat: 'war', place: true },
+  turret:     { name: 'Турель',        ico: '🎯', cat: 'war', place: true },
+  bridge:     { name: 'Мост',          ico: '🌉', cat: 'fac', place: true },
+  ironOre:    { name: 'Жел. руда',     ico: '🥉', cat: 'res', place: false },
+  copperOre:  { name: 'Мед. руда',     ico: '🟠', cat: 'res', place: false },
+  coal:       { name: 'Уголь',         ico: '⚫', cat: 'res', place: false },
+  wood:       { name: 'Дерево',        ico: '🌲', cat: 'res', place: false },
+  ironPlate:  { name: 'Железо',        ico: '🔩', cat: 'res', place: false },
+  copperPlate:{ name: 'Медь',          ico: '🔶', cat: 'res', place: false },
+  gear:       { name: 'Шестерня',      ico: '⚙',  cat: 'res', place: false },
+  circuit:    { name: 'Плата',         ico: '🟩', cat: 'res', place: false },
+  crudeOil:   { name: 'Нефть',         ico: '🛢️', cat: 'res', place: false },
+  rawWater:   { name: 'Сырая вода',    ico: '🌊', cat: 'res', place: false },
+  cleanWater: { name: 'Чистая вода',   ico: '💧', cat: 'res', place: false },
+  berry:      { name: 'Ягоды',         ico: '🫐', cat: 'res', place: false },
+  emerald:    { name: 'Изумруд',       ico: '💚', cat: 'res', place: false }
 };
 
 const RECIPES = [
-  { out: 'pistol', n: 1, cost: { ironPlate: 4, gear: 2 } },
-  { out: 'ammo', n: 25, cost: { copperPlate: 2, coal: 1 } },
-  { out: 'belt', n: 4, cost: { ironPlate: 1, gear: 1 } },
-  { out: 'inserter', n: 2, cost: { ironPlate: 2, gear: 2 } },
-  { out: 'furnace', n: 1, cost: { stone: 8 } },
-  { out: 'infFurnace', n: 1, cost: { steel: 8, circuit: 4, diamondOre: 2 } },
-  { out: 'chest', n: 1, cost: { wood: 8 } },
-  { out: 'fridge', n: 1, cost: { ironPlate: 6, circuit: 2 } },
-  { out: 'drill', n: 1, cost: { ironPlate: 4, gear: 3 } },
-  { out: 'pumpjack', n: 1, cost: { steel: 6, gear: 4, circuit: 2 } },
-  { out: 'pump', n: 1, cost: { ironPlate: 4, gear: 2 } },
-  { out: 'purifier', n: 1, cost: { ironPlate: 5, circuit: 2 } },
-  { out: 'refinery', n: 1, cost: { steel: 8, circuit: 4 } },
-  { out: 'charger', n: 1, cost: { ironPlate: 5, wire: 4 } },
-  { out: 'grinder', n: 1, cost: { ironPlate: 5, gear: 4 } },
-  { out: 'kitchen', n: 1, cost: { wood: 6, ironPlate: 3 } },
-  { out: 'wall', n: 4, cost: { stone: 4 } },
-  { out: 'ironDoor', n: 1, cost: { ironPlate: 4 } },
-  { out: 'turret', n: 1, cost: { ironPlate: 8, gear: 5, circuit: 2 } },
-  { out: 'windmill', n: 1, cost: { wood: 8, ironPlate: 3 } },
-  { out: 'solar', n: 1, cost: { copperPlate: 6, circuit: 3 } },
-  { out: 'pole', n: 2, cost: { wood: 3, wire: 2 } },
-  { out: 'lamp', n: 2, cost: { ironPlate: 2, wire: 2 } },
-  { out: 'bridge', n: 3, cost: { wood: 5, ironPlate: 1 } },
-  { out: 'farmPlot', n: 2, cost: { wood: 6, stone: 2 } },
-  { out: 'upgradePad', n: 1, cost: { ironPlate: 6, circuit: 3, sciPack: 2 } },
-  { out: 'lumberBotBox', n: 1, cost: { steel: 5, circuit: 3, gear: 4 } },
-  { out: 'farmerBotBox', n: 1, cost: { steel: 5, circuit: 3, gear: 4 } },
-  { out: 'gear', n: 2, cost: { ironPlate: 2 } },
-  { out: 'wire', n: 3, cost: { copperPlate: 1 } },
-  { out: 'circuit', n: 1, cost: { ironPlate: 1, wire: 3 } },
-  { out: 'sciPack', n: 2, cost: { copperPlate: 2, circuit: 1 } },
-  { out: 'wateringCan', n: 1, cost: { ironPlate: 3 } },
-  { out: 'fertilizer', n: 3, cost: { wood: 2, coal: 1 } },
-  { out: 'berrySeed', n: 2, cost: { berry: 1 } },
-  { out: 'appleSeed', n: 2, cost: { apple: 1 } },
-  { out: 'wheatSeed', n: 2, cost: 1 },
-  { out: 'shroomSeed', n: 2, cost: { mushroom: 1 } },
-  { out: 'carBox', n: 1, cost: { steel: 10, gear: 6, circuit: 4 } },
-  { out: 'radar', n: 1, cost: { ironPlate: 6, circuit: 4, wire: 4 } }
+  { out: 'ammo',       n: 20, cost: { ironPlate: 1, copperPlate: 1 } },
+  { out: 'pistol',     n: 1,  cost: { ironPlate: 5, gear: 2 } },
+  { out: 'gear',       n: 2,  cost: { ironPlate: 2 } },
+  { out: 'circuit',    n: 1,  cost: { ironPlate: 1, copperPlate: 2 } },
+  { out: 'belt',       n: 4,  cost: { ironPlate: 1, gear: 1 } },
+  { out: 'drill',      n: 1,  cost: { ironPlate: 4, gear: 3 } },
+  { out: 'furnace',    n: 1,  cost: { ironPlate: 4, coal: 2 } },
+  { out: 'infFurnace', n: 1,  cost: { ironPlate: 12, circuit: 4 } },
+  { out: 'chest',      n: 1,  cost: { wood: 6 } },
+  { out: 'pump',       n: 1,  cost: { ironPlate: 4, gear: 2 } },
+  { out: 'pumpjack',   n: 1,  cost: { ironPlate: 6, gear: 4, circuit: 2 } },
+  { out: 'bridge',     n: 3,  cost: { wood: 4, ironPlate: 1 } },
+  { out: 'wall',       n: 4,  cost: { ironPlate: 2 } },
+  { out: 'turret',     n: 1,  cost: { ironPlate: 8, gear: 4, circuit: 2 } },
+  { out: 'cleanWater', n: 1,  cost: { rawWater: 1, coal: 1 } }
 ];
 
-const KITCHEN_RECIPES = [
-  { out: 'bread', n: 1, desc: '+28 🍖', cost: { wheat: 2 } },
-  { out: 'steak', n: 1, desc: '+42 🍖', cost: { berry: 2, mushroom: 1 } },
-  { out: 'soup', n: 1, desc: '+50 🍖 +20 💧', cost: { cleanWater: 1, wheat: 1, apple: 1 } }
-];
-
-const SKILL_DEFS = [
-  { id: 'mineSpeed', name: '⛏️ Быстрая кирка', desc: '+18% скорость добычи за уровень', max: 5 },
-  { id: 'moveSpeed', name: '🏃 Лёгкие ботинки', desc: '+10% скорость бега за уровень', max: 5 },
-  { id: 'magnetRad', name: '🧲 Магнит', desc: '+25% радиус подбора лута за уровень', max: 4 },
-  { id: 'doubleOre', name: '✨ Двойной улов', desc: '+15% шанс удвоить добычу за уровень', max: 5 }
-];
-
-const UPG_DEFS = [
-  { id: 'pistolLvl', name: '🔫 Урон пистолета', desc: '+15 урона за уровень', base: 3, step: 2 },
-  { id: 'turretLvl', name: '🎯 Урон турелей', desc: '+12 урона за уровень', base: 4, step: 2 },
-  { id: 'beltLvl', name: '⚡ Скорость конвейеров', desc: '+25% скорость за уровень', base: 3, step: 2 },
-  { id: 'botLvl', name: '🤖 Батарея и скорость ботов', desc: '+20% эффективность за уровень', base: 4, step: 2 }
-];
-
-const TRADER_OFFERS = [
-  { give: 'emerald', cnt: 2, get: 'sciPack', getCnt: 4, label: '4 🧪 Науки' },
-  { give: 'emerald', cnt: 3, get: 'infFurnace', getCnt: 1, label: '1 💠 Бесконечная печь' },
-  { give: 'emerald', cnt: 2, get: 'ammo', getCnt: 60, label: '60 🔸 Патронов' },
-  { give: 'emerald', cnt: 4, get: 'carBox', getCnt: 1, label: '1 🚗 Машина' }
-];
-
-function getDefaultInv() {
-  return {
-    wood: 12, stone: 10, coal: 6, ironPlate: 4, copperPlate: 2,
-    pickaxe: 1, pistol: 1, ammo: 50, infFurnace: 1,
-    berry: 3, cleanWater: 2, wheatSeed: 3, berrySeed: 2
-  };
+function startInv() {
+  return { pickaxe: 1, pistol: 1, ammo: 50, infFurnace: 1 };
 }
 
-let serverId = 1, worldKey = 'fac_world_1', playerUid = 'anon_' + Math.random().toString(36).slice(2, 8);
-let playerNick = 'Инженер', coins = 0, sciPoints = 0, hp = 100, hunger = 100, thirst = 100, xp = 0, level = 1, skillPts = 0;
-let inv = getDefaultInv(), skills = {}, upgrades = {}, hotbarSlots = ['pickaxe', 'pistol', 'infFurnace', 'belt', 'inserter', 'drill', 'wall', 'bread', 'cleanWater'];
-let selSlot = 0, selTool = 'pickaxe', dir = 0, invTab = 'all';
-let world = [], buildings = {}, groundDrops = [], enemies = [], bullets = [], particles = [], floats = [], lumberBots = [], farmerBots = [];
-let player = { x: TILE * 27, y: TILE * 21, facing: 0 };
-let drivingCar = false, carFuel = 100, radarActive = false, radarTimer = 0, dayTime = 12 * 60, peaceUntil = 0;
-let airdrop = null, airdropTimer = 90, trader = { x: TILE * 33, y: TILE * 18 }, miningTask = null, swingT = 0;
-let openedFurnace = null, openedChest = null, openedFridge = null, openedPurifier = null, openedRefinery = null, openedCharger = null, openedGrinder = null, openedKitchen = null, openedPower = null;
-let lastCloudSync = 0, lastChatId = '', devUnlocked = false;
+let srvId = 0, nick = localStorage.getItem('gc_active_user_v1') || 'Инженер';
+let inv = startInv(), slots = ['pickaxe', 'pistol', 'infFurnace', null, null, null, null, null, null];
+let sel = 0, dir = 0, invTab = 'all', coins = 0, hp = 100, food = 100;
+let map = [], builds = {}, drops = [], bugs = [], bullets = [], floats = [];
+let player = { x: 28 * TILE + 24, y: 21 * TILE + 24 };
+let dayMin = 12 * 60, peaceUntil = 0, devOpen = false, lastChat = '';
 
-function getPlayerKey() { return 'fac_player_' + encodeURIComponent(playerNick.toLowerCase()); }
-function getDevKey() { return 'fac_dev_' + encodeURIComponent(playerNick.toLowerCase()); }
-function getPeaceKey() { return 'fac_peace_' + serverId; }
-function getChatKey() { return 'fac_chat_' + serverId; }
-
-function addFloat(x, y, txt, color = '#fde047') { floats.push({ x, y, txt, color, life: 1.2 }); }
-function addBurst(x, y, color = '#fde047', n = 8) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI * 2 * i / n + Math.random() * 0.4, sp = 40 + Math.random() * 80;
-    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, color, life: 0.45 });
-  }
+function addFloat(x, y, txt, col = '#fde047') {
+  floats.push({ x, y, txt, col, life: 1.2 });
 }
 
-function gainXp(n) {
-  xp += n;
-  while (xp >= level * 100) {
-    xp -= level * 100; level++; skillPts++;
-    addFloat(player.x, player.y - 36, '🌟 Уровень ' + level + '! +1 очко умения', '#c084fc');
-  }
-}
-
-function exchangeScienceToCoins() {
-  if ((inv.sciPack || 0) <= 0) { addFloat(player.x, player.y - 24, 'Нужны пробирки 🧪 в рюкзаке!', '#94a3b8'); return; }
-  const take = inv.sciPack; inv.sciPack = 0; coins += take * 5; sciPoints += take;
-  addFloat(player.x, player.y - 24, '+' + (take * 5) + ' 🪙 за ' + take + ' 🧪!', '#fde047'); updHUD();
-}
-
-function generateWorld() {
-  world = Array.from({ length: WORLD_H }, (_, r) => Array.from({ length: WORLD_W }, (_, c) => {
-    const dCenter = Math.hypot(c - 27, r - 21);
-    if (dCenter < 6) return null;
-    if (dCenter > 24 && Math.random() < 0.22) return 'water';
+function genMap() {
+  map = Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => {
+    const d = Math.hypot(c - 28, r - 21);
+    if (d < 5) return null;
+    if (d > 22 && Math.random() < 0.25) return 'water';
     return null;
   }));
-  const patches = [
-    ['ironOre', 16, 14, 3], ['copperOre', 36, 15, 3], ['coal', 18, 28, 3],
-    ['stone', 35, 27, 3], ['goldOre', 14, 21, 2], ['diamondOre', 40, 21, 2],
-    ['oilSpot', 27, 10, 2], ['wood', 22, 16, 3], ['wood', 32, 25, 3]
+  const veins = [
+    ['ironOre', 19, 16, 3], ['copperOre', 36, 16, 3], ['coal', 20, 27, 3],
+    ['wood', 24, 15, 3], ['wood', 33, 26, 3], ['oilSpot', 28, 11, 2]
   ];
-  patches.forEach(([kind, cx, cy, rad]) => {
+  veins.forEach(([t, cx, cy, rad]) => {
     for (let r = cy - rad; r <= cy + rad; r++) {
       for (let c = cx - rad; c <= cx + rad; c++) {
-        if (r > 1 && r < WORLD_H - 1 && c > 1 && c < WORLD_W - 1 && Math.hypot(c - cx, r - cy) <= rad + 0.3 && Math.random() < 0.72) {
-          world[r][c] = kind;
+        if (r > 1 && r < ROWS - 1 && c > 1 && c < COLS - 1 && Math.hypot(c - cx, r - cy) <= rad && Math.random() < 0.72) {
+          map[r][c] = t;
         }
       }
     }
   });
-  buildings = {
-    '25_20': { type: 'infFurnace', c: 25, r: 20, dir: 0, hp: 200 },
-    '26_20': { type: 'chest', c: 26, r: 20, dir: 0, hp: 150, items: { wood: 10, ironPlate: 5, berry: 5 } }
-  };
-  groundDrops = []; enemies = []; bullets = []; lumberBots = []; farmerBots = [];
+  builds = {}; drops = []; bugs = []; bullets = [];
 }
 
-function getTileAt(c, r) {
-  if (r < 0 || r >= WORLD_H || c < 0 || c >= WORLD_W) return null;
-  return world[r][c];
+async function dbGet(path) {
+  try { const r = await fetch(DB_URL + path + '.json'); return r.ok ? await r.json() : null; } catch (e) { return null; }
+}
+async function dbSet(path, val) {
+  try { await fetch(DB_URL + path + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(val) }); } catch (e) {}
 }
 
-async function cloudGet(path) {
-  try { const res = await fetch(CLOUD_URL + path + '.json'); return res.ok ? await res.json() : null; } catch (e) { return null; }
-}
-async function cloudPatch(path, data) {
-  try { await fetch(CLOUD_URL + path + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); } catch (e) {}
-}
-
-async function syncWorldCloud(force = false) {
-  const now = Date.now();
-  if (!force && now - lastCloudSync < 4500) return;
-  lastCloudSync = now;
-  const payload = { buildings, enemiesCount: enemies.length, dayTime, updatedAt: now };
-  localStorage.setItem(worldKey, JSON.stringify(payload));
-  await cloudPatch('/' + worldKey, payload);
-}
-
-async function savePlayerProgressCloud() {
-  const payload = { nick: playerNick, coins, sciPoints, hp, hunger, thirst, xp, level, skillPts, inv, skills, upgrades, hotbarSlots, updatedAt: Date.now() };
-  localStorage.setItem(getPlayerKey(), JSON.stringify(payload));
-  await cloudPatch('/' + getPlayerKey(), payload);
-}
-
-async function loadWorldAndPlayer() {
-  const localW = JSON.parse(localStorage.getItem(worldKey) || 'null');
-  const cloudW = await cloudGet('/' + worldKey);
-  const bestW = (cloudW && (!localW || (cloudW.updatedAt || 0) >= (localW.updatedAt || 0))) ? cloudW : localW;
-  if (bestW && bestW.buildings && Object.keys(bestW.buildings).length) {
-    if (!world.length) generateWorld();
-    buildings = bestW.buildings;
-    if (typeof bestW.dayTime === 'number') dayTime = bestW.dayTime;
-  } else {
-    generateWorld();
-    await syncWorldCloud(true);
-  }
-  const localP = JSON.parse(localStorage.getItem(getPlayerKey()) || 'null');
-  const cloudP = await cloudGet('/' + getPlayerKey());
-  const p = (cloudP && (!localP || (cloudP.updatedAt || 0) >= (localP.updatedAt || 0))) ? cloudP : localP;
-  if (p) {
-    coins = p.coins ?? coins; sciPoints = p.sciPoints ?? sciPoints; hp = p.hp ?? 100;
-    hunger = p.hunger ?? 100; thirst = p.thirst ?? 100; xp = p.xp ?? 0; level = p.level ?? 1; skillPts = p.skillPts ?? 0;
-    inv = Object.assign(getDefaultInv(), p.inv || {});
-    skills = p.skills || {}; upgrades = p.upgrades || {};
-    if (Array.isArray(p.hotbarSlots) && p.hotbarSlots.length === 9) hotbarSlots = p.hotbarSlots;
-  }
-  const peaceData = await cloudGet('/' + getPeaceKey());
-  const localPeace = Number(localStorage.getItem(getPeaceKey()) || 0);
-  peaceUntil = Math.max(peaceData?.until || 0, localPeace);
-  const devFlag = await cloudGet('/' + getDevKey());
-  if (devFlag?.unlocked || localStorage.getItem(getDevKey()) === '1') devUnlocked = true;
+function saveLocal() {
+  localStorage.setItem('fac2_p_' + srvId + '_' + nick, JSON.stringify({ inv, slots, coins, hp, food }));
+  localStorage.setItem('fac2_w_' + srvId, JSON.stringify({ builds, dayMin }));
 }
 
 async function joinServer(id) {
-  serverId = id;
-  worldKey = 'fac_world_' + id;
+  srvId = id;
+  document.getElementById('srv-modal').style.display = 'none';
   document.getElementById('ui-srv').textContent = '🌐 Сервер ' + id;
-  document.getElementById('server-modal').style.display = 'none';
-  await loadWorldAndPlayer();
-  selTool = hotbarSlots[selSlot] || 'pickaxe';
+  genMap();
+  const cw = await dbGet('/fac2_w_' + id);
+  const lw = JSON.parse(localStorage.getItem('fac2_w_' + id) || 'null');
+  const w = cw || lw;
+  if (w && w.builds) { builds = w.builds; if (typeof w.dayMin === 'number') dayMin = w.dayMin; }
+
+  const cp = await dbGet('/fac2_p_' + id + '_' + encodeURIComponent(nick));
+  const lp = JSON.parse(localStorage.getItem('fac2_p_' + id + '_' + nick) || 'null');
+  const p = cp || lp;
+  if (p && p.inv) {
+    inv = Object.assign({ pickaxe: 1 }, p.inv);
+    if (Array.isArray(p.slots)) slots = p.slots;
+    coins = p.coins || 0; hp = p.hp || 100; food = p.food || 100;
+  }
   updHUD(); renderHotbar();
-  addFloat(player.x, player.y - 24, 'Подключён к Серверу ' + id + '!', '#4ade80');
-  appendChat('Система', 'Вы вошли на Сервер ' + id);
+  addChat('Система', 'Вы вошли на Сервер ' + id);
 }
 
-function rotateDir() { dir = (dir + 1) % 4; document.getElementById('ui-dir').textContent = DIR_ARROWS[dir]; }
+function rotDir() { dir = (dir + 1) % 4; document.getElementById('ui-dir').textContent = ARROWS[dir]; }
 
 function updHUD() {
-  const hh = String(Math.floor(dayTime / 60) % 24).padStart(2, '0');
-  const mm = String(Math.floor(dayTime % 60)).padStart(2, '0');
-  const isNight = (Math.floor(dayTime / 60) % 24) >= 20 || (Math.floor(dayTime / 60) % 24) < 6;
-  document.getElementById('ui-time').textContent = (isNight ? '🌙 ' : '☀️ ') + hh + ':' + mm;
-  document.getElementById('ui-hp').textContent = '❤️ ' + Math.round(hp) + '%';
-  document.getElementById('ui-hunger').textContent = '🍖 ' + Math.round(hunger) + '%';
-  document.getElementById('ui-thirst').textContent = '💧 ' + Math.round(thirst) + '%';
-  document.getElementById('ui-lvl').textContent = '⭐ Ур. ' + level + ' (' + xp + '/' + (level * 100) + ' XP)';
+  const hh = String(Math.floor(dayMin / 60) % 24).padStart(2, '0');
+  const mm = String(Math.floor(dayMin % 60)).padStart(2, '0');
+  const night = (Math.floor(dayMin / 60) % 24) >= 20 || (Math.floor(dayMin / 60) % 24) < 6;
+  document.getElementById('ui-time').textContent = (night ? '🌙 ' : '☀️ ') + hh + ':' + mm;
+  document.getElementById('ui-hp').textContent = '❤️ ' + Math.ceil(hp) + '%';
+  document.getElementById('ui-food').textContent = '🍖 ' + Math.ceil(food) + '%';
   document.getElementById('ui-coins').textContent = '🪙 ' + coins;
-  document.getElementById('ui-sci').textContent = '🧪 ' + (inv.sciPack || 0) + ' (обмен)';
-  document.getElementById('ui-skills-btn').textContent = '🌟 Умения (' + skillPts + ')';
 }
 
 function renderHotbar() {
   const hb = document.getElementById('hotbar'); hb.innerHTML = '';
-  hotbarSlots.forEach((id, idx) => {
-    const info = RES_INFO[id] || { name: id, ico: '📦' };
-    const cnt = inv[id] || 0;
+  slots.forEach((id, i) => {
+    const it = ITEMS[id];
     const div = document.createElement('div');
-    div.className = 'slot' + (idx === selSlot ? ' active' : '');
-    const qty = id === 'pickaxe' ? '∞' : cnt;
-    div.innerHTML = '<div class="slot-ico">' + info.ico + '</div><div class="slot-name">' + info.name + '</div><div class="slot-cost">' + qty + '</div>';
-    div.onclick = () => { selSlot = idx; selTool = hotbarSlots[idx] || 'pickaxe'; renderHotbar(); };
+    div.className = 'slot' + (i === sel ? ' active' : '');
+    if (it) {
+      const cnt = id === 'pickaxe' ? '∞' : (inv[id] || 0);
+      div.innerHTML = '<div style="font-size:20px">' + it.ico + '</div><div style="font-size:9px;color:#cbd5e1">' + it.name + '</div><div style="font-size:9px;color:#fde047">' + cnt + '</div>';
+    } else {
+      div.innerHTML = '<div style="font-size:11px;color:#475569">' + (i + 1) + '</div>';
+    }
+    div.onclick = () => { sel = i; renderHotbar(); };
     hb.appendChild(div);
   });
 }
 
-function assignSlot(itemId, slotIdx) {
-  hotbarSlots[slotIdx] = itemId;
-  selSlot = slotIdx; selTool = itemId;
-  renderHotbar(); openInventoryModal();
+function putSlot(id, idx) {
+  slots[idx] = id; sel = idx; renderHotbar(); openInv();
 }
 
-function openInventoryModal() {
-  const q = (document.getElementById('inv-search')?.value || '').trim().toLowerCase();
+function openInv() {
+  const q = (document.getElementById('inv-q').value || '').trim().toLowerCase();
   const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
   Object.entries(inv).filter(([, n]) => n > 0).forEach(([id, n]) => {
-    const info = RES_INFO[id] || { name: id, ico: '📦', cat: 'res' };
-    if (invTab !== 'all' && info.cat !== invTab) return;
-    if (q && !info.name.toLowerCase().includes(q) && !id.toLowerCase().includes(q)) return;
-    let slotBtns = '<div style="display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:4px">';
-    for (let num = 1; num <= 9; num++) {
-      slotBtns += '<button class="btn" style="padding:1px 4px;font-size:9px" onclick="assignSlot(\'' + id + '\',' + (num - 1) + ')">' + num + '</button>';
-    }
-    slotBtns += '</div>';
-    const card = document.createElement('div'); card.className = 'inv-item';
-    card.innerHTML = '<div style="font-size:18px">' + info.ico + '</div><div>' + info.name + ': <b style="color:#fde047">' + n + '</b></div>' + slotBtns;
-    grid.appendChild(card);
+    const it = ITEMS[id] || { name: id, ico: '📦', cat: 'res' };
+    if (invTab !== 'all' && it.cat !== invTab) return;
+    if (q && !it.name.toLowerCase().includes(q)) return;
+    let btns = '<div style="display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:4px">';
+    for (let s = 0; s < 9; s++) btns += '<button class="btn" style="padding:1px 4px;font-size:9px" onclick="putSlot(\'' + id + '\',' + s + ')">' + (s + 1) + '</button>';
+    btns += '</div>';
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = '<div style="font-size:18px">' + it.ico + '</div><div>' + it.name + ': <b style="color:#fde047">' + n + '</b></div>' + btns;
+    grid.appendChild(d);
   });
 
   const cl = document.getElementById('craft-list'); cl.innerHTML = '';
   RECIPES.forEach(r => {
-    const info = RES_INFO[r.out] || { name: r.out, ico: '📦', cat: 'factory' };
-    if (invTab !== 'all' && info.cat !== invTab) return;
-    if (q && !info.name.toLowerCase().includes(q) && !r.out.toLowerCase().includes(q)) return;
-    const costStr = Object.entries(r.cost).map(([k, v]) => (RES_INFO[k]?.ico || '') + (RES_INFO[k]?.name || k) + ' ' + v).join(', ');
-    const can1 = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v);
-    const can5 = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v * 5);
-    const row = document.createElement('div'); row.className = 'craft-row';
-    row.innerHTML = '<div><b>' + info.ico + ' ' + info.name + '</b> ×' + r.n + '<div style="font-size:11px;color:#94a3b8">' + costStr + '</div></div>' +
-      '<div style="display:flex;gap:4px">' +
-      '<button class="btn" ' + (can1 ? '' : 'disabled style="opacity:0.4"') + ' onclick="craftItem(\'' + r.out + '\',1)">×1</button>' +
-      '<button class="btn" ' + (can5 ? '' : 'disabled style="opacity:0.4"') + ' onclick="craftItem(\'' + r.out + '\',5)">×5</button>' +
-      '</div>';
+    const it = ITEMS[r.out] || { name: r.out, ico: '📦', cat: 'fac' };
+    if (invTab !== 'all' && it.cat !== invTab) return;
+    if (q && !it.name.toLowerCase().includes(q)) return;
+    const costTxt = Object.entries(r.cost).map(([k, v]) => (ITEMS[k]?.ico || '') + v).join(' ');
+    const ok1 = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v);
+    const ok5 = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v * 5);
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div><b>' + it.ico + ' ' + it.name + ' ×' + r.n + '</b> <span style="color:#94a3b8;font-size:11px">(' + costTxt + ')</span></div>' +
+      '<div style="display:flex;gap:4px"><button class="btn" ' + (ok1 ? '' : 'disabled style="opacity:.4"') + ' onclick="craft(\'' + r.out + '\',1)">×1</button>' +
+      '<button class="btn" ' + (ok5 ? '' : 'disabled style="opacity:.4"') + ' onclick="craft(\'' + r.out + '\',5)">×5</button></div>';
     cl.appendChild(row);
   });
   document.getElementById('inv-modal').style.display = 'flex';
 }
 
-function craftItem(outId, mult = 1) {
-  const r = RECIPES.find(x => x.out === outId);
-  if (!r || !Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v * mult)) return;
-  Object.entries(r.cost).forEach(([k, v]) => inv[k] -= v * mult);
-  inv[r.out] = (inv[r.out] || 0) + r.n * mult;
-  gainXp(6 * mult); updHUD(); renderHotbar(); openInventoryModal();
+function craft(id, m) {
+  const r = RECIPES.find(x => x.out === id);
+  if (!r || !Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v * m)) return;
+  Object.entries(r.cost).forEach(([k, v]) => inv[k] -= v * m);
+  inv[id] = (inv[id] || 0) + r.n * m;
+  saveLocal(); updHUD(); renderHotbar(); openInv();
 }
 
-function eatItem(id) {
-  if ((inv[id] || 0) <= 0) return;
-  inv[id]--;
-  if (id === 'cleanWater') thirst = Math.min(100, thirst + 35);
-  else if (id === 'berry') hunger = Math.min(100, hunger + 12);
-  else if (id === 'apple') hunger = Math.min(100, hunger + 18);
-  else if (id === 'mushroom') hunger = Math.min(100, hunger + 15);
-  else if (id === 'bread') hunger = Math.min(100, hunger + 28);
-  else if (id === 'steak') hunger = Math.min(100, hunger + 42);
-  else if (id === 'soup') { hunger = Math.min(100, hunger + 50); thirst = Math.min(100, thirst + 20); }
-  addFloat(player.x, player.y - 24, '😋 ' + (RES_INFO[id]?.name || id), '#4ade80');
-  updHUD(); renderHotbar();
-}
-
-function openSkillsModal() {
-  document.getElementById('skills-stars-cnt').textContent = skillPts;
-  const list = document.getElementById('skills-list'); list.innerHTML = '';
-  SKILL_DEFS.forEach(s => {
-    const cur = skills[s.id] || 0;
-    const row = document.createElement('div'); row.className = 'craft-row';
-    row.innerHTML = '<div><b>' + s.name + '</b> [' + cur + '/' + s.max + ']<div style="font-size:11px;color:#94a3b8">' + s.desc + '</div></div>' +
-      '<button class="btn" ' + (skillPts > 0 && cur < s.max ? '' : 'disabled style="opacity:0.4"') + ' onclick="buySkill(\'' + s.id + '\')">+1</button>';
-    list.appendChild(row);
-  });
-  document.getElementById('skills-modal').style.display = 'flex';
-}
-function buySkill(id) {
-  const d = SKILL_DEFS.find(x => x.id === id);
-  if (!d || skillPts <= 0 || (skills[id] || 0) >= d.max) return;
-  skills[id] = (skills[id] || 0) + 1; skillPts--; updHUD(); openSkillsModal();
-}
-
-function openUpgradeModal() {
-  const list = document.getElementById('upg-list'); list.innerHTML = '';
-  UPG_DEFS.forEach(u => {
-    const lvl = upgrades[u.id] || 0, cost = u.base + lvl * u.step;
-    const row = document.createElement('div'); row.className = 'craft-row';
-    row.innerHTML = '<div><b>' + u.name + '</b> [Ур. ' + lvl + ']<div style="font-size:11px;color:#94a3b8">' + u.desc + ' • Цена: ' + cost + ' 🧪</div></div>' +
-      '<button class="btn" ' + ((inv.sciPack || 0) >= cost ? '' : 'disabled style="opacity:0.4"') + ' onclick="buyUpg(\'' + u.id + '\',' + cost + ')">Улучшить</button>';
-    list.appendChild(row);
-  });
-  document.getElementById('upg-modal').style.display = 'flex';
-}
-function buyUpg(id, cost) {
-  if ((inv.sciPack || 0) < cost) return;
-  inv.sciPack -= cost; upgrades[id] = (upgrades[id] || 0) + 1; updHUD(); openUpgradeModal();
-}
-
-function openFurnaceModal(b) {
-  openedFurnace = b;
-  const inf = b.type === 'infFurnace';
-  document.getElementById('furnace-title').textContent = inf ? '💠 Бесконечная печь' : '🔥 Печь';
-  const smeltList = [
-    ['ironOre', 'ironPlate', 1], ['copperOre', 'copperPlate', 1], ['goldOre', 'goldPlate', 1], ['ironPlate', 'steel', 2]
-  ];
-  document.getElementById('furnace-body').innerHTML = smeltList.map(([src, dst, need]) => {
-    const ok = (inv[src] || 0) >= need && (inf || (inv.coal || 0) >= 1);
-    return '<div class="craft-row"><div>' + (RES_INFO[src]?.ico || '') + (RES_INFO[src]?.name || src) + ' (' + need + ')' + (inf ? ' • Без угля' : ' + ⚫1') + ' → ' + (RES_INFO[dst]?.ico || '') + (RES_INFO[dst]?.name || dst) + '</div>' +
-      '<button class="btn" ' + (ok ? '' : 'disabled style="opacity:0.4"') + ' onclick="smeltInFurnace(\'' + src + '\',\'' + dst + '\',' + need + ',' + inf + ')">Плавка</button></div>';
-  }).join('');
-  document.getElementById('furnace-modal').style.display = 'flex';
-}
-function smeltInFurnace(src, dst, need, inf) {
-  if ((inv[src] || 0) < need || (!inf && (inv.coal || 0) < 1)) return;
-  inv[src] -= need; if (!inf) inv.coal -= 1;
-  inv[dst] = (inv[dst] || 0) + 1;
-  gainXp(6); updHUD(); renderHotbar(); openFurnaceModal(openedFurnace);
-}
-
-function openChestModal(b) {
-  openedChest = b; b.items = b.items || {};
-  const box = document.getElementById('chest-body');
-  const invRows = Object.entries(inv).filter(([k, v]) => v > 0 && k !== 'pickaxe').map(([k, v]) =>
-    '<div class="craft-row"><span>' + (RES_INFO[k]?.ico || '') + (RES_INFO[k]?.name || k) + ': <b>' + v + '</b></span><button class="btn" onclick="moveToChest(\'' + k + '\')">→ В сундук</button></div>'
-  ).join('') || '<div style="color:#94a3b8;font-size:12px">Рюкзак пуст</div>';
-  const chRows = Object.entries(b.items).filter(([, v]) => v > 0).map(([k, v]) =>
-    '<div class="craft-row"><span>' + (RES_INFO[k]?.ico || '') + (RES_INFO[k]?.name || k) + ': <b>' + v + '</b></span><button class="btn" onclick="takeFromChest(\'' + k + '\')">← Забрать</button></div>'
-  ).join('') || '<div style="color:#94a3b8;font-size:12px">Сундук пуст</div>';
-  box.innerHTML = '<div style="font-size:12px;color:#fde047;font-weight:800">В сундуке:</div>' + chRows + '<div style="font-size:12px;color:#38bdf8;font-weight:800;margin-top:6px">Положить из рюкзака:</div>' + invRows;
-  document.getElementById('chest-modal').style.display = 'flex';
-}
-function moveToChest(k) { if ((inv[k] || 0) <= 0 || !openedChest) return; inv[k]--; openedChest.items[k] = (openedChest.items[k] || 0) + 1; syncWorldCloud(true); updHUD(); renderHotbar(); openChestModal(openedChest); }
-function takeFromChest(k) { if (!openedChest || (openedChest.items[k] || 0) <= 0) return; openedChest.items[k]--; inv[k] = (inv[k] || 0) + 1; syncWorldCloud(true); updHUD(); renderHotbar(); openChestModal(openedChest); }
-
-function openFridgeModal(b) { openedFridge = b; document.getElementById('fridge-body').innerHTML = '<div style="font-size:13px;color:#cbd5e1">Холодильник замедляет порчу продуктов и хранит запасы фермы.</div>'; document.getElementById('fridge-modal').style.display = 'flex'; }
-function openPurifierModal(b) {
-  openedPurifier = b; const ok = (inv.rawWater || 0) >= 1;
-  document.getElementById('purifier-body').innerHTML = '<div class="craft-row"><span>🌊 Сырая вода (1) → 💧 Чистая вода (1)</span><button class="btn" ' + (ok ? '' : 'disabled style="opacity:0.4"') + ' onclick="runPurifier()">Очистить</button></div>';
-  document.getElementById('purifier-modal').style.display = 'flex';
-}
-function runPurifier() { if ((inv.rawWater || 0) < 1) return; inv.rawWater--; inv.cleanWater = (inv.cleanWater || 0) + 1; updHUD(); renderHotbar(); openPurifierModal(openedPurifier); }
-
-function openRefineryModal(b) {
-  openedRefinery = b; const ok = (inv.crudeOil || 0) >= 2;
-  document.getElementById('refinery-body').innerHTML = '<div class="craft-row"><span>🛢️ Сырая нефть (2) → ⛽ Топливо (1) + 🧴 Пластик (1)</span><button class="btn" ' + (ok ? '' : 'disabled style="opacity:0.4"') + ' onclick="runRefinery()">Переработать</button></div>';
-  document.getElementById('refinery-modal').style.display = 'flex';
-}
-function runRefinery() { if ((inv.crudeOil || 0) < 2) return; inv.crudeOil -= 2; inv.fuel = (inv.fuel || 0) + 1; inv.plastic = (inv.plastic || 0) + 1; updHUD(); renderHotbar(); openRefineryModal(openedRefinery); }
-
-function openChargerModal(b) {
-  openedCharger = b;
-  document.getElementById('charger-body').innerHTML = '<div style="font-size:13px">Дровосеков-ботов: <b>' + lumberBots.length + '</b> • Фермеров-ботов: <b>' + farmerBots.length + '</b><div style="color:#94a3b8;font-size:12px;margin-top:4px">Станция автоматически подзаряжает активных ботов рядом.</div></div>';
-  document.getElementById('charger-modal').style.display = 'flex';
-}
-function openGrinderModal(b) {
-  openedGrinder = b; const ok = (inv.stone || 0) >= 2;
-  document.getElementById('grinder-body').innerHTML = '<div class="craft-row"><span>🪨 Камень (2) → 🥉 Жел. руда (1) + 🟠 Мед. руда (1)</span><button class="btn" ' + (ok ? '' : 'disabled style="opacity:0.4"') + ' onclick="runGrinder()">Дробить</button></div>';
-  document.getElementById('grinder-modal').style.display = 'flex';
-}
-function runGrinder() { if ((inv.stone || 0) < 2) return; inv.stone -= 2; inv.ironOre = (inv.ironOre || 0) + 1; inv.copperOre = (inv.copperOre || 0) + 1; updHUD(); renderHotbar(); openGrinderModal(openedGrinder); }
-
-function openKitchenModal(b) {
-  openedKitchen = b; const kl = document.getElementById('kitchen-list'); kl.innerHTML = '';
-  KITCHEN_RECIPES.forEach(r => {
-    const info = RES_INFO[r.out] || { name: r.out, ico: '🍲' };
-    const can = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v);
-    const costTxt = Object.entries(r.cost).map(([k, v]) => (RES_INFO[k]?.ico || '') + v).join(' ');
-    const row = document.createElement('div'); row.className = 'craft-row';
-    row.innerHTML = '<div><b>' + info.ico + ' ' + info.name + '</b><div style="font-size:11px;color:#94a3b8">' + r.desc + ' • ' + costTxt + '</div></div>' +
-      '<button class="btn" ' + (can ? '' : 'disabled style="opacity:0.4"') + ' onclick="cookRecipe(\'' + r.out + '\')">Готовить</button>';
-    kl.appendChild(row);
-  });
-  document.getElementById('kitchen-modal').style.display = 'flex';
-}
-function cookRecipe(outId) {
-  const r = KITCHEN_RECIPES.find(x => x.out === outId);
-  if (!r || !Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v)) return;
-  Object.entries(r.cost).forEach(([k, v]) => inv[k] -= v);
-  inv[r.out] = (inv[r.out] || 0) + r.n;
-  gainXp(10); updHUD(); renderHotbar(); openKitchenModal(openedKitchen);
-}
-
-function openPowerModal(b) {
-  openedPower = b;
-  document.getElementById('power-title').textContent = '🔌 ' + (RES_INFO[b.type]?.name || 'Сеть');
-  document.getElementById('power-body').innerHTML = '<div style="font-size:13px">Генерация: <b>' + (b.netProd || 0) + ' кВт</b> • Потребление: <b>' + (b.netUse || 0) + ' кВт</b> • Эффективность: <b>' + Math.round((b.netEff || 1) * 100) + '%</b></div>';
-  document.getElementById('power-modal').style.display = 'flex';
-}
-
-function openTraderModal() {
-  const em = inv.emerald || 0;
-  document.getElementById('trader-em-cnt').textContent = '💚 ' + em;
-  document.getElementById('trader-body').innerHTML = TRADER_OFFERS.map(o => {
-    const ok = em >= o.cnt;
-    return '<div class="craft-row"><span>💚 Изумруды (' + o.cnt + ') → <b>' + o.label + '</b></span><button class="btn" ' + (ok ? '' : 'disabled style="opacity:0.4"') + ' onclick="tradeWithMerchant(' + o.cnt + ',\'' + o.get + '\',' + o.getCnt + ')">Обменять</button></div>';
-  }).join('');
-  document.getElementById('trader-modal').style.display = 'flex';
-}
-function tradeWithMerchant(cnt, getId, getCnt) { if ((inv.emerald || 0) < cnt) return; inv.emerald -= cnt; inv[getId] = (inv[getId] || 0) + getCnt; updHUD(); renderHotbar(); openTraderModal(); }
-
-function openDevModal() {
-  if (!devUnlocked) {
-    const code = prompt('Введите код доступа разработчика:');
-    if (code !== DEV_CODE) { addFloat(player.x, player.y - 24, 'Неверный код доступа!', '#f87171'); return; }
-    devUnlocked = true;
-    localStorage.setItem(getDevKey(), '1');
-    cloudPatch('/' + getDevKey(), { unlocked: true, at: Date.now() });
+function openBoxModal(b) {
+  const body = document.getElementById('box-body');
+  if (b.type === 'infFurnace' || b.type === 'furnace') {
+    const inf = b.type === 'infFurnace';
+    document.getElementById('box-title').textContent = inf ? '💠 Вечная печь (без угля)' : '🔥 Печь';
+    const pairs = [['ironOre', 'ironPlate'], ['copperOre', 'copperPlate']];
+    body.innerHTML = pairs.map(([a, z]) => {
+      const ok = (inv[a] || 0) >= 1 && (inf || (inv.coal || 0) >= 1);
+      return '<div class="row"><span>' + ITEMS[a].ico + ' → ' + ITEMS[z].ico + (inf ? '' : ' (⚫1)') + '</span>' +
+        '<button class="btn" ' + (ok ? '' : 'disabled style="opacity:.4"') + ' onclick="smelt(\'' + a + '\',\'' + z + '\',' + inf + ')">Переплавить</button></div>';
+    }).join('');
+  } else if (b.type === 'chest') {
+    document.getElementById('box-title').textContent = '📦 Сундук';
+    b.items = b.items || {};
+    const key = b.c + '_' + b.r;
+    const inCh = Object.entries(b.items).filter(([, n]) => n > 0).map(([k, n]) =>
+      '<div class="row"><span>' + (ITEMS[k]?.ico || '') + (ITEMS[k]?.name || k) + ': <b>' + n + '</b></span><button class="btn" onclick="chestTake(\'' + key + '\',\'' + k + '\')">← Забрать</button></div>'
+    ).join('') || '<div style="color:#94a3b8;font-size:12px">Пусто</div>';
+    const inBag = Object.entries(inv).filter(([k, n]) => n > 0 && k !== 'pickaxe').map(([k, n]) =>
+      '<div class="row"><span>' + (ITEMS[k]?.ico || '') + (ITEMS[k]?.name || k) + ': <b>' + n + '</b></span><button class="btn" onclick="chestPut(\'' + key + '\',\'' + k + '\')">→ Положить</button></div>'
+    ).join('');
+    body.innerHTML = '<div style="color:#fde047;font-size:12px;font-weight:800;margin-bottom:4px">В сундуке:</div>' + inCh +
+      '<div style="color:#38bdf8;font-size:12px;font-weight:800;margin:8px 0 4px">Из рюкзака:</div>' + inBag;
   }
-  const sel = document.getElementById('dev-item-sel');
-  sel.innerHTML = Object.entries(RES_INFO).map(([id, info]) => '<option value="' + id + '">' + info.ico + ' ' + info.name + ' (' + id + ')</option>').join('');
-  updDevModalInfo();
+  document.getElementById('box-modal').style.display = 'flex';
+}
+function smelt(a, z, inf) {
+  if ((inv[a] || 0) < 1 || (!inf && (inv.coal || 0) < 1)) return;
+  inv[a]--; if (!inf) inv.coal--; inv[z] = (inv[z] || 0) + 1;
+  saveLocal(); renderHotbar(); openBoxModal({ type: inf ? 'infFurnace' : 'furnace' });
+}
+function chestPut(k, id) {
+  const b = builds[k]; if (!b || (inv[id] || 0) < 1) return;
+  inv[id]--; b.items[id] = (b.items[id] || 0) + 1; saveLocal(); renderHotbar(); openBoxModal(b);
+}
+function chestTake(k, id) {
+  const b = builds[k]; if (!b || (b.items[id] || 0) < 1) return;
+  b.items[id]--; inv[id] = (inv[id] || 0) + 1; saveLocal(); renderHotbar(); openBoxModal(b);
+}
+
+function openDev() {
+  if (!devOpen) {
+    const pin = prompt('🔐 Введите код доступа к консоли разработчика:');
+    if (pin !== DEV_PIN) { addFloat(player.x, player.y - 24, '❌ Неверный код!', '#ef4444'); return; }
+    devOpen = true;
+  }
+  const sel = document.getElementById('dev-sel');
+  sel.innerHTML = Object.entries(ITEMS).map(([id, it]) => '<option value="' + id + '">' + it.ico + ' ' + it.name + '</option>').join('');
+  const left = Math.max(0, Math.ceil((peaceUntil - Date.now()) / 60000));
+  document.getElementById('dev-peace-txt').textContent = left > 0 ? ('Выкл. ' + left + 'м') : 'Вкл.';
   document.getElementById('dev-modal').style.display = 'flex';
 }
-function updDevModalInfo() {
-  const now = Date.now();
-  const leftMin = Math.max(0, Math.ceil((peaceUntil - now) / 60000));
-  document.getElementById('dev-peace-status').textContent = leftMin > 0 ? ('Мир: осталось ' + leftMin + ' мин.') : 'Монстры включены';
-  const hr = Math.floor(dayTime / 60) % 24;
-  document.getElementById('dev-time-info').textContent = 'Сейчас: ' + ((hr >= 20 || hr < 6) ? 'ночь' : 'день');
-}
-function devGiveItem() {
-  const id = document.getElementById('dev-item-sel').value;
-  const cnt = Math.max(1, Number(document.getElementById('dev-item-cnt').value) || 1);
-  inv[id] = (inv[id] || 0) + cnt; updHUD(); renderHotbar();
-  addFloat(player.x, player.y - 28, '+' + cnt + ' ' + (RES_INFO[id]?.ico || '') + '!', '#4ade80');
+function devGive() {
+  const id = document.getElementById('dev-sel').value;
+  const n = Math.max(1, Number(document.getElementById('dev-cnt').value) || 1);
+  inv[id] = (inv[id] || 0) + n; saveLocal(); renderHotbar();
+  addFloat(player.x, player.y - 24, '+' + n + ' ' + (ITEMS[id]?.ico || ''), '#c084fc');
 }
 function devSetPeace() {
-  const mins = Math.max(1, Number(document.getElementById('dev-peace-mins').value) || 10);
-  peaceUntil = Date.now() + mins * 60000; enemies = [];
-  localStorage.setItem(getPeaceKey(), String(peaceUntil));
-  cloudPatch('/' + getPeaceKey(), { until: peaceUntil });
-  updDevModalInfo();
-  addFloat(player.x, player.y - 28, '🛡️ Монстры отключены на ' + mins + ' мин.', '#38bdf8');
+  const m = Math.max(1, Number(document.getElementById('dev-peace').value) || 10);
+  peaceUntil = Date.now() + m * 60000; bugs = [];
+  document.getElementById('dev-peace-txt').textContent = 'Выкл. ' + m + 'м';
+  addFloat(player.x, player.y - 24, '🛡️ Монстры выкл. на ' + m + ' мин.', '#38bdf8');
 }
-async function devResetInventory() {
-  const targetNick = (document.getElementById('dev-reset-nick').value || '').trim();
-  const fresh = getDefaultInv();
-  if (!targetNick || targetNick.toLowerCase() === playerNick.toLowerCase()) {
-    inv = fresh; coins = 0; sciPoints = 0; hp = 100; hunger = 100; thirst = 100;
-    await savePlayerProgressCloud(); updHUD(); renderHotbar();
-    addFloat(player.x, player.y - 28, '🔄 Инвентарь сброшен!', '#fbbf24');
-  } else {
-    const k = 'fac_player_' + encodeURIComponent(targetNick.toLowerCase());
-    const data = { nick: targetNick, coins: 0, sciPoints: 0, hp: 100, hunger: 100, thirst: 100, xp: 0, level: 1, skillPts: 0, inv: fresh, skills: {}, upgrades: {}, updatedAt: Date.now() };
-    localStorage.setItem(k, JSON.stringify(data));
-    await cloudPatch('/' + k, data);
-    addFloat(player.x, player.y - 28, '🔄 Инвентарь ' + targetNick + ' сброшен!', '#fbbf24');
+function devReset() {
+  const target = (document.getElementById('dev-nick').value || '').trim() || nick;
+  localStorage.removeItem('fac2_p_' + srvId + '_' + target);
+  dbSet('/fac2_p_' + srvId + '_' + encodeURIComponent(target), { inv: startInv(), coins: 0, hp: 100, food: 100 });
+  if (target.toLowerCase() === nick.toLowerCase()) {
+    inv = startInv(); slots = ['pickaxe', 'pistol', 'infFurnace', null, null, null, null, null, null];
+    sel = 0; coins = 0; hp = 100; food = 100; updHUD(); renderHotbar();
   }
+  addFloat(player.x, player.y - 24, '🔄 Инвентарь [' + target + '] сброшен!', '#f87171');
 }
-function devToggleDayNight() {
-  const hr = Math.floor(dayTime / 60) % 24;
-  dayTime = (hr >= 20 || hr < 6) ? 12 * 60 : 22 * 60;
-  syncWorldCloud(true); updHUD(); updDevModalInfo();
+function devToggleDay() {
+  const hr = Math.floor(dayMin / 60) % 24;
+  dayMin = (hr >= 20 || hr < 6) ? 12 * 60 : 22 * 60;
+  updHUD(); addFloat(player.x, player.y - 24, 'Время переключено!', '#fde047');
 }
 
-function appendChat(nick, txt) {
+function addChat(u, t) {
   const box = document.getElementById('chat-msgs');
   const d = document.createElement('div');
-  d.innerHTML = '<b style="color:#38bdf8">' + nick + ':</b> ' + txt.replace(/</g, '&lt;');
+  d.innerHTML = '<b style="color:#38bdf8">' + u + ':</b> ' + t.replace(/</g, '&lt;');
   box.appendChild(d); box.scrollTop = box.scrollHeight;
 }
-async function sendChatMsg() {
-  const inp = document.getElementById('chat-input'); const txt = inp.value.trim(); if (!txt) return; inp.value = '';
-  const msg = { id: Date.now() + '_' + Math.random().toString(36).slice(2, 5), nick: playerNick, txt };
-  appendChat(msg.nick, msg.txt);
-  const arr = JSON.parse(localStorage.getItem(getChatKey()) || '[]');
-  arr.push(msg); localStorage.setItem(getChatKey(), JSON.stringify(arr.slice(-30)));
-  await cloudPatch('/' + getChatKey() + '/' + msg.id, msg);
+async function sendChat() {
+  const inp = document.getElementById('chat-in'); const t = inp.value.trim();
+  if (!t || !srvId) return; inp.value = '';
+  const id = Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+  addChat(nick, t);
+  await dbSet('/fac2_chat_' + srvId + '/' + id, { id, u: nick, t });
 }
 setInterval(async () => {
-  if (!serverId) return;
-  const data = await cloudGet('/' + getChatKey());
+  if (!srvId) return;
+  const data = await dbGet('/fac2_chat_' + srvId);
   if (!data) return;
-  const list = Object.values(data).sort((a, b) => String(a.id).localeCompare(String(b.id)));
-  const idx = lastChatId ? list.findIndex(x => x.id === lastChatId) : -1;
-  const fresh = idx >= 0 ? list.slice(idx + 1) : list.slice(-5);
-  fresh.forEach(m => { if (m && m.txt && m.id !== lastChatId) { appendChat(m.nick || 'Игрок', m.txt); lastChatId = m.id; } });
-const canvas = document.getElementById('cv');
-const ctx = canvas.getContext('2d');
+  Object.values(data).sort((a, b) => String(a.id).localeCompare(String(b.id))).slice(-4).forEach(m => {
+    if (m && m.id > lastChat && m.u !== nick) { addChat(m.u, m.t); lastChat = m.id; }
+  });
+}, 4000);
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
 const cam = { x: 0, y: 0 };
 const keys = {};
-const DIR_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-const DIR_DELTA = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
-function startMiningUnderPlayer() {
-  tryActionAt(player.x, player.y, true);
+function pickupDrops(manual) {
+  const rad = manual ? 95 : 36;
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    if (Math.hypot(d.x - player.x, d.y - player.y) <= rad) {
+      inv[d.id] = (inv[d.id] || 0) + d.n;
+      addFloat(d.x, d.y - 12, '+' + d.n + ' ' + (ITEMS[d.id]?.ico || ''), '#fde047');
+      drops.splice(i, 1); saveLocal(); renderHotbar();
+    }
+  }
 }
 
-function shootPistol() {
+function shoot() {
   if ((inv.pistol || 0) <= 0) { addFloat(player.x, player.y - 24, 'Нужен пистолет 🔫!', '#f87171'); return; }
   if ((inv.ammo || 0) <= 0) { addFloat(player.x, player.y - 24, 'Нет патронов 🔸!', '#f87171'); return; }
   inv.ammo--;
-  const ang = DIR_ANGLES[dir] || 0;
-  bullets.push({ x: player.x + Math.cos(ang) * 20, y: player.y + Math.sin(ang) * 20, vx: Math.cos(ang) * 360, vy: Math.sin(ang) * 360, dmg: 28 + (upgrades.pistolLvl || 0) * 15, life: 1.0, fromPlayer: true });
-  updHUD(); renderHotbar();
+  const a = ANGLES[dir] || 0;
+  bullets.push({ x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, dmg: 30, life: 0.9 });
+  renderHotbar();
 }
 
-function pickupNearbyDrops(manual) {
-  const rad = (manual ? 90 : 40) * (1 + (skills.magnetRad || 0) * 0.25);
-  for (let i = groundDrops.length - 1; i >= 0; i--) {
-    const d = groundDrops[i];
-    if (Math.hypot(d.x - player.x, d.y - player.y) <= rad) {
-      inv[d.item] = (inv[d.item] || 0) + d.cnt;
-      addFloat(d.x, d.y - 12, '+' + d.cnt + ' ' + (RES_INFO[d.item]?.ico || ''), '#fde047');
-      groundDrops.splice(i, 1); updHUD(); renderHotbar();
-    }
-  }
+function mineUnder() {
+  actAt(player.x, player.y, true);
 }
 
-function tryActionAt(wx, wy, isRightClick = false) {
-  if (!serverId) { document.getElementById('server-modal').style.display = 'flex'; return; }
+function actAt(wx, wy, rightClick = false) {
+  if (!srvId) return;
   const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
-  if (r < 0 || r >= WORLD_H || c < 0 || c >= WORLD_W) return;
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
   const k = c + '_' + r;
+  const tool = slots[sel] || 'pickaxe';
 
-  if (isRightClick || selTool === 'pickaxe') {
-    if (buildings[k]) {
-      const b = buildings[k];
-      if (b.type === 'infFurnace' || b.type === 'furnace') { openFurnaceModal(b); return; }
-      if (b.type === 'chest') { openChestModal(b); return; }
-      if (b.type === 'fridge') { openFridgeModal(b); return; }
-      if (b.type === 'purifier') { openPurifierModal(b); return; }
-      if (b.type === 'refinery') { openRefineryModal(b); return; }
-      if (b.type === 'charger') { openChargerModal(b); return; }
-      if (b.type === 'grinder') { openGrinderModal(b); return; }
-      if (b.type === 'kitchen') { openKitchenModal(b); return; }
-      if (b.type === 'upgradePad') { openUpgradeModal(); return; }
-      if (['solar', 'windmill', 'pole', 'lamp'].includes(b.type)) { openPowerModal(b); return; }
-      delete buildings[k];
+  if (rightClick || tool === 'pickaxe') {
+    if (builds[k]) {
+      const b = builds[k];
+      if (b.type === 'infFurnace' || b.type === 'furnace' || b.type === 'chest') { openBoxModal(b); return; }
+      delete builds[k];
       inv[b.type] = (inv[b.type] || 0) + 1;
-      addFloat(c * TILE + 24, r * TILE, 'Собрано: ' + (RES_INFO[b.type]?.name || b.type), '#e2e8f0');
-      syncWorldCloud(true); updHUD(); renderHotbar();
-      return;
+      addFloat(c * TILE + 24, r * TILE, 'Снято: ' + (ITEMS[b.type]?.name || b.type), '#cbd5e1');
+      saveLocal(); renderHotbar(); return;
     }
-    const tile = world[r]?.[c];
-    if (tile && tile !== 'water') {
-      if (tile === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Для нефти нужен Нефтенасос 🛢️!', '#c084fc'); return; }
-      const mult = (Math.random() < (skills.doubleOre || 0) * 0.15) ? 2 : 1;
-      const dropMap = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', stone: 'stone', goldOre: 'goldOre', diamondOre: 'diamondOre', wood: 'wood' };
-      const out = dropMap[tile];
-      if (out) {
-        inv[out] = (inv[out] || 0) + mult;
-        addFloat(c * TILE + 24, r * TILE, '+' + mult + ' ' + (RES_INFO[out]?.ico || ''), '#fde047');
-        addBurst(c * TILE + 24, r * TILE + 24, '#fbbf24', 6);
-        gainXp(4);
-        if (tile !== 'wood') world[r][c] = null;
-        updHUD(); renderHotbar();
-      }
-      return;
-    }
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const e = enemies[i];
-      if (Math.hypot(e.x - wx, e.y - wy) < 34) {
-        const dmg = 22 + (upgrades.pistolLvl || 0) * 10;
-        e.hp -= dmg; addFloat(e.x, e.y - 20, '-' + dmg, '#f87171');
-        if (e.hp <= 0) { enemies.splice(i, 1); coins += 8; inv.emerald = (inv.emerald || 0) + 1; gainXp(25); addFloat(e.x, e.y - 28, '+8 🪙 +1 💚', '#4ade80'); updHUD(); renderHotbar(); }
-        return;
-      }
+    const t = map[r][c];
+    if (t === 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Нефть качает Нефтенасос 🛢️!', '#c084fc'); return; }
+    if (t === 'water') { inv.rawWater = (inv.rawWater || 0) + 1; addFloat(c * TILE + 24, r * TILE, '+1 🌊', '#38bdf8'); renderHotbar(); return; }
+    if (t) {
+      inv[t] = (inv[t] || 0) + 1;
+      addFloat(c * TILE + 24, r * TILE, '+1 ' + (ITEMS[t]?.ico || ''), '#fde047');
+      if (t !== 'wood') map[r][c] = null;
+      saveLocal(); renderHotbar(); return;
     }
     return;
   }
 
-  if (FOOD_IDS.has(selTool) || selTool === 'cleanWater') { eatItem(selTool); return; }
-  if (selTool === 'pistol') { shootPistol(); return; }
-  if (selTool === 'lumberBotBox' && (inv.lumberBotBox || 0) > 0) { inv.lumberBotBox--; lumberBots.push({ x: c * TILE + 24, y: r * TILE + 24, timer: 0 }); addFloat(c * TILE + 24, r * TILE, '🤖 Дровосек запущен!', '#4ade80'); updHUD(); renderHotbar(); return; }
-  if (selTool === 'farmerBotBox' && (inv.farmerBotBox || 0) > 0) { inv.farmerBotBox--; farmerBots.push({ x: c * TILE + 24, y: r * TILE + 24, timer: 0 }); addFloat(c * TILE + 24, r * TILE, '🌾 Фермер запущен!', '#4ade80'); updHUD(); renderHotbar(); return; }
-  if (selTool === 'wheatSeed' && (inv.wheatSeed || 0) > 0 && !world[r][c]) { inv.wheatSeed--; world[r][c] = 'wheatCrop'; addFloat(c * TILE + 24, r * TILE, '🌾 Посажено!', '#86efac'); updHUD(); renderHotbar(); return; }
-  if (world[r]?.[c] === 'wheatCrop') { world[r][c] = null; inv.wheat = (inv.wheat || 0) + 2; inv.wheatSeed = (inv.wheatSeed || 0) + 1; gainXp(5); updHUD(); renderHotbar(); return; }
-  if (world[r]?.[c] === 'water' && selTool !== 'pump' && selTool !== 'bridge') { inv.rawWater = (inv.rawWater || 0) + 1; addFloat(c * TILE + 24, r * TILE, '+1 🌊', '#38bdf8'); updHUD(); renderHotbar(); return; }
+  if (tool === 'pistol') { shoot(); return; }
+  if (tool === 'cleanWater') { inv.cleanWater--; food = Math.min(100, food + 20); addFloat(player.x, player.y - 24, '💧 +20%', '#38bdf8'); updHUD(); renderHotbar(); return; }
+  if (tool === 'berry') { inv.berry--; food = Math.min(100, food + 15); addFloat(player.x, player.y - 24, '🫐 +15%', '#4ade80'); updHUD(); renderHotbar(); return; }
 
-  if (PLACEABLE_IDS.has(selTool) && (inv[selTool] || 0) > 0 && !buildings[k]) {
-    const t = world[r]?.[c];
-    if ((selTool === 'pump' || selTool === 'bridge') && t !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
-    if (selTool !== 'pump' && selTool !== 'bridge' && t === 'water') return;
-    if (selTool === 'pumpjack' && t !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
-    inv[selTool]--;
-    buildings[k] = { type: selTool, c, r, dir, hp: 120, timer: 0, netProd: 0, netUse: 0, netEff: 1 };
-    addFloat(c * TILE + 24, r * TILE, 'Построено: ' + (RES_INFO[selTool]?.name || selTool), '#93c5fd');
-    syncWorldCloud(true); updHUD(); renderHotbar();
+  const it = ITEMS[tool];
+  if (it && it.place && (inv[tool] || 0) > 0 && !builds[k]) {
+    const t = map[r][c];
+    if ((tool === 'pump' || tool === 'bridge') && t !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Ставится только на воду 🌊!', '#38bdf8'); return; }
+    if (tool !== 'pump' && tool !== 'bridge' && t === 'water') return;
+    if (tool === 'pumpjack' && t !== 'oilSpot') { addFloat(c * TILE + 24, r * TILE, 'Ставь только на нефть 🛢️!', '#f87171'); return; }
+    inv[tool]--;
+    builds[k] = { type: tool, c, r, dir, hp: tool === 'wall' ? 260 : 120, timer: 0 };
+    addFloat(c * TILE + 24, r * TILE, 'Построено: ' + it.name, '#93c5fd');
+    saveLocal(); renderHotbar();
   }
 }
 
-canvas.addEventListener('mousedown', e => {
-  const rect = canvas.getBoundingClientRect();
-  tryActionAt(e.clientX - rect.left + cam.x, e.clientY - rect.top + cam.y, e.button === 2);
+cv.addEventListener('mousedown', e => {
+  const rect = cv.getBoundingClientRect();
+  actAt(e.clientX - rect.left + cam.x, e.clientY - rect.top + cam.y, e.button === 2);
 });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keydown', e => {
   if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (e.key >= '1' && e.key <= '9') { selSlot = Number(e.key) - 1; selTool = hotbarSlots[selSlot] || 'pickaxe'; renderHotbar(); }
-  if (k === 'r') rotateDir();
-  if (k === 'e') openInventoryModal();
-  if (k === 'g') pickupNearbyDrops(true);
-  if (k === 'f') shootPistol();
-  if (k === ' ') { e.preventDefault(); startMiningUnderPlayer(); }
+  if (e.key >= '1' && e.key <= '9') { sel = Number(e.key) - 1; renderHotbar(); }
+  if (k === 'r') rotDir();
+  if (k === 'e') openInv();
+  if (k === 'g') pickupDrops(true);
+  if (k === 'f') shoot();
+  if (k === ' ') { e.preventDefault(); mineUnder(); }
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-function updatePowerNetwork() {
-  let prod = 0, use = 0;
-  const hr = Math.floor(dayTime / 60) % 24;
-  const isNight = hr >= 20 || hr < 6;
-  Object.values(buildings).forEach(b => {
-    if (b.type === 'solar') { const p = isNight ? 4 : 25; prod += p; b.netProd = p; b.netUse = 0; }
-    else if (b.type === 'windmill') { prod += 18; b.netProd = 18; b.netUse = 0; }
-    else if (['drill', 'pumpjack', 'turret', 'refinery', 'charger', 'grinder'].includes(b.type)) { use += 10; b.netProd = 0; b.netUse = 10; }
-  });
-  const eff = use <= 0 ? 1 : Math.min(1, prod / use);
-  Object.values(buildings).forEach(b => { b.netEff = eff; });
-}
-
-function stepSimulation(dt) {
-  if (!serverId) return;
-  dayTime = (dayTime + dt * 4) % (24 * 60);
+function step(dt) {
+  if (!srvId) return;
+  dayMin = (dayMin + dt * 4) % (24 * 60);
 
   let vx = 0, vy = 0;
   if (keys['w'] || keys['arrowup']) vy -= 1;
@@ -942,174 +546,166 @@ function stepSimulation(dt) {
   if (keys['d'] || keys['arrowright']) vx += 1;
   if (vx || vy) {
     const len = Math.hypot(vx, vy);
-    const spd = 175 * (1 + (skills.moveSpeed || 0) * 0.1);
-    const nx = player.x + (vx / len) * spd * dt;
-    const ny = player.y + (vy / len) * spd * dt;
+    const nx = player.x + (vx / len) * 185 * dt;
+    const ny = player.y + (vy / len) * 185 * dt;
     const nc = Math.floor(nx / TILE), nr = Math.floor(ny / TILE);
-    if (world[nr]?.[nc] !== 'water' || buildings[nc + '_' + nr]?.type === 'bridge') {
-      player.x = Math.max(24, Math.min(WORLD_W * TILE - 24, nx));
-      player.y = Math.max(24, Math.min(WORLD_H * TILE - 24, ny));
+    if (map[nr]?.[nc] !== 'water' || builds[nc + '_' + nr]?.type === 'bridge') {
+      player.x = Math.max(24, Math.min(COLS * TILE - 24, nx));
+      player.y = Math.max(24, Math.min(ROWS * TILE - 24, ny));
     }
     if (Math.abs(vx) >= Math.abs(vy)) dir = vx >= 0 ? 0 : 2;
     else dir = vy >= 0 ? 1 : 3;
-    document.getElementById('ui-dir').textContent = DIR_ARROWS[dir];
+    document.getElementById('ui-dir').textContent = ARROWS[dir];
   }
 
-  hunger = Math.max(0, hunger - dt * 0.25);
-  thirst = Math.max(0, thirst - dt * 0.35);
-  if (hunger <= 0 || thirst <= 0) hp = Math.max(0, hp - dt * 1.5);
+  food = Math.max(0, food - dt * 0.2);
+  if (food <= 0) hp = Math.max(0, hp - dt * 1.2);
   if (hp <= 0) {
-    hp = 100; hunger = 80; thirst = 80;
-    player.x = 27 * TILE + 24; player.y = 21 * TILE + 24;
-    addFloat(player.x, player.y - 30, '💫 Возрождение на базе', '#f87171');
+    hp = 100; food = 80;
+    player.x = 28 * TILE + 24; player.y = 21 * TILE + 24;
+    addFloat(player.x, player.y - 28, '💫 Возрождение на базе', '#f87171');
   }
 
-  updatePowerNetwork();
-
-  Object.entries(buildings).forEach(([k, b]) => {
+  Object.entries(builds).forEach(([k, b]) => {
     b.timer = (b.timer || 0) + dt;
     if (b.type === 'drill' && b.timer >= 2.2) {
       b.timer = 0;
-      const tile = world[b.r]?.[b.c];
-      const dropMap = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', stone: 'stone', goldOre: 'goldOre', diamondOre: 'diamondOre' };
-      if (dropMap[tile]) groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: dropMap[tile], cnt: 1, life: 25 });
+      const t = map[b.r]?.[b.c];
+      if (t && t !== 'water' && t !== 'oilSpot' && t !== 'wood') {
+        drops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, id: t, n: 1, life: 30 });
+      }
     }
-    if (b.type === 'pumpjack' && b.timer >= 2.5 && world[b.r]?.[b.c] === 'oilSpot') {
-      b.timer = 0; groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: 'crudeOil', cnt: 1, life: 25 });
+    if (b.type === 'pump' && b.timer >= 2.5 && map[b.r]?.[b.c] === 'water') {
+      b.timer = 0; drops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, id: 'rawWater', n: 1, life: 30 });
     }
-    if (b.type === 'pump' && b.timer >= 2.5 && world[b.r]?.[b.c] === 'water') {
-      b.timer = 0; groundDrops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, item: 'rawWater', cnt: 1, life: 25 });
+    if (b.type === 'pumpjack' && b.timer >= 2.5 && map[b.r]?.[b.c] === 'oilSpot') {
+      b.timer = 0; drops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, id: 'crudeOil', n: 1, life: 30 });
     }
-    if (b.type === 'belt' && b.timer >= 0.25) {
+    if (b.type === 'belt' && b.timer >= 0.2) {
       b.timer = 0;
-      const [dc, dr] = DIR_DELTA[b.dir || 0];
-      const nb = buildings[(b.c + dc) + '_' + (b.r + dr)];
+      const [dc, dr] = DIRS[b.dir || 0];
+      const cx = b.c * TILE + 24, cy = b.r * TILE + 24;
+      drops.forEach(d => {
+        if (Math.hypot(d.x - cx, d.y - cy) < 26) { d.x += dc * 16; d.y += dr * 16; }
+      });
+      const nb = builds[(b.c + dc) + '_' + (b.r + dr)];
       if (nb && nb.type === 'chest') {
-        const nearDrop = groundDrops.find(d => Math.hypot(d.x - (b.c * TILE + 24), d.y - (b.r * TILE + 24)) < 36);
-        if (nearDrop) {
-          nb.items = nb.items || {};
-          nb.items[nearDrop.item] = (nb.items[nearDrop.item] || 0) + nearDrop.cnt;
-          groundDrops.splice(groundDrops.indexOf(nearDrop), 1);
+        for (let i = drops.length - 1; i >= 0; i--) {
+          if (Math.hypot(drops[i].x - (nb.c * TILE + 24), drops[i].y - (nb.r * TILE + 24)) < 28) {
+            nb.items = nb.items || {};
+            nb.items[drops[i].id] = (nb.items[drops[i].id] || 0) + drops[i].n;
+            drops.splice(i, 1);
+          }
         }
       }
     }
     if (b.type === 'turret') {
       b.cd = Math.max(0, (b.cd || 0) - dt);
-      const target = enemies.find(e => Math.hypot(e.x - (b.c * TILE + 24), e.y - (b.r * TILE + 24)) < 220);
+      const target = bugs.find(bg => Math.hypot(bg.x - (b.c * TILE + 24), bg.y - (b.r * TILE + 24)) < 230);
       if (target && b.cd <= 0) {
-        b.cd = 0.7;
+        b.cd = 0.65;
         const bx = b.c * TILE + 24, by = b.r * TILE + 24;
-        const ang = Math.atan2(target.y - by, target.x - bx);
-        bullets.push({ x: bx, y: by, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380, dmg: 18 + (upgrades.turretLvl || 0) * 6, life: 0.8, fromPlayer: true });
+        const a = Math.atan2(target.y - by, target.x - bx);
+        bullets.push({ x: bx, y: by, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, dmg: 22, life: 0.8 });
       }
     }
   });
 
-  for (let i = groundDrops.length - 1; i >= 0; i--) {
-    const d = groundDrops[i]; d.life -= dt;
-    if (Math.hypot(d.x - player.x, d.y - player.y) < 34) {
-      inv[d.item] = (inv[d.item] || 0) + d.cnt;
-      addFloat(d.x, d.y - 12, '+' + d.cnt + ' ' + (RES_INFO[d.item]?.ico || ''), '#fde047');
-      groundDrops.splice(i, 1); updHUD(); renderHotbar(); continue;
+  pickupDrops(false);
+  for (let i = drops.length - 1; i >= 0; i--) { drops[i].life -= dt; if (drops[i].life <= 0) drops.splice(i, 1); }
+
+  const hr = Math.floor(dayMin / 60) % 24;
+  const night = hr >= 20 || hr < 6;
+  if (night && Date.now() > peaceUntil && bugs.length < 8 && Math.random() < dt * 0.4) {
+    const a = Math.random() * Math.PI * 2;
+    bugs.push({ x: player.x + Math.cos(a) * 440, y: player.y + Math.sin(a) * 440, hp: 60, atk: 0 });
+  }
+  if (!night || Date.now() <= peaceUntil) bugs = [];
+
+  bugs.forEach(bg => {
+    bg.atk = Math.max(0, (bg.atk || 0) - dt);
+    if (Math.hypot(player.x - bg.x, player.y - bg.y) <= 28) {
+      if (bg.atk <= 0) {
+        bg.atk = 1.0; hp = Math.max(0, hp - 12);
+        addFloat(player.x, player.y - 24, '🩸 -12 HP!', '#ef4444');
+      }
+      return;
     }
-    if (d.life <= 0) groundDrops.splice(i, 1);
-  }
-
-  lumberBots.forEach(bot => {
-    bot.timer += dt;
-    if (bot.timer >= 3.5) { bot.timer = 0; inv.wood = (inv.wood || 0) + 2; addFloat(bot.x, bot.y - 16, '+2 🪵', '#86efac'); updHUD(); renderHotbar(); }
-  });
-  farmerBots.forEach(bot => {
-    bot.timer += dt;
-    if (bot.timer >= 4.0) { bot.timer = 0; inv.wheat = (inv.wheat || 0) + 2; inv.berry = (inv.berry || 0) + 1; addFloat(bot.x, bot.y - 16, '+2 🌾', '#86efac'); updHUD(); renderHotbar(); }
-  });
-
-  const isNight = (Math.floor(dayTime / 60) % 24) >= 20 || (Math.floor(dayTime / 60) % 24) < 6;
-  if (isNight && Date.now() > peaceUntil && enemies.length < 10 && Math.random() < dt * 0.35) {
-    const ang = Math.random() * Math.PI * 2;
-    enemies.push({ x: player.x + Math.cos(ang) * 420, y: player.y + Math.sin(ang) * 420, hp: 55, spd: 68 });
-  }
-
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const e = enemies[i];
-    const ang = Math.atan2(player.y - e.y, player.x - e.x);
-    e.x += Math.cos(ang) * e.spd * dt; e.y += Math.sin(ang) * e.spd * dt;
-    if (Math.hypot(e.x - player.x, e.y - player.y) < 26) {
-      hp = Math.max(0, hp - dt * 14);
+    const a = Math.atan2(player.y - bg.y, player.x - bg.x);
+    const nx = bg.x + Math.cos(a) * 78 * dt, ny = bg.y + Math.sin(a) * 78 * dt;
+    const bc = Math.floor(nx / TILE), br = Math.floor(ny / TILE);
+    const wall = builds[bc + '_' + br];
+    if (wall && wall.type !== 'bridge') {
+      if (bg.atk <= 0) {
+        bg.atk = 1.0; wall.hp = (wall.hp || 120) - 20;
+        if (wall.hp <= 0) { delete builds[bc + '_' + br]; addFloat(bc * TILE + 24, br * TILE, '💥 Жук сломал постройку!', '#ef4444'); }
+      }
+    } else if (map[br]?.[bc] !== 'water') {
+      bg.x = nx; bg.y = ny;
     }
-  }
+  });
 
   for (let i = bullets.length - 1; i >= 0; i--) {
     const bl = bullets[i]; bl.x += bl.vx * dt; bl.y += bl.vy * dt; bl.life -= dt;
-    if (bl.fromPlayer) {
-      for (let j = enemies.length - 1; j >= 0; j--) {
-        const e = enemies[j];
-        if (Math.hypot(e.x - bl.x, e.y - bl.y) < 22) {
-          e.hp -= bl.dmg; bl.life = 0;
-          addFloat(e.x, e.y - 18, '-' + bl.dmg, '#fde047');
-          if (e.hp <= 0) {
-            enemies.splice(j, 1); coins += 8; inv.emerald = (inv.emerald || 0) + 1;
-            gainXp(25); addFloat(e.x, e.y - 26, '+8 🪙 +1 💚', '#4ade80'); updHUD(); renderHotbar();
-          }
-          break;
+    for (let j = bugs.length - 1; j >= 0; j--) {
+      const bg = bugs[j];
+      if (Math.hypot(bg.x - bl.x, bg.y - bl.y) < 22) {
+        bg.hp -= bl.dmg; bl.life = 0;
+        addFloat(bg.x, bg.y - 16, '-' + bl.dmg, '#fde047');
+        if (bg.hp <= 0) {
+          bugs.splice(j, 1); coins += 10; inv.emerald = (inv.emerald || 0) + 1;
+          addFloat(bg.x, bg.y - 24, '+10 🪙 +1 💚', '#4ade80'); renderHotbar();
         }
+        break;
       }
     }
     if (bl.life <= 0) bullets.splice(i, 1);
   }
 
   for (let i = floats.length - 1; i >= 0; i--) { floats[i].y -= 24 * dt; floats[i].life -= dt; if (floats[i].life <= 0) floats.splice(i, 1); }
-  for (let i = particles.length - 1; i >= 0; i--) { particles[i].x += particles[i].vx * dt; particles[i].y += particles[i].vy * dt; particles[i].life -= dt; if (particles[i].life <= 0) particles.splice(i, 1); }
 
-  cam.x = Math.max(0, Math.min(WORLD_W * TILE - canvas.width, player.x - canvas.width / 2));
-  cam.y = Math.max(0, Math.min(WORLD_H * TILE - canvas.height, player.y - canvas.height / 2));
+  cam.x = Math.max(0, Math.min(COLS * TILE - cv.width, player.x - cv.width / 2));
+  cam.y = Math.max(0, Math.min(ROWS * TILE - cv.height, player.y - cv.height / 2));
 }
 
-function drawWorld() {
-  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if (!world.length) return;
+function draw() {
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  ctx.fillStyle = '#090d14'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!map.length) return;
 
-  const c0 = Math.max(0, Math.floor(cam.x / TILE)), c1 = Math.min(WORLD_W - 1, Math.ceil((cam.x + canvas.width) / TILE));
-  const r0 = Math.max(0, Math.floor(cam.y / TILE)), r1 = Math.min(WORLD_H - 1, Math.ceil((cam.y + canvas.height) / TILE));
+  const c0 = Math.max(0, Math.floor(cam.x / TILE)), c1 = Math.min(COLS - 1, Math.ceil((cam.x + cv.width) / TILE));
+  const r0 = Math.max(0, Math.floor(cam.y / TILE)), r1 = Math.min(ROWS - 1, Math.ceil((cam.y + cv.height) / TILE));
 
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const sx = c * TILE - cam.x, sy = r * TILE - cam.y;
-      const t = world[r][c];
+      const t = map[r][c];
       ctx.fillStyle = t === 'water' ? '#0284c7' : ((r + c) % 2 === 0 ? '#16241b' : '#142018');
       ctx.fillRect(sx, sy, TILE, TILE);
       ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.strokeRect(sx, sy, TILE, TILE);
       if (t && t !== 'water') {
-        const ico = RES_INFO[t]?.ico || (t === 'wheatCrop' ? '🌾' : '🪨');
         ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(ico, sx + TILE / 2, sy + TILE / 2);
+        ctx.fillText(ITEMS[t]?.ico || '🪨', sx + TILE / 2, sy + TILE / 2);
       }
     }
   }
 
-  Object.values(buildings).forEach(b => {
+  Object.values(builds).forEach(b => {
     const sx = b.c * TILE - cam.x, sy = b.r * TILE - cam.y;
-    if (sx < -TILE || sy < -TILE || sx > canvas.width + TILE || sy > canvas.height + TILE) return;
     ctx.fillStyle = 'rgba(30,41,59,0.92)'; ctx.fillRect(sx + 4, sy + 4, TILE - 8, TILE - 8);
     ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(sx + 4, sy + 4, TILE - 8, TILE - 8);
-    ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(RES_INFO[b.type]?.ico || '🏗️', sx + TILE / 2, sy + TILE / 2);
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ITEMS[b.type]?.ico || '🏗️', sx + TILE / 2, sy + TILE / 2);
   });
 
-  groundDrops.forEach(d => {
+  drops.forEach(d => {
     ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(RES_INFO[d.item]?.ico || '📦', d.x - cam.x, d.y - cam.y);
+    ctx.fillText(ITEMS[d.id]?.ico || '📦', d.x - cam.x, d.y - cam.y);
   });
 
-  [...lumberBots, ...farmerBots].forEach(bot => {
-    ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('🤖', bot.x - cam.x, bot.y - cam.y);
-  });
-
-  enemies.forEach(e => {
+  bugs.forEach(bg => {
     ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('👾', e.x - cam.x, e.y - cam.y);
+    ctx.fillText('👾', bg.x - cam.x, bg.y - cam.y);
   });
 
   bullets.forEach(bl => {
@@ -1120,38 +716,30 @@ function drawWorld() {
   ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
   ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('🧑', px, py);
-  ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#fff';
-  ctx.fillText(playerNick, px, py - 24);
-
-  particles.forEach(pt => {
-    ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life * 2);
-    ctx.fillRect(pt.x - cam.x, pt.y - cam.y, 4, 4); ctx.globalAlpha = 1;
-  });
 
   floats.forEach(f => {
     ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x - cam.x, f.y - cam.y);
+    ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x - cam.x, f.y - cam.y);
   });
 
-  const hr = Math.floor(dayTime / 60) % 24;
+  const hr = Math.floor(dayMin / 60) % 24;
   if (hr >= 20 || hr < 6) {
     ctx.fillStyle = 'rgba(7, 13, 35, 0.42)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, cv.width, cv.height);
   }
 }
 
-let lastT = performance.now();
+let lastT = performance.now(), hudT = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-  stepSimulation(dt);
-  drawWorld();
+  step(dt);
+  draw();
+  hudT += dt; if (hudT >= 0.4) { hudT = 0; updHUD(); }
   requestAnimationFrame(loop);
-}
 }
 updHUD();
 renderHotbar();
 requestAnimationFrame(loop);
-
 </script>
 </body>
 </html>
