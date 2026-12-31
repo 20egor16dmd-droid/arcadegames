@@ -1094,7 +1094,6 @@ cv.addEventListener('mousedown', e => {
     buildings[k] = { type: selTool, c, r, dir, hp: 100 };
     recomputePowerGrid(); syncWorldCloud(true); gainXp(5); updHUD();
   }
-});
 
 function drawEngineerHand(ctx, x, y, ang, tool, swing, now) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
