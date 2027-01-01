@@ -521,17 +521,41 @@ async function autoBootstrapNewDevice() {
 async function updatePortalBadges() {
   try {
     const all = (typeof getU === 'function') ? getU() : {};
-    const nicks = Object.keys(all).filter(n => !all[n].banned);
+    const validNicksSet = new Set(Object.keys(all).filter(n => n && !all[n].banned));
+
+    // Загружаем все аккаунты из Supabase для единого счётчика на всех устройствах
+    try {
+      const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+      const resAcc = await fetch(SB_URL + '?player_id=like.ACC_*&select=player_id,save_data', { headers });
+      if (resAcc.ok) {
+        const rows = await resAcc.json();
+        rows.forEach(r => {
+          if (!r || !r.player_id) return;
+          const nick = decodeURIComponent(r.player_id.replace(/^ACC_/, ''));
+          try {
+            const uData = r.save_data ? JSON.parse(r.save_data) : {};
+            if (nick && !uData.banned) {
+              validNicksSet.add(nick);
+              if (!all[nick] && typeof setU === 'function') {
+                all[nick] = uData;
+              }
+            }
+          } catch (e) {}
+        });
+        if (typeof setU === 'function') setU(all);
+      }
+    } catch (e) {}
+
     const accEl = document.getElementById('ui-acc-count');
-    if (accEl) accEl.textContent = '👥 Аккаунтов: ' + nicks.length;
+    if (accEl) accEl.textContent = '👥 Аккаунтов: ' + validNicksSet.size;
 
     const now = Date.now();
     const onlineSet = new Set();
     const me = (typeof getActNick === 'function') ? getActNick() : null;
     if (me && me !== 'Гость') onlineSet.add(me);
 
-    nicks.forEach(n => {
-      if (all[n].online && all[n].lastSeen && (now - all[n].lastSeen) < 15000) {
+    validNicksSet.forEach(n => {
+      if (all[n] && all[n].online && all[n].lastSeen && (now - all[n].lastSeen) < 15000) {
         onlineSet.add(n);
       }
     });
