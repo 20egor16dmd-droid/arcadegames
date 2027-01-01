@@ -927,7 +927,7 @@ function step(dt) {
   const gens = allB.filter(b => b.type === 'windmill' || (b.type === 'solar' && !night) || b.type === 'pole');
   allB.forEach(b => {
     b.powered = gens.some(g => Math.hypot(g.c - b.c, g.r - b.r) <= 6);
-    const dVec = DIRS[b.dir || 0] ||;
+    const dVec = DIRS[b.dir || 0] || DIRS[0];
     const outX = (b.c + dVec[0]) * TILE + 24;
     const outY = (b.r + dVec[1]) * TILE + 24;
 
