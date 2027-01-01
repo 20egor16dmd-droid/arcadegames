@@ -482,22 +482,35 @@ function openFurnace(b) {
   if (!body) return;
   body.innerHTML =
     '<div class="craft-row"><div><b>🪨 Железо (' + (inv.ironOre || 0) + ') + ⚫ Уголь (' + (inv.coal || 0) + ') → 🔩 Плита</b></div>' +
-    '<button class="btn" style="border-color:#fb923c" onclick="smeltInFurnace(\'ironOre\',\'ironPlate\')">Переплавить</button></div>' +
+    '<button class="btn" style="border-color:#fb923c" onclick="smeltInFurnace(this)" data-ore="ironOre" data-out="ironPlate">Переплавить</button></div>' +
     '<div class="craft-row"><div><b>🟠 Медь (' + (inv.copperOre || 0) + ') + ⚫ Уголь (' + (inv.coal || 0) + ') → 🥉 Слиток</b></div>' +
-    '<button class="btn" style="border-color:#fb923c" onclick="smeltInFurnace(\'copperOre\',\'copperPlate\')">Переплавить</button></div>';
+    '<button class="btn" style="border-color:#fb923c" onclick="smeltInFurnace(this)" data-ore="copperOre" data-out="copperPlate">Переплавить</button></div>';
   document.getElementById('furn-modal').style.display = 'flex';
 }
 
-function smeltInFurnace(oreId, outId) {
-  if ((inv[oreId] || 0) <= 0 || (inv.coal || 0) <= 0) { alert('❌ Нужна 1 руда и 1 уголь!'); return; }
-  inv[oreId]--; inv.coal--; inv[outId] = (inv[outId] || 0) + 1;
-  saveLocal(); updHUD(); renderHotbar(); closeModals();
+function smeltInFurnace(btn) {
+  const oreId = btn.getAttribute('data-ore');
+  const outId = btn.getAttribute('data-out');
+  if ((inv[oreId] || 0) <= 0 || (inv.coal || 0) <= 0) {
+    alert('❌ Нужна 1 руда и 1 уголь!');
+    return;
+  }
+  inv[oreId]--;
+  inv.coal--;
+  inv[outId] = (inv[outId] || 0) + 1;
+  saveLocal();
+  updHUD();
+  renderHotbar();
+  addFloat(player.x, player.y - 24, '+1 ' + (ITEMS[outId]?.ico || '') + ' ' + (ITEMS[outId]?.name || ''), '#fb923c');
+  openFurnace();
 }
- function closeModals() {
+
+function closeModals() {
   document.getElementById('inv-modal').style.display = 'none';
   document.getElementById('fish-modal').style.display = 'none';
   document.getElementById('dev-modal').style.display = 'none';
-  const fm = document.getElementById('furn-modal'); if (fm) fm.style.display = 'none';
+  const fm = document.getElementById('furn-modal');
+  if (fm) fm.style.display = 'none';
   devOpen = false;
 }
 
