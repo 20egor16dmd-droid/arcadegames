@@ -477,6 +477,29 @@ function rotDir() {
  
   if (b) { b.dir = ((b.dir || 0) + 1) % 4; addFloat(c * TILE + 24, r * TILE, '🔄 ' + ARROWS[b.dir], '#38bdf8'); }
 }
+function openFurnace(b) {
+  const body = document.getElementById('furn-body');
+  if (!body) return;
+  body.innerHTML =
+    '<div class="craft-row"><div><b>🪨 Железо (' + (inv.ironOre || 0) + ') + ⚫ Уголь (' + (inv.coal || 0) + ') → 🔩 Плита</b></div>' +
+    '<button class="btn" style="border-color:#fb923c" onclick="smeltInFurnace(\'ironOre\',\'ironPlate\')">Переплавить</button></div>' +
+    '<div class="craft-row"><div><b>🟠 Медь (' + (inv.copperOre || 0) + ') + ⚫ Уголь (' + (inv.coal || 0) + ') → 🥉 Слиток</b></div>' +
+    '<button class="btn" style="border-color:#fb923c" onclick="smeltInFurnace(\'copperOre\',\'copperPlate\')">Переплавить</button></div>';
+  document.getElementById('furn-modal').style.display = 'flex';
+}
+
+function smeltInFurnace(oreId, outId) {
+  if ((inv[oreId] || 0) <= 0 || (inv.coal || 0) <= 0) { alert('❌ Нужна 1 руда и 1 уголь!'); return; }
+  inv[oreId]--; inv.coal--; inv[outId] = (inv[outId] || 0) + 1;
+  saveLocal(); updHUD(); renderHotbar(); closeModals();
+}
+ function closeModals() {
+  document.getElementById('inv-modal').style.display = 'none';
+  document.getElementById('fish-modal').style.display = 'none';
+  document.getElementById('dev-modal').style.display = 'none';
+  const fm = document.getElementById('furn-modal'); if (fm) fm.style.display = 'none';
+  devOpen = false;
+}
 
 function closeModals() {
   document.getElementById('inv-modal').style.display = 'none';
