@@ -299,6 +299,26 @@ function grantHeroTitle(targetNick) { grantDevTitle('hero', targetNick); }
 function grantTesterTitle(targetNick) { grantDevTitle('tester', targetNick); }
 function grantAdminTitle(targetNick) { grantDevTitle('admin', targetNick); }
 function grantOwnerTitle(targetNick) { grantDevTitle('owner', targetNick); }
+function syncPrefixFromStorage() {
+  const me = getTitlesUser();
+  if (!me || me === 'Гость') return;
+  const data = getMyTitlesData();
+  let tObj = TITLES_LIST.find(x => x.id === data.active);
+
+  if ((!tObj || !tObj.tag) && typeof getU === 'function') {
+    const u = getU()[me];
+    if (u && u.titlesData && u.titlesData.active) {
+      localStorage.setItem('gc_titles_' + me, JSON.stringify(u.titlesData));
+      tObj = TITLES_LIST.find(x => x.id === u.titlesData.active);
+    }
+  }
+
+  localStorage.setItem('gc_active_prefix', tObj ? tObj.tag : '');
+  localStorage.setItem('gc_active_prefix_col', tObj ? tObj.col : '#94a3b8');
+  renderTitleBadge();
+}
+
+window.addEventListener('DOMContentLoaded', syncPrefixFromStorage);
 
 setInterval(() => {
   trackPlaytimeAndTitles();
