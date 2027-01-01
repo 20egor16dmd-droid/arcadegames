@@ -2,835 +2,968 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Факторио 2D Онлайн</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Factorio 2D Online — Заводы, Боты, Рыбалка и Мультиплеер</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;user-select:none;font-family:'Segoe UI',system-ui,sans-serif}
-  body{background:#090d14;color:#f8fafc;overflow:hidden;width:100vw;height:100vh}
-  canvas{display:block;width:100%;height:100%;cursor:crosshair}
-  .hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;z-index:20;flex-wrap:wrap}
-  .grp{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto;align-items:center}
-  .pill{background:rgba(15,23,42,.92);border:1px solid #334155;padding:5px 9px;border-radius:10px;font-size:12px;font-weight:800}
-  .btn{background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:5px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;transition:.15s}
-  .btn:hover{background:#334155;border-color:#f59e0b}
-  .hotbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;background:rgba(15,23,42,.94);padding:6px;border-radius:14px;border:1px solid #334155;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.6)}
-  .slot{width:58px;height:58px;background:#0f172a;border:2px solid #334155;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
-  .slot.active{border-color:#f59e0b;background:#1e293b;box-shadow:0 0 10px rgba(245,158,11,.35)}
-  .modal{position:fixed;inset:0;background:rgba(2,6,23,.84);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
-  .box{background:#0f172a;border:2px solid #f59e0b;border-radius:16px;padding:16px;width:100%;max-width:650px;max-height:86vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.8)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin:8px 0}
-  .card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:6px;text-align:center;font-size:11px;font-weight:700}
-  .row{display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1px solid #334155;padding:7px 10px;border-radius:10px;gap:8px;margin-bottom:5px}
-  .in{background:#090d14;border:1px solid #475569;color:#fff;border-radius:8px;padding:5px 8px;font-size:12px;outline:none}
-  .chat{position:fixed;bottom:84px;left:12px;width:270px;background:rgba(15,23,42,.88);border:1px solid #334155;border-radius:12px;padding:7px;z-index:20;font-size:11px}
-  .msgs{height:72px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
-  .srv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-  .srv{background:#1e293b;border:2px solid #334155;border-radius:12px;padding:12px;cursor:pointer;color:#fff;text-align:left;transition:.15s}
-  .srv:hover{border-color:#f59e0b}
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { background: #090d14; color: #f8fafc; overflow: hidden; }
+  canvas#cv { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+  .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 20; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill { background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; padding: 6px 11px; border-radius: 12px; font-weight: 900; font-size: 12px; }
+  .btn { background: #1e293b; color: #f8fafc; border: 2px solid #475569; padding: 6px 11px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 12px; transition: .15s; }
+  .btn:hover { border-color: #38bdf8; }
+
+  .hotbar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(15, 23, 42, 0.94); border: 2px solid #475569; padding: 7px; border-radius: 16px; z-index: 20; }
+  .slot { width: 52px; height: 52px; background: #090d16; border: 2px solid #334155; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 22px; }
+  .slot.act { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); transform: translateY(-3px); }
+  .slot span { position: absolute; bottom: 2px; right: 5px; font-size: 11px; font-weight: 900; color: #fde047; }
+
+  .chat-box { position: fixed; bottom: 86px; left: 12px; width: 280px; z-index: 22; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+  .chat-log { max-height: 115px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; font-size: 12px; text-shadow: 0 1px 3px #000; background: rgba(9, 13, 22, 0.72); padding: 6px 8px; border-radius: 10px; border: 1px solid #1e293b; }
+  .chat-row { display: flex; gap: 4px; pointer-events: auto; }
+  .chat-in { flex: 1; background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; outline: none; user-select: text; }
+
+  .modal { position: fixed; inset: 0; background: rgba(2, 6, 15, 0.88); z-index: 40; display: none; align-items: center; justify-content: center; padding: 14px; }
+  .box { background: #0f172a; border: 2px solid #38bdf8; border-radius: 20px; padding: 18px; width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto; }
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+  .inv-card { background: #1e293b; border: 2px solid #334155; border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 11px; font-weight: 800; }
+  .inv-card:hover { border-color: #38bdf8; }
+  .craft-row { display: flex; justify-content: space-between; align-items: center; background: #1e293b; border: 1px solid #334155; padding: 8px 10px; border-radius: 12px; margin-top: 6px; gap: 8px; }
+  .srv-card { display: flex; justify-content: space-between; align-items: center; background: #1e293b; border: 2px solid #334155; padding: 12px 14px; border-radius: 14px; margin-top: 8px; cursor: pointer; }
+  .srv-card:hover { border-color: #38bdf8; }
+
+  .fish-bar { width: 100%; height: 24px; background: #090d16; border: 2px solid #38bdf8; border-radius: 12px; position: relative; overflow: hidden; margin: 14px 0; }
+  .fish-zone { position: absolute; top: 0; bottom: 0; background: rgba(74, 222, 128, 0.45); border-left: 2px solid #4ade80; border-right: 2px solid #4ade80; }
+  .fish-cur { position: absolute; top: 0; bottom: 0; width: 6px; background: #fde047; box-shadow: 0 0 8px #fde047; }
 </style>
 </head>
 <body>
 
-<div class="modal" id="srv-modal" style="display:flex">
-  <div class="box" style="max-width:480px;text-align:center">
-    <h2 style="color:#fde047">🏭 Факторио 2D Онлайн</h2>
-    <p style="color:#94a3b8;font-size:12px;margin-top:4px">Выбери сервер с общим миром и сохранением</p>
-    <div class="srv-grid">
-      <button class="srv" onclick="joinServer(1)"><b style="color:#4ade80">🟢 Сервер 1 — Альфа</b><div style="font-size:11px;color:#94a3b8">Основной завод</div></button>
-      <button class="srv" onclick="joinServer(2)"><b style="color:#38bdf8">🔵 Сервер 2 — Бета</b><div style="font-size:11px;color:#94a3b8">Свободная стройка</div></button>
-      <button class="srv" onclick="joinServer(3)"><b style="color:#f59e0b">🟠 Сервер 3 — Гамма</b><div style="font-size:11px;color:#94a3b8">Индустрия</div></button>
-      <button class="srv" onclick="joinServer(4)"><b style="color:#c084fc">🟣 Сервер 4 — Омега</b><div style="font-size:11px;color:#94a3b8">Песочница</div></button>
-    </div>
-    <button class="btn" style="margin-top:12px;width:100%" onclick="location.href='index.html'">← В главное меню</button>
-  </div>
-</div>
-
 <div class="hud">
   <div class="grp">
-    <button class="btn" onclick="saveLocal();location.href='index.html'">← Меню</button>
-    <div class="pill" style="color:#38bdf8" id="ui-srv">🌐 Сервер 1</div>
-    <div class="pill" style="color:#4ade80;cursor:pointer" id="ui-nick" onclick="changePlayerNick()" title="Нажми, чтобы сменить ник">👤 Игрок</div>
+    <button class="btn" onclick="location.href='index.html'">← В меню</button>
+    <div class="pill" style="color:#38bdf8" id="ui-srv">🌐 Сервер: —</div>
     <div class="pill" style="color:#fde047" id="ui-time">☀️ День 1 • 12:00</div>
-    <div class="pill" style="color:#f87171" id="ui-hp">❤️ 100%</div>
-    <div class="pill" style="color:#38bdf8" id="ui-shield">🛡️ 0</div>
-    <div class="pill" style="color:#fb923c" id="ui-food">🍖 100%</div>
+    <div class="pill" style="color:#f87171" id="ui-hp">❤️ 100</div>
+    <div class="pill" style="color:#38bdf8" id="ui-shield">💠 0</div>
+    <div class="pill" style="color:#fb923c" id="ui-food">🍖 100</div>
     <div class="pill" style="color:#fde047" id="ui-coins">🪙 0</div>
+    <div class="pill" style="color:#4ade80" id="ui-em">💚 0</div>
   </div>
   <div class="grp">
-    <button class="btn" style="border-color:#f59e0b;color:#fde047" onclick="openInv()">🎒 Инвентарь (E)</button>
-    <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="pickupDrops(true)">🧲 (G)</button>
-    <button class="btn" style="border-color:#fbbf24" onclick="mineUnder()">⛏️ Копать (Пробел)</button>
-    <button class="btn" style="border-color:#ef4444" onclick="shoot()">🔫 (F)</button>
-    <button class="btn" onclick="rotDir()">🔄 (<span id="ui-dir">→</span>)</button>
-    <button class="btn" style="border-color:#a855f7;color:#e9d5ff" onclick="openDev()">🛠️ Dev</button>
+    <button class="btn" style="border-color:#38bdf8;color:#7dd3fc" onclick="openInv()">🎒 Инвентарь и Крафт (E)</button>
+    <button class="btn" style="border-color:#fde047;color:#fef08a" onclick="pickupDrops(true)">🧲 Собрать (G)</button>
+    <button class="btn" style="border-color:#a855f7;color:#e9d5ff" onclick="rotDir()">🔄 Поворот (R)</button>
+    <button class="btn" style="border-color:#10b981;color:#6ee7b7" onclick="openDev()">🛠️ Dev</button>
   </div>
 </div>
 
-<div class="chat">
-  <div class="msgs" id="chat-msgs"></div>
-  <div style="display:flex;gap:4px">
-    <input class="in" id="chat-in" style="flex:1" placeholder="Чат..." onkeydown="if(event.key==='Enter')sendChat()">
+<div class="chat-box">
+  <div class="chat-log" id="chat-msgs"></div>
+  <div class="chat-row">
+    <input class="chat-in" id="chat-in" maxlength="70" placeholder="Сообщение в чат..." onkeydown="if(event.key==='Enter')sendChat()">
     <button class="btn" onclick="sendChat()">➤</button>
   </div>
 </div>
 
-<div class="modal" id="inv-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <h2 style="color:#fde047;font-size:18px">🎒 Рюкзак и Крафтер</h2>
-      <input class="in" id="inv-q" placeholder="🔍 Поиск..." oninput="openInv()">
-      <button class="btn" onclick="document.getElementById('inv-modal').style.display='none'">✕</button>
-    </div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0">
-      <button class="btn" onclick="invTab='all';openInv()">📦 Все</button>
-      <button class="btn" onclick="invTab='fac';openInv()">⚙️ Завод и Сеть</button>
-      <button class="btn" onclick="invTab='res';openInv()">🔩 Ресурсы и Еда</button>
-      <button class="btn" onclick="invTab='war';openInv()">🔫 Оборона и Броня</button>
-    </div>
-    <div style="font-size:11px;color:#94a3b8">Нажми цифру <b>1–9</b>, чтобы положить предмет в быстрый слот:</div>
-    <div class="grid" id="inv-grid"></div>
-    <h3 style="color:#38bdf8;font-size:14px;margin:8px 0">🔨 Крафт (×1 или ×5):</h3>
-    <div id="craft-list"></div>
-  </div>
-</div>
-
-<div class="modal" id="box-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box" style="max-width:480px">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#fde047;font-size:17px" id="box-title">Меню</h2>
-      <button class="btn" onclick="document.getElementById('box-modal').style.display='none'">✕</button>
-    </div>
-    <div id="box-body" style="margin-top:10px"></div>
-  </div>
-</div>
-
-<div class="modal" id="dev-modal" onclick="if(event.target===this)this.style.display='none'">
-  <div class="box" style="max-width:440px;border-color:#a855f7">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="color:#c084fc;font-size:17px">🛠️ Консоль разработчика</h2>
-      <button class="btn" onclick="document.getElementById('dev-modal').style.display='none'">✕</button>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
-      <div class="row" style="flex-direction:column;align-items:stretch">
-        <b style="color:#fde047;font-size:12px">1. Выдать предмет</b>
-        <div style="display:flex;gap:5px;margin-top:4px">
-          <select id="dev-sel" class="in" style="flex:1"></select>
-          <input id="dev-cnt" type="number" class="in" value="50" style="width:75px">
-          <button class="btn" style="border-color:#4ade80" onclick="devGive()">Выдать</button>
-        </div>
-      </div>
-      <div class="row" style="flex-direction:column;align-items:stretch">
-        <b style="color:#38bdf8;font-size:12px">2. Выключить монстров (мин.)</b>
-        <div style="display:flex;gap:5px;margin-top:4px;align-items:center">
-          <input id="dev-peace" type="number" class="in" value="15" style="width:75px">
-          <button class="btn" style="border-color:#38bdf8" onclick="devSetPeace()">Применить</button>
-          <span id="dev-peace-txt" style="font-size:11px;color:#94a3b8">Вкл.</span>
-        </div>
-      </div>
-      <div class="row" style="flex-direction:column;align-items:stretch">
-        <b style="color:#f87171;font-size:12px">3. Ресет инвентаря (ник)</b>
-        <div style="display:flex;gap:5px;margin-top:4px">
-          <input id="dev-nick" class="in" style="flex:1" placeholder="Ник (или пусто для себя)">
-          <button class="btn" style="border-color:#ef4444" onclick="devReset()">Сброс</button>
-        </div>
-      </div>
-      <div class="row">
-        <b style="color:#fbbf24;font-size:12px">4. День / Ночь</b>
-        <button class="btn" style="border-color:#f59e0b" onclick="devToggleDay()">Переключить</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="hotbar" id="hotbar"></div>
+
+<!-- Модалка выбора сервера -->
+<div class="modal" id="srv-modal" style="display:flex">
+  <div class="box" style="max-width:500px">
+    <h2 style="color:#38bdf8;font-size:20px">🏭 Factorio 2D Online — Выбор сервера</h2>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px">Выбери общий мир для игры с друзьями или создай свой сервер:</p>
+    <div id="srv-list"></div>
+    <div style="display:flex;gap:6px;margin-top:12px">
+      <input class="chat-in" id="new-srv-name" placeholder="Название нового сервера...">
+      <button class="btn" style="border-color:#4ade80;color:#86efac" onclick="createServer()">+ Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка инвентаря, крафта и магазина -->
+<div class="modal" id="inv-modal" onclick="if(event.target===this)closeModals()">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#38bdf8;font-size:18px">🎒 Инвентарь, Верстак и Торговец</h2>
+      <button class="btn" onclick="closeModals()">✕</button>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;margin-top:4px">Кликни по предмету, чтобы поставить его в активный слот 1–9:</p>
+    <div class="inv-grid" id="inv-grid"></div>
+
+    <h3 style="color:#fde047;font-size:15px;margin-top:14px">🔨 Крафт построек, техники и снаряжения:</h3>
+    <div id="craft-list"></div>
+
+    <h3 style="color:#4ade80;font-size:15px;margin-top:14px">🏪 Магазин за Монеты (🪙) и Изумруды (💚):</h3>
+    <div id="shop-list"></div>
+  </div>
+</div>
+
+<!-- Модалка рыбалки -->
+<div class="modal" id="fish-modal" onclick="if(event.target===this){fishing=null;closeModals();}">
+  <div class="box" style="max-width:420px;text-align:center">
+    <h2 style="color:#38bdf8;font-size:18px">🎣 Рыбалка</h2>
+    <div id="fish-body" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- Модалка Dev -->
+<div class="modal" id="dev-modal" onclick="if(event.target===this)closeModals()">
+  <div class="box" style="max-width:420px;border-color:#10b981">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#34d399;font-size:17px">🛠️ Консоль разработчика</h2>
+      <button class="btn" onclick="closeModals()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+      <select id="dev-sel" class="chat-in"></select>
+      <input id="dev-cnt" type="number" class="chat-in" value="20" min="1" max="999">
+      <button class="btn" style="background:#16a34a;border-color:#4ade80" onclick="devGive()">🎁 Выдать предмет</button>
+      <div style="display:flex;gap:6px">
+        <input id="dev-peace" type="number" class="chat-in" value="10" min="1" max="120">
+        <button class="btn" style="border-color:#38bdf8" onclick="devSetPeace()">🕊️ Мирный режим (мин)</button>
+      </div>
+      <div id="dev-peace-txt" style="font-size:11px;color:#7dd3fc"></div>
+      <input id="dev-nick" class="chat-in" placeholder="Ник игрока для сброса...">
+      <button class="btn" style="background:#dc2626;border-color:#f87171" onclick="devReset()">🔄 Сбросить инвентарь игрока</button>
+    </div>
+  </div>
+</div>
+
 <canvas id="cv"></canvas>
 <script>
-const DB_URL = 'https://firebaseio.com';
+const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
+const SB_KEY = 'sb_publishable_QXY586Sa1wFYRAOvUCIU8A_m7ZnmkL9';
 const DEV_PIN = '44211';
-const TILE = 48, COLS = 56, ROWS = 42;
-const ARROWS = ['→', '↓', '←', '↑'];
+const TILE = 48, COLS = 70, ROWS = 52;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const ARROWS = ['➡️', '⬇️', '⬅️', '⬆️'];
 const ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 
 const ITEMS = {
-  pickaxe:    { name: 'Кирка 1 ур.',     ico: '⛏️', cat: 'fac', place: false },
-  rod:        { name: 'Удочка',          ico: '🎣', cat: 'fac', place: false },
-  book:       { name: 'Книга с пером',   ico: '📖', cat: 'fac', place: false },
-  pistol:     { name: 'Пистолет',        ico: '🔫', cat: 'war', place: false },
-  ammo:       { name: 'Патроны',         ico: '🔸', cat: 'war', place: false },
-  exoSuit:    { name: 'Экзоскелет',      ico: '🦿', cat: 'war', place: false },
-  shieldMk:   { name: 'Энергощит',       ico: '💠', cat: 'war', place: false },
-  infFurnace: { name: 'Вечная печь',     ico: '💠', cat: 'fac', place: true },
-  furnace:    { name: 'Печь',            ico: '🔥', cat: 'fac', place: true },
-  drill:      { name: 'Бур',             ico: '⚙️', cat: 'fac', place: true },
-  pump:       { name: 'Водонасос',       ico: '🚰', cat: 'fac', place: true },
-  pumpjack:   { name: 'Нефтенасос',      ico: '🛢️', cat: 'fac', place: true },
-  belt:       { name: 'Конвейер',        ico: '➡️', cat: 'fac', place: true },
-  inserter:   { name: 'Манипулятор',     ico: '🦾', cat: 'fac', place: true },
-  assembler:  { name: 'Сбор. автомат',   ico: '🏭', cat: 'fac', place: true },
-  chest:      { name: 'Сундук',          ico: '📦', cat: 'fac', place: true },
-  vending:    { name: 'Торг. автомат',   ico: '🏪', cat: 'fac', place: true },
-  sign:       { name: 'Табличка',        ico: '🪧', cat: 'fac', place: true },
-  farmPlot:   { name: 'Грядка',          ico: '🌱', cat: 'fac', place: true },
-  kitchen:    { name: 'Кухня',           ico: '🍳', cat: 'fac', place: true },
-  windmill:   { name: 'Ветряк',          ico: '🌬️', cat: 'fac', place: true },
-  solar:      { name: 'Солн. панель',    ico: '☀️', cat: 'fac', place: true },
-  pole:       { name: 'Опора ЛЭП',       ico: '⚡', cat: 'fac', place: true },
-  lamp:       { name: 'Фонарь',          ico: '💡', cat: 'fac', place: true },
-  charger:    { name: 'Зарядка ботов',   ico: '🔋', cat: 'fac', place: true },
-  bridge:     { name: 'Мост',            ico: '🌉', cat: 'fac', place: true },
-  wall:       { name: 'Стена',           ico: '🧱', cat: 'war', place: true },
-  codeGate:   { name: 'Кодовые ворота',  ico: '🚪', cat: 'war', place: true },
-  turret:     { name: 'Турель',          ico: '🎯', cat: 'war', place: true },
-  lumberBot:  { name: 'Бот-дровосек',    ico: '🪓', cat: 'fac', place: false },
-  farmerBot:  { name: 'Бот-фермер',      ico: '🧑‍🌾', cat: 'fac', place: false },
-  minerBot:   { name: 'Бот-шахтёр',      ico: '⛏️', cat: 'fac', place: false },
-  repairBot:  { name: 'Бот-ремонтник',   ico: '🔧', cat: 'fac', place: false },
-  guardBot:   { name: 'Боевой дрон',     ico: '🛡️', cat: 'war', place: false },
-  ironOre:    { name: 'Жел. руда',       ico: '🥉', cat: 'res', place: false },
-  copperOre:  { name: 'Мед. руда',       ico: '🟠', cat: 'res', place: false },
-  coal:       { name: 'Уголь',           ico: '⚫', cat: 'res', place: false },
-  wood:       { name: 'Дерево',          ico: '🌲', cat: 'res', place: false },
-  ironPlate:  { name: 'Железо',          ico: '🔩', cat: 'res', place: false },
-  copperPlate:{ name: 'Медь',            ico: '🔶', cat: 'res', place: false },
-  gear:       { name: 'Шестерня',        ico: '⚙',  cat: 'res', place: false },
-  circuit:    { name: 'Плата',           ico: '🟩', cat: 'res', place: false },
-  battery:    { name: 'Батарея',         ico: '🔋', cat: 'res', place: false },
-  crudeOil:   { name: 'Нефть',           ico: '🛢️', cat: 'res', place: false },
-  rawWater:   { name: 'Сырая вода',      ico: '🌊', cat: 'res', place: false },
-  cleanWater: { name: 'Чистая вода',     ico: '💧', cat: 'res', place: false },
-  wheatSeed:  { name: 'Сем. пшеницы',    ico: '🌾', cat: 'res', place: false },
-  berrySeed:  { name: 'Сем. ягод',       ico: '🫐', cat: 'res', place: false },
-  wheat:      { name: 'Пшеница',         ico: '🌾', cat: 'res', place: false },
-  berry:      { name: 'Ягоды',           ico: '🫐', cat: 'res', place: false },
-  bread:      { name: 'Хлеб',            ico: '🍞', cat: 'res', place: false },
-  berryPie:   { name: 'Пирог',           ico: '🥧', cat: 'res', place: false },
-  rawFish:    { name: 'Сырая рыба',      ico: '🐟', cat: 'res', place: false },
-  goldFish:   { name: 'Золотая рыба',    ico: '🐠', cat: 'res', place: false },
-  cookedFish: { name: 'Жареная рыба',    ico: '🍣', cat: 'res', place: false },
-  emerald:    { name: 'Изумруд',         ico: '💚', cat: 'res', place: false }
+  wood:       { ico: '🪵', name: 'Дерево' },
+  ironOre:    { ico: '🪨', name: 'Железная руда' },
+  copperOre:  { ico: '🟠', name: 'Медная руда' },
+  coal:       { ico: '⚫', name: 'Уголь' },
+  ironPlate:  { ico: '🔩', name: 'Железная плита' },
+  copperPlate:{ ico: '🥉', name: 'Медный слиток' },
+  gear:       { ico: '⚙️', name: 'Шестерня' },
+  wire:       { ico: '➰', name: 'Медный провод' },
+  circuit:    { ico: '📟', name: 'Микросхема' },
+  battery:    { ico: '🔋', name: 'Батарея' },
+  crudeOil:   { ico: '🛢️', name: 'Сырая нефть' },
+  rawWater:   { ico: '💧', name: 'Вода' },
+  wheat:      { ico: '🌾', name: 'Пшеница' },
+  berry:      { ico: '🍓', name: 'Ягода' },
+  bread:      { ico: '🍞', name: 'Хлеб' },
+  berryPie:   { ico: '🥧', name: 'Ягодный пирог' },
+  rawFish:    { ico: '🐟', name: 'Сырая рыба' },
+  cookedFish: { ico: '🍣', name: 'Жареная рыба' },
+  emerald:    { ico: '💚', name: 'Изумруд' },
+  ammo:       { ico: '🔸', name: 'Патроны' },
+  pistol:     { ico: '🔫', name: 'Пистолет' },
+  rod:        { ico: '🎣', name: 'Удочка' },
+  book:       { ico: '📕', name: 'Книга рецептов' },
+  exoSuit:    { ico: '🦾', name: 'Экзоскелет (+скорость)' },
+  shieldMk:   { ico: '🛡️', name: 'Энергощит (автозаряд)' },
+  drill:      { ico: '⛏️', name: 'Авто-бур', place: true },
+  furnace:    { ico: '🔥', name: 'Плавильня', place: true },
+  infFurnace: { ico: '💠', name: 'Квантовая печь', place: true },
+  belt:       { ico: '⏩', name: 'Конвейер', place: true },
+  windmill:   { ico: '🌬️', name: 'Ветряк (ток)', place: true },
+  solar:      { ico: '☀️', name: 'Солнечная панель', place: true },
+  pole:       { ico: '⚡', name: 'ЛЭП столбик', place: true },
+  pump:       { ico: '🚰', name: 'Водяная помпа', place: true },
+  pumpjack:   { ico: '🏗️', name: 'Нефтяная вышка', place: true },
+  turret:     { ico: '🗼', name: 'Авто-турель', place: true },
+  wall:       { ico: '🧱', name: 'Каменная стена', place: true },
+  codeGate:   { ico: '🔐', name: 'Кодовые ворота', place: true },
+  bridge:     { ico: '🌉', name: 'Мост через воду', place: true },
+  farmPlot:   { ico: '🌱', name: 'Грядка', place: true },
+  kitchen:    { ico: '🍳', name: 'Полевая кухня', place: true },
+  charger:    { ico: '🔌', name: 'Зарядка ботов', place: true },
+  sign:       { ico: '🪧', name: 'Табличка', place: true },
+  lumberBot:  { ico: '🤖', name: 'Бот-лесоруб' },
+  minerBot:   { ico: '🦾', name: 'Бот-шахтёр' },
+  farmerBot:  { ico: '🚜', name: 'Бот-фермер' },
+  repairBot:  { ico: '🩺', name: 'Бот-медик' },
+  guardBot:   { ico: '🛡️', name: 'Боевой дрон' }
 };
 
 const RECIPES = [
-  { out: 'ammo',       n: 20, cost: { ironPlate: 1, copperPlate: 1 } },
-  { out: 'pistol',     n: 1,  cost: { ironPlate: 5, gear: 2 } },
-  { out: 'rod',        n: 1,  cost: { wood: 4, ironPlate: 1 } },
-  { out: 'book',       n: 1,  cost: { wood: 3 } },
-  { out: 'sign',       n: 2,  cost: { wood: 2 } },
-  { out: 'gear',       n: 2,  cost: { ironPlate: 2 } },
-  { out: 'circuit',    n: 1,  cost: { ironPlate: 1, copperPlate: 2 } },
-  { out: 'battery',    n: 2,  cost: { copperPlate: 2, coal: 1 } },
-  { out: 'belt',       n: 4,  cost: { ironPlate: 1, gear: 1 } },
-  { out: 'inserter',   n: 2,  cost: { ironPlate: 2, gear: 2 } },
-  { out: 'assembler',  n: 1,  cost: { ironPlate: 8, gear: 4, circuit: 3 } },
-  { out: 'drill',      n: 1,  cost: { ironPlate: 4, gear: 3 } },
-  { out: 'furnace',    n: 1,  cost: { ironPlate: 4, coal: 2 } },
-  { out: 'infFurnace', n: 1,  cost: { ironPlate: 12, circuit: 4 } },
-  { out: 'chest',      n: 1,  cost: { wood: 6 } },
-  { out: 'vending',    n: 1,  cost: { ironPlate: 6, copperPlate: 4, circuit: 2 } },
-  { out: 'pump',       n: 1,  cost: { ironPlate: 4, gear: 2 } },
-  { out: 'pumpjack',   n: 1,  cost: { ironPlate: 6, gear: 4, circuit: 2 } },
-  { out: 'bridge',     n: 3,  cost: { wood: 4, ironPlate: 1 } },
-  { out: 'farmPlot',   n: 2,  cost: { wood: 4 } },
-  { out: 'kitchen',    n: 1,  cost: { wood: 6, ironPlate: 3 } },
-  { out: 'windmill',   n: 1,  cost: { wood: 6, ironPlate: 3 } },
-  { out: 'solar',      n: 1,  cost: { copperPlate: 5, circuit: 2 } },
-  { out: 'pole',       n: 2,  cost: { wood: 2, copperPlate: 2 } },
-  { out: 'lamp',       n: 2,  cost: { ironPlate: 2, copperPlate: 1 } },
-  { out: 'charger',    n: 1,  cost: { ironPlate: 5, copperPlate: 4 } },
-  { out: 'wall',       n: 4,  cost: { ironPlate: 2 } },
-  { out: 'codeGate',   n: 1,  cost: { ironPlate: 6, circuit: 1 } },
-  { out: 'turret',     n: 1,  cost: { ironPlate: 8, gear: 4, circuit: 2 } },
-  { out: 'exoSuit',    n: 1,  cost: { ironPlate: 10, gear: 6, circuit: 4 } },
-  { out: 'shieldMk',   n: 1,  cost: { copperPlate: 8, circuit: 5, battery: 4 } },
-  { out: 'lumberBot',  n: 1,  cost: { ironPlate: 8, gear: 4, circuit: 3 } },
-  { out: 'farmerBot',  n: 1,  cost: { ironPlate: 8, gear: 4, circuit: 3 } },
-  { out: 'minerBot',   n: 1,  cost: { ironPlate: 10, gear: 5, circuit: 3 } },
-  { out: 'repairBot',  n: 1,  cost: { copperPlate: 8, gear: 4, circuit: 3 } },
-  { out: 'guardBot',   n: 1,  cost: { ironPlate: 10, circuit: 4, ammo: 20 } },
-  { out: 'wheatSeed',  n: 2,  cost: { wheat: 1 } },
-  { out: 'berrySeed',  n: 2,  cost: { berry: 1 } },
-  { out: 'cleanWater', n: 1,  cost: { rawWater: 1, coal: 1 } }
+  { out: 'ironPlate',   n: 1, cost: { ironOre: 1, coal: 1 } },
+  { out: 'copperPlate', n: 1, cost: { copperOre: 1, coal: 1 } },
+  { out: 'gear',        n: 2, cost: { ironPlate: 2 } },
+  { out: 'wire',        n: 2, cost: { copperPlate: 1 } },
+  { out: 'circuit',     n: 1, cost: { ironPlate: 1, wire: 3 } },
+  { out: 'battery',     n: 1, cost: { copperPlate: 2, coal: 2 } },
+  { out: 'ammo',        n: 8, cost: { ironPlate: 1, copperPlate: 1 } },
+  { out: 'pistol',      n: 1, cost: { ironPlate: 5, gear: 3 } },
+  { out: 'rod',         n: 1, cost: { wood: 3, wire: 1 } },
+  { out: 'belt',        n: 4, cost: { ironPlate: 1, gear: 1 } },
+  { out: 'drill',       n: 1, cost: { ironPlate: 4, gear: 3 } },
+  { out: 'furnace',     n: 1, cost: { ironOre: 4, wood: 4 } },
+  { out: 'windmill',    n: 1, cost: { wood: 5, gear: 2, wire: 2 } },
+  { out: 'solar',       n: 1, cost: { circuit: 3, copperPlate: 4 } },
+  { out: 'pole',        n: 2, cost: { wood: 2, wire: 2 } },
+  { out: 'pump',        n: 1, cost: { ironPlate: 3, gear: 2 } },
+  { out: 'pumpjack',    n: 1, cost: { ironPlate: 8, gear: 5, circuit: 2 } },
+  { out: 'turret',      n: 1, cost: { ironPlate: 6, gear: 4, circuit: 2 } },
+  { out: 'wall',        n: 4, cost: { ironOre: 2 } },
+  { out: 'codeGate',    n: 1, cost: { ironPlate: 4, circuit: 1 } },
+  { out: 'bridge',      n: 2, cost: { wood: 4 } },
+  { out: 'farmPlot',    n: 2, cost: { wood: 4 } },
+  { out: 'kitchen',     n: 1, cost: { ironPlate: 4, coal: 2 } },
+  { out: 'charger',     n: 1, cost: { circuit: 2, battery: 2 } },
+  { out: 'sign',        n: 1, cost: { wood: 2 } },
+  { out: 'bread',       n: 1, cost: { wheat: 3 } },
+  { out: 'berryPie',    n: 1, cost: { wheat: 2, berry: 3 } },
+  { out: 'cookedFish',  n: 1, cost: { rawFish: 1, coal: 1 } },
+  { out: 'lumberBot',   n: 1, cost: { circuit: 3, gear: 4, battery: 1 } },
+  { out: 'minerBot',    n: 1, cost: { circuit: 4, gear: 5, battery: 1 } },
+  { out: 'farmerBot',   n: 1, cost: { circuit: 3, wood: 6, battery: 1 } },
+  { out: 'repairBot',   n: 1, cost: { circuit: 4, copperPlate: 4, battery: 1 } },
+  { out: 'guardBot',    n: 1, cost: { circuit: 5, ironPlate: 6, battery: 2 } },
+  { out: 'exoSuit',     n: 1, cost: { circuit: 8, ironPlate: 12, battery: 4 } },
+  { out: 'shieldMk',    n: 1, cost: { circuit: 10, copperPlate: 10, battery: 5 } }
+];
+ const SHOP_OFFERS = [
+  { id: 'ammo',      n: 16, cur: 'coins',   price: 25 },
+  { id: 'battery',   n: 3,  cur: 'coins',   price: 40 },
+  { id: 'circuit',   n: 4,  cur: 'coins',   price: 60 },
+  { id: 'cookedFish',n: 3,  cur: 'coins',   price: 30 },
+  { id: 'guardBot',  n: 1,  cur: 'emerald', price: 5 },
+  { id: 'exoSuit',   n: 1,  cur: 'emerald', price: 12 },
+  { id: 'shieldMk',  n: 1,  cur: 'emerald', price: 15 }
 ];
 
+const nick = localStorage.getItem('gc_active_user_v1') || ('Инженер_' + Math.floor(100 + Math.random() * 899));
+let srvId = null, map = [], builds = {}, drops = [], bugs = [], bullets = [], sparks = [], floats = [], bots = [];
+let player = { x: (COLS * TILE) / 2, y: (ROWS * TILE) / 2 }, dir = 0, sel = 0;
+let hp = 100, food = 100, shieldHp = 0, coins = Number(localStorage.getItem('gc_coins') || 0);
+let dayMin = 12 * 60, dayCount = 1, bloodMoon = false, bloodMoonBossSpawned = false;
+let peaceUntil = 0, devOpen = false, fishing = null, mining = null;
+let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, aimAngle = 0;
+
 function startInv() {
-  return { pickaxe: 1, pistol: 1, ammo: 50, infFurnace: 1, rod: 1, wheatSeed: 3, berrySeed: 2 };
+  return { pistol: 1, ammo: 24, rod: 1, drill: 1, furnace: 1, windmill: 1, bread: 3, wood: 10 };
 }
+let inv = startInv();
+let slots = ['pistol', 'rod', 'drill', 'furnace', 'windmill', 'belt', 'bread', 'wall', 'bridge'];
 
-function detectPlayerNick() {
-  const keysToTry = ['gc_active_user_v1', 'gc_user', 'userNick', 'nickname', 'playerNick', 'currentUser'];
-  for (const k of keysToTry) {
-    const raw = localStorage.getItem(k);
-    if (!raw) continue;
-    try {
-      const obj = JSON.parse(raw);
-      if (obj && typeof obj === 'object') {
-        const found = obj.nick || obj.nickname || obj.name || obj.login || obj.username;
-        if (found) return String(found);
-      }
-    } catch (e) {}
-    if (raw.trim() && !raw.startsWith('{')) return raw.trim();
-  }
-  return 'Инженер';
-}
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let cam = { x: 0, y: 0 }, lastT = performance.now();
+const keys = {};
 
-let srvId = 0, nick = detectPlayerNick();
-let inv = startInv(), slots = ['pickaxe', 'pistol', 'infFurnace', 'rod', null, null, null, null, null];
-let sel = 0, dir = 0, invTab = 'all', coins = 0, hp = 100, food = 100, shieldHp = 0;
-let map = [], builds = {}, drops = [], bugs = [], bullets = [], floats = [], sparks = [], bots = [], books = [];
-let player = { x: 28 * TILE + 24, y: 21 * TILE + 24 };
-let dayMin = 12 * 60, dayCount = 1, bloodMoon = false, peaceUntil = 0, devOpen = false, lastChat = '', fishing = null;
+cv.addEventListener('mousemove', e => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
 
-function changePlayerNick() {
-  const next = prompt('Введите ваш никнейм для чата и сервера:', nick);
-  if (!next || !next.trim()) return;
-  nick = next.trim();
-  localStorage.setItem('gc_active_user_v1', nick);
-  updHUD();
-  addFloat(player.x, player.y - 28, 'Ник изменён на ' + nick, '#38bdf8');
-}
-
-function addFloat(x, y, txt, col = '#fde047') { floats.push({ x, y, txt, col, life: 1.25 }); }
-function addSparks(x, y, col = '#fde047', cnt = 8) {
-  for (let i = 0; i < cnt; i++) {
-    const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 90;
-    sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.4 });
-  }
-}
-
-function genMap() {
-  map = Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => {
-    const d = Math.hypot(c - 28, r - 21);
-    if (d < 5) return null;
-    if (d > 20 && Math.random() < 0.28) return 'water';
-    return null;
-  }));
-  const veins = [
-    ['ironOre', 19, 16, 3], ['copperOre', 36, 16, 3], ['coal', 20, 27, 3],
-    ['wood', 24, 15, 3], ['wood', 33, 26, 3], ['oilSpot', 28, 11, 2]
-  ];
-  veins.forEach(([t, cx, cy, rad]) => {
-    for (let r = cy - rad; r <= cy + rad; r++) {
-      for (let c = cx - rad; c <= cx + rad; c++) {
-        if (r > 1 && r < ROWS - 1 && c > 1 && c < COLS - 1 && Math.hypot(c - cx, r - cy) <= rad && Math.random() < 0.72) {
-          map[r][c] = t;
-        }
-      }
+function getMyFacPrefix() {
+  const tag = localStorage.getItem('gc_active_prefix') || '';
+  const col = localStorage.getItem('gc_active_prefix_col') || '#fde047';
+  if (tag) return { tag, col };
+  try {
+    const tData = JSON.parse(localStorage.getItem('gc_titles_' + nick) || 'null');
+    if (tData && tData.active && typeof TITLES_LIST !== 'undefined') {
+      const found = TITLES_LIST.find(x => x.id === tData.active);
+      if (found) return { tag: found.tag, col: found.col };
     }
-  });
-  builds = {}; drops = []; bugs = []; bullets = []; bots = [];
+  } catch (e) {}
+  return { tag: '', col: '#fde047' };
+}
+
+function getServerTimeState() {
+  let srvOffset = 0;
+  const s = String(srvId || 'srv1');
+  for (let i = 0; i < s.length; i++) srvOffset += s.charCodeAt(i) * 37;
+  const totalGameMin = Math.floor((Date.now() / 1000) * 4) + srvOffset;
+  const curDayMin = totalGameMin % (24 * 60);
+  const curDayCount = Math.floor(totalGameMin / (24 * 60)) + 1;
+  return { curDayMin, curDayCount };
 }
 
 async function dbGet(path) {
-  try { const r = await fetch(DB_URL + path + '.json'); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  const id = path.replace(/^\//, '').replace(/\//g, '_');
+  try {
+    const res = await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(id) + '&select=save_data', {
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return (Array.isArray(rows) && rows[0] && rows[0].save_data) ? JSON.parse(rows[0].save_data) : null;
+  } catch (e) { return null; }
 }
-async function dbSet(path, val) {
-  try { await fetch(DB_URL + path + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(val) }); } catch (e) {}
+
+async function dbSet(path, obj) {
+  const id = path.replace(/^\//, '').replace(/\//g, '_');
+  const str = JSON.stringify(obj);
+  const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+  try {
+    const pRes = await fetch(SB_URL + '?player_id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers, body: JSON.stringify({ save_data: str }) });
+    if (pRes.ok) {
+      const upd = await pRes.json();
+      if (Array.isArray(upd) && upd.length > 0) return true;
+    }
+    const cRes = await fetch(SB_URL, { method: 'POST', headers: Object.assign({}, headers, { 'Prefer': 'return=minimal' }), body: JSON.stringify({ player_id: id, save_data: str }) });
+    return cRes.ok;
+  } catch (e) { return false; }
+}
+
+function genMap(seedStr) {
+  let seed = 1337;
+  for (let i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  map = [];
+  for (let r = 0; r < ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < COLS; c++) {
+      const v = rnd();
+      if (Math.hypot(c - COLS / 2, r - ROWS / 2) < 5) row.push('grass');
+      else if (v < 0.045) row.push('water');
+      else if (v < 0.085) row.push('ironOre');
+      else if (v < 0.12) row.push('copperOre');
+      else if (v < 0.15) row.push('coal');
+      else if (v < 0.165) row.push('oilSpot');
+      else if (v < 0.24) row.push('wood');
+      else row.push('grass');
+    }
+    map.push(row);
+  }
+}
+
+async function loadServerList() {
+  const listEl = document.getElementById('srv-list');
+  const srvs = (await dbGet('/fac2_servers')) || {
+    srv_main: { id: 'srv_main', name: 'Общий Завод #1 (Официальный)' },
+    srv_coop: { id: 'srv_coop', name: 'Мирный Кооп #2' }
+  };
+  await dbSet('/fac2_servers', srvs);
+  listEl.innerHTML = '';
+  Object.values(srvs).forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'srv-card';
+    d.innerHTML = '<div><b style="color:#f8fafc;font-size:15px">🏭 ' + s.name + '</b><div style="font-size:11px;color:#94a3b8">ID: ' + s.id + '</div></div>' +
+      '<button class="btn" style="border-color:#4ade80;color:#86efac">Войти →</button>';
+    d.onclick = () => joinServer(s.id, s.name);
+    listEl.appendChild(d);
+  });
+}
+
+async function createServer() {
+  const inp = document.getElementById('new-srv-name');
+  const name = (inp.value || '').trim();
+  if (!name) return;
+  const id = 'srv_' + Date.now().toString(36);
+  const srvs = (await dbGet('/fac2_servers')) || {};
+  srvs[id] = { id, name };
+  await dbSet('/fac2_servers', srvs);
+  inp.value = '';
+  joinServer(id, name);
+}
+
+async function joinServer(id, name) {
+  srvId = id;
+  document.getElementById('srv-modal').style.display = 'none';
+  document.getElementById('ui-srv').textContent = '🌐 ' + name;
+  genMap(id);
+
+  const wData = await dbGet('/fac2_w_' + srvId);
+  if (wData && wData.builds) builds = wData.builds;
+
+  const initTime = getServerTimeState();
+  dayMin = initTime.curDayMin;
+  dayCount = initTime.curDayCount;
+  bloodMoon = (dayCount % 5 === 0) && (Math.floor(dayMin / 60) >= 20 || Math.floor(dayMin / 60) < 6);
+
+  const locRaw = localStorage.getItem('gc_fac2_p_' + srvId + '_' + nick);
+  const pData = (await dbGet('/fac2_p_' + srvId + '_' + encodeURIComponent(nick))) || (locRaw ? JSON.parse(locRaw) : null);
+  if (pData) {
+    if (pData.inv) inv = pData.inv;
+    if (Array.isArray(pData.slots)) slots = pData.slots;
+    if (typeof pData.hp === 'number' && pData.hp > 0) hp = pData.hp;
+    if (typeof pData.food === 'number') food = pData.food;
+    if (typeof pData.shieldHp === 'number') shieldHp = pData.shieldHp;
+    if (Array.isArray(pData.bots)) bots = pData.bots;
+  }
+
+  const pf = getMyFacPrefix();
+  addChat(nick, 'подключился к заводу!', pf.tag, pf.col);
+  renderHotbar();
+  updHUD();
 }
 
 function saveLocal() {
   if (!srvId) return;
-  localStorage.setItem('fac2_p_' + srvId + '_' + nick, JSON.stringify({ inv, slots, coins, hp, food, shieldHp, bots, books }));
-  localStorage.setItem('fac2_w_' + srvId, JSON.stringify({ builds, dayMin, dayCount }));
+  localStorage.setItem('gc_coins', String(coins));
+  localStorage.setItem('gc_fac2_p_' + srvId + '_' + nick, JSON.stringify({ inv, slots, hp, food, shieldHp, bots }));
 }
 
-async function joinServer(id) {
-  srvId = id;
-  document.getElementById('srv-modal').style.display = 'none';
-  document.getElementById('ui-srv').textContent = '🌐 Сервер ' + id;
-  genMap();
-  const cw = await dbGet('/fac2_w_' + id);
-  const lw = JSON.parse(localStorage.getItem('fac2_w_' + id) || 'null');
-  const w = cw || lw;
-  if (w && w.builds) {
-    builds = w.builds;
-    if (typeof w.dayMin === 'number') dayMin = w.dayMin;
-    if (typeof w.dayCount === 'number') dayCount = w.dayCount;
+function addSparks(x, y, col, count) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 140;
+    sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col, life: 0.35 + Math.random() * 0.25 });
   }
-
-  const cp = await dbGet('/fac2_p_' + id + '_' + encodeURIComponent(nick));
-  const lp = JSON.parse(localStorage.getItem('fac2_p_' + id + '_' + nick) || 'null');
-  const p = cp || lp;
-  if (p && p.inv) {
-    inv = Object.assign({ pickaxe: 1 }, p.inv);
-    if (Array.isArray(p.slots)) slots = p.slots;
-    coins = p.coins || 0; hp = p.hp || 100; food = p.food || 100; shieldHp = p.shieldHp || 0;
-    if (Array.isArray(p.bots)) bots = p.bots;
-    if (Array.isArray(p.books)) books = p.books;
-  }
-  updHUD(); renderHotbar();
-  addChat('Система', nick + ' вошёл на Сервер ' + id);
 }
 
-function rotDir() { dir = (dir + 1) % 4; document.getElementById('ui-dir').textContent = ARROWS[dir]; }
+function addFloat(x, y, txt, col) {
+  floats.push({ x, y, txt, col: col || '#fde047', life: 1.1 });
+}
 
 function updHUD() {
-  const hh = String(Math.floor(dayMin / 60) % 24).padStart(2, '0');
-  const mm = String(Math.floor(dayMin % 60)).padStart(2, '0');
-  const night = (Math.floor(dayMin / 60) % 24) >= 20 || (Math.floor(dayMin / 60) % 24) < 6;
-  document.getElementById('ui-nick').textContent = '👤 ' + nick;
-  document.getElementById('ui-time').textContent = (bloodMoon ? '🩸 Луна • ' : (night ? '🌙 ' : '☀️ ')) + 'День ' + dayCount + ' • ' + hh + ':' + mm;
-  document.getElementById('ui-hp').textContent = '❤️ ' + Math.ceil(hp) + '%';
-  document.getElementById('ui-shield').textContent = '🛡️ ' + Math.ceil(shieldHp);
-  document.getElementById('ui-food').textContent = '🍖 ' + Math.ceil(food) + '%';
+  const hr = Math.floor(dayMin / 60) % 24;
+  const mn = Math.floor(dayMin % 60);
+  const tStr = String(hr).padStart(2, '0') + ':' + String(mn).padStart(2, '0');
+  const icon = (hr >= 20 || hr < 6) ? (bloodMoon ? '🩸' : '🌙') : '☀️';
+  document.getElementById('ui-time').textContent = icon + ' День ' + dayCount + ' • ' + tStr;
+  document.getElementById('ui-hp').textContent = '❤️ ' + Math.ceil(hp);
+  document.getElementById('ui-shield').textContent = '💠 ' + Math.ceil(shieldHp);
+  document.getElementById('ui-food').textContent = '🍖 ' + Math.ceil(food);
   document.getElementById('ui-coins').textContent = '🪙 ' + coins;
+  document.getElementById('ui-em').textContent = '💚 ' + (inv.emerald || 0);
 }
 
 function renderHotbar() {
   const hb = document.getElementById('hotbar'); hb.innerHTML = '';
   slots.forEach((id, i) => {
-    const it = ITEMS[id];
-    const div = document.createElement('div');
-    div.className = 'slot' + (i === sel ? ' active' : '');
-    if (it) {
-      const cnt = id === 'pickaxe' ? '∞' : (inv[id] || 0);
-      div.innerHTML = '<div style="font-size:20px">' + it.ico + '</div><div style="font-size:9px;color:#cbd5e1">' + it.name + '</div><div style="font-size:9px;color:#fde047">' + cnt + '</div>';
-    } else {
-      div.innerHTML = '<div style="font-size:11px;color:#475569">' + (i + 1) + '</div>';
+    const d = document.createElement('div');
+    d.className = 'slot' + (i === sel ? ' act' : '');
+    d.onclick = () => { sel = i; renderHotbar(); };
+    const it = id ? ITEMS[id] : null;
+    if (it && (inv[id] || 0) > 0) {
+      d.textContent = it.ico;
+      const sp = document.createElement('span');
+      sp.textContent = inv[id] > 1 ? inv[id] : '';
+      d.appendChild(sp);
     }
-    div.onclick = () => { sel = i; renderHotbar(); };
-    hb.appendChild(div);
+    hb.appendChild(d);
   });
 }
 
-function putSlot(id, idx) { slots[idx] = id; sel = idx; renderHotbar(); openInv(); }
+function rotDir() {
+  dir = (dir + 1) % 4;
+  const c = Math.floor((mouse.x + cam.x) / TILE), r = Math.floor((mouse.y + cam.y) / TILE);
+  const b = builds[c + ',' + r];
+  if (b) { b.dir = ((b.dir || 0) + 1) % 4; addFloat(c * TILE + 24, r * TILE, '🔄 ' + ARROWS[b.dir], '#38bdf8'); }
+}
+
+function closeModals() {
+  document.getElementById('inv-modal').style.display = 'none';
+  document.getElementById('fish-modal').style.display = 'none';
+  document.getElementById('dev-modal').style.display = 'none';
+  devOpen = false;
+}
 
 function openInv() {
-  const q = (document.getElementById('inv-q').value || '').trim().toLowerCase();
-  const grid = document.getElementById('inv-grid'); grid.innerHTML = '';
+  const ig = document.getElementById('inv-grid'); ig.innerHTML = '';
   Object.entries(inv).filter(([, n]) => n > 0).forEach(([id, n]) => {
-    const it = ITEMS[id] || { name: id, ico: '📦', cat: 'res' };
-    if (invTab !== 'all' && it.cat !== invTab) return;
-    if (q && !it.name.toLowerCase().includes(q)) return;
-    let btns = '<div style="display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:4px">';
-    for (let s = 0; s < 9; s++) btns += '<button class="btn" style="padding:1px 4px;font-size:9px" onclick="putSlot(\'' + id + '\',' + s + ')">' + (s + 1) + '</button>';
-    btns += '</div>';
-    const d = document.createElement('div'); d.className = 'card';
-    d.innerHTML = '<div style="font-size:18px">' + it.ico + '</div><div>' + it.name + ': <b style="color:#fde047">' + n + '</b></div>' + btns;
-    grid.appendChild(d);
+    const it = ITEMS[id]; if (!it) return;
+    const c = document.createElement('div'); c.className = 'inv-card';
+    c.innerHTML = '<div style="font-size:22px">' + it.ico + '</div><div>' + it.name + '</div><div style="color:#fde047">×' + n + '</div>';
+    c.onclick = () => { slots[sel] = id; renderHotbar(); saveLocal(); };
+    ig.appendChild(c);
   });
 
   const cl = document.getElementById('craft-list'); cl.innerHTML = '';
   RECIPES.forEach(r => {
-    const it = ITEMS[r.out] || { name: r.out, ico: '📦', cat: 'fac' };
-    if (invTab !== 'all' && it.cat !== invTab) return;
-    if (q && !it.name.toLowerCase().includes(q)) return;
-    const costTxt = Object.entries(r.cost).map(([k, v]) => (ITEMS[k]?.ico || '') + v).join(' ');
-    const ok1 = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v);
-    const ok5 = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v * 5);
-    const row = document.createElement('div'); row.className = 'row';
-    row.innerHTML = '<div><b>' + it.ico + ' ' + it.name + ' ×' + r.n + '</b> <span style="color:#94a3b8;font-size:11px">(' + costTxt + ')</span></div>' +
-      '<div style="display:flex;gap:4px"><button class="btn" ' + (ok1 ? '' : 'disabled style="opacity:.4"') + ' onclick="craft(\'' + r.out + '\',1)">×1</button>' +
-      '<button class="btn" ' + (ok5 ? '' : 'disabled style="opacity:.4"') + ' onclick="craft(\'' + r.out + '\',5)">×5</button></div>';
+    const outIt = ITEMS[r.out];
+    const ok = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v);
+    const costStr = Object.entries(r.cost).map(([k, v]) => (ITEMS[k]?.ico || '') + ' ' + (ITEMS[k]?.name || k) + ' ×' + v).join(', ');
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<div><b>' + outIt.ico + ' ' + outIt.name + ' ×' + r.n + '</b><div style="font-size:11px;color:#94a3b8">' + costStr + '</div></div>' +
+      '<button class="btn" style="' + (ok ? 'border-color:#38bdf8;color:#7dd3fc' : 'opacity:0.4') + '" ' + (ok ? '' : 'disabled') + ' onclick="craftItem(\'' + r.out + '\')">Скрафтить</button>';
     cl.appendChild(row);
   });
+
+  const sl = document.getElementById('shop-list'); sl.innerHTML = '';
+  SHOP_OFFERS.forEach((of, idx) => {
+    const it = ITEMS[of.id];
+    const curIco = of.cur === 'coins' ? '🪙' : '💚';
+    const can = of.cur === 'coins' ? coins >= of.price : (inv.emerald || 0) >= of.price;
+    const row = document.createElement('div'); row.className = 'craft-row';
+    row.innerHTML = '<div><b>' + it.ico + ' ' + it.name + ' ×' + of.n + '</b></div>' +
+      '<button class="btn" style="' + (can ? 'border-color:#4ade80;color:#86efac' : 'opacity:0.4') + '" ' + (can ? '' : 'disabled') + ' onclick="buyShop(' + idx + ')">' + curIco + ' ' + of.price + '</button>';
+    sl.appendChild(row);
+  });
+
   document.getElementById('inv-modal').style.display = 'flex';
 }
 
-function craft(id, m) {
-  const r = RECIPES.find(x => x.out === id);
-  if (!r || !Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v * m)) return;
-  Object.entries(r.cost).forEach(([k, v]) => inv[k] -= v * m);
-  inv[id] = (inv[id] || 0) + r.n * m;
+function craftItem(outId) {
+  const r = RECIPES.find(x => x.out === outId);
+  if (!r || !Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v)) return;
+  Object.entries(r.cost).forEach(([k, v]) => inv[k] -= v);
+  if (outId.endsWith('Bot')) {
+    bots.push({ kind: outId, x: player.x + 20, y: player.y + 20, energy: 100, cd: 1 });
+    addFloat(player.x, player.y - 24, '🤖 Бот активирован!', '#38bdf8');
+  } else {
+    inv[outId] = (inv[outId] || 0) + r.n;
+    if (!slots.includes(outId)) {
+      const free = slots.findIndex(x => !x || (inv[x] || 0) <= 0);
+      if (free !== -1) slots[free] = outId;
+    }
+  }
   saveLocal(); updHUD(); renderHotbar(); openInv();
 }
-function pickupDrops(all) {
+
+function buyShop(idx) {
+  const of = SHOP_OFFERS[idx];
+  if (!of) return;
+  if (of.cur === 'coins') {
+    if (coins < of.price) return;
+    coins -= of.price;
+  } else {
+    if ((inv.emerald || 0) < of.price) return;
+    inv.emerald -= of.price;
+  }
+  if (of.id.endsWith('Bot')) {
+    bots.push({ kind: of.id, x: player.x + 20, y: player.y + 20, energy: 100, cd: 1 });
+  } else {
+    inv[of.id] = (inv[of.id] || 0) + of.n;
+  }
+  saveLocal(); updHUD(); renderHotbar(); openInv();
+}
+
+function shoot(targetWx, targetWy) {
+  if ((inv.ammo || 0) <= 0) {
+    addFloat(player.x, player.y - 22, 'Нет патронов!', '#ef4444');
+    return;
+  }
+  inv.ammo--;
+  const ang = (typeof targetWx === 'number' && typeof targetWy === 'number')
+    ? Math.atan2(targetWy - player.y, targetWx - player.x)
+    : aimAngle;
+  const spd = 580;
+  bullets.push({
+    x: player.x + Math.cos(ang) * 16,
+    y: player.y + Math.sin(ang) * 16,
+    vx: Math.cos(ang) * spd,
+    vy: Math.sin(ang) * spd,
+    life: 1.1
+  });
+  addSparks(player.x + Math.cos(ang) * 18, player.y + Math.sin(ang) * 18, '#fde047', 4);
+  renderHotbar();
+}
+
+function startFishing() {
+  const c = Math.floor((player.x + Math.cos(aimAngle) * 44) / TILE);
+  const r = Math.floor((player.y + Math.sin(aimAngle) * 44) / TILE);
+  if (!map[r] || map[r][c] !== 'water') {
+    addFloat(player.x, player.y - 22, 'Подойдите к воде!', '#38bdf8');
+    return;
+  }
+  const zoneStart = 20 + Math.random() * 45;
+  fishing = { pos: 0, dir: 1, zStart: zoneStart, zEnd: zoneStart + 22 };
+  document.getElementById('fish-body').innerHTML =
+    '<p style="font-size:12px;color:#cbd5e1">Нажми «Подсечь!», когда жёлтый бегунок попадёт в зелёную зону:</p>' +
+    '<div class="fish-bar"><div class="fish-zone" style="left:' + zoneStart + '%;width:22%"></div><div class="fish-cur" id="fish-cur"></div></div>' +
+    '<button class="btn" style="border-color:#4ade80;color:#86efac;font-size:14px;padding:8px 18px" onclick="catchFish()">🎣 Подсечь!</button>';
+  document.getElementById('fish-modal').style.display = 'flex';
+}
+
+function catchFish() {
+  if (!fishing) return;
+  const hit = fishing.pos >= fishing.zStart && fishing.pos <= fishing.zEnd;
+  fishing = null;
+  closeModals();
+  if (hit) {
+    const rare = Math.random() < 0.25;
+    if (rare) {
+      inv.emerald = (inv.emerald || 0) + 1;
+      addFloat(player.x, player.y - 24, '💚 Пойман редкий изумруд!', '#4ade80');
+    } else {
+      inv.rawFish = (inv.rawFish || 0) + 1;
+      addFloat(player.x, player.y - 24, '🐟 Поймана рыба!', '#38bdf8');
+    }
+    saveLocal(); updHUD();
+  } else {
+    addFloat(player.x, player.y - 24, 'Сорвалась!', '#94a3b8');
+  }
+}
+
+function mineUnder(wx, wy) {
+  const targetX = typeof wx === 'number' ? wx : (player.x + Math.cos(aimAngle) * 38);
+  const targetY = typeof wy === 'number' ? wy : (player.y + Math.sin(aimAngle) * 38);
+  const c = Math.floor(targetX / TILE);
+  const r = Math.floor(targetY / TILE);
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+
+  if (Math.hypot((c * TILE + 24) - player.x, (r * TILE + 24) - player.y) > 105) {
+    addFloat(player.x, player.y - 22, 'Подойдите ближе!', '#94a3b8');
+    return;
+  }
+
+  const k = c + ',' + r;
+  if (builds[k]) {
+    const bType = builds[k].type;
+    delete builds[k];
+    inv[bType] = (inv[bType] || 0) + 1;
+    addSparks(c * TILE + 24, r * TILE + 24, '#fbbf24', 8);
+    addFloat(c * TILE + 24, r * TILE, '🔧 Снято: ' + (ITEMS[bType]?.name || bType), '#fbbf24');
+    saveLocal(); updHUD(); renderHotbar();
+    return;
+  }
+
+  const t = map[r][c];
+  const mineable = { wood: 'wood', ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal' };
+  if (!mineable[t]) return;
+
+  if (mining && mining.c === c && mining.r === r) return;
+  mining = { c, r, tile: t, item: mineable[t], prog: 0, dur: 2.0 };
+  addSparks(c * TILE + 24, r * TILE + 24, '#fde047', 5);
+}
+
+function useSlot(px, py) {
+  const id = slots[sel];
+  const it = id ? ITEMS[id] : null;
+  if (!id || !it || (inv[id] || 0) <= 0) {
+    mineUnder(px, py);
+    return;
+  }
+  if (id === 'pistol') { shoot(px, py); return; }
+  if (id === 'rod') { startFishing(); return; }
+  if (id === 'bread' || id === 'berryPie' || id === 'cookedFish' || id === 'berry') {
+    inv[id]--;
+    const gain = id === 'berryPie' ? 45 : (id === 'cookedFish' ? 40 : (id === 'bread' ? 30 : 12));
+    food = Math.min(100, food + gain);
+    hp = Math.min(100, hp + 10);
+    addFloat(player.x, player.y - 22, '+' + gain + ' 🍖', '#4ade80');
+    saveLocal(); updHUD(); renderHotbar();
+    return;
+  }
+
+  if (it.place) {
+    const wx = typeof px === 'number' ? px : (player.x + Math.cos(aimAngle) * 44);
+    const wy = typeof py === 'number' ? py : (player.y + Math.sin(aimAngle) * 44);
+    const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+    if (Math.hypot((c * TILE + 24) - player.x, (r * TILE + 24) - player.y) > 125) return;
+
+    const k = c + ',' + r;
+    if (builds[k]) {
+      if (builds[k].type === 'farmPlot' && !builds[k].crop && (inv.wheat || 0) > 0) {
+        inv.wheat--; builds[k].crop = 'wheat'; builds[k].grow = 0;
+        addFloat(c * TILE + 24, r * TILE, '🌱 Посажено!', '#4ade80');
+        saveLocal(); renderHotbar();
+      }
+      return;
+    }
+
+    if (map[r][c] === 'water' && id !== 'bridge' && id !== 'pump') {
+      addFloat(c * TILE + 24, r * TILE, 'Нужен мост!', '#38bdf8');
+      return;
+    }
+
+    let extra = {};
+    if (id === 'sign') {
+      const txt = prompt('Текст на табличке:', 'База') || 'База';
+      extra.text = txt.slice(0, 18);
+    } else if (id === 'codeGate') {
+      const code = prompt('Задай PIN-код ворот (4 цифры):', '1234') || '1234';
+      extra.pin = code; extra.open = false;
+    }
+
+    inv[id]--;
+    builds[k] = Object.assign({ type: id, c, r, dir, prog: 0 }, extra);
+    addSparks(c * TILE + 24, r * TILE + 24, '#38bdf8', 6);
+    saveLocal(); renderHotbar();
+  }
+}
+
+function pickupDrops(magnet) {
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
-    if (all || Math.hypot(d.x - player.x, d.y - player.y) < 75) {
-      inv[d.id] = (inv[d.id] || 0) + d.n;
-      addFloat(d.x, d.y - 12, '+' + d.n + ' ' + (ITEMS[d.id]?.ico || ''), '#4ade80');
+    const dist = Math.hypot(d.x - player.x, d.y - player.y);
+    if (dist < (magnet ? 260 : 34)) {
+      inv[d.id] = (inv[d.id] || 0) + (d.n || 1);
+      addFloat(d.x, d.y - 12, '+' + (d.n || 1) + ' ' + (ITEMS[d.id]?.ico || ''), '#4ade80');
       drops.splice(i, 1);
     }
   }
   saveLocal(); updHUD(); renderHotbar();
 }
 
-function mineUnder() {
-  const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
-  const k = c + ',' + r;
-  if (builds[k]) {
-    const t = builds[k].type;
-    delete builds[k];
-    inv[t] = (inv[t] || 0) + 1;
-    addSparks(player.x, player.y, '#38bdf8', 8);
-    addFloat(player.x, player.y - 20, 'Собрано: ' + (ITEMS[t]?.name || t));
-    saveLocal(); dbSet('/fac2_w_' + srvId + '/builds', builds);
-    updHUD(); renderHotbar(); return;
-  }
-  const t = map[r] && map[r][c];
-  const dropMap = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', wood: 'wood', oilSpot: 'crudeOil', water: 'rawWater' };
-  if (t && dropMap[t]) {
-    drops.push({ x: c * TILE + 24, y: r * TILE + 24, id: dropMap[t], n: 1 });
-    addSparks(player.x, player.y, '#fbbf24', 8);
-    pickupDrops(false);
-  } else {
-    addFloat(player.x, player.y - 20, 'Здесь пусто', '#94a3b8');
-  }
+function killPlayer(reason) {
+  addSparks(player.x, player.y, '#ef4444', 24);
+  addFloat(player.x, player.y - 28, reason || '💀 Вы погибли!', '#ef4444');
+  ['ironOre', 'copperOre', 'coal', 'wood', 'ironPlate'].forEach(id => {
+    const cnt = Math.floor((inv[id] || 0) * 0.25);
+    if (cnt > 0) {
+      inv[id] -= cnt;
+      drops.push({ x: player.x + (Math.random() - 0.5) * 30, y: player.y + (Math.random() - 0.5) * 30, id, n: cnt });
+    }
+  });
+  player.x = (COLS * TILE) / 2;
+  player.y = (ROWS * TILE) / 2;
+  hp = 100;
+  food = 80;
+  shieldHp = 0;
+  mining = null;
+  saveLocal(); updHUD(); renderHotbar();
 }
 
-function startFishing() {
-  const c = Math.floor((player.x + DIRS[dir][0] * 36) / TILE);
-  const r = Math.floor((player.y + DIRS[dir][1] * 36) / TILE);
-  if (!map[r] || map[r][c] !== 'water') {
-    addFloat(player.x, player.y - 24, 'Встань у воды и наведи на воду!', '#38bdf8');
+cv.addEventListener('mousedown', e => {
+  if (!srvId) return;
+  const wx = e.clientX + cam.x, wy = e.clientY + cam.y;
+  if (e.button === 2) {
+    mineUnder(wx, wy);
     return;
   }
-  fishing = { stage: 'wait', timer: 10 + Math.random() * 20, qteLeft: 10, pos: 0, spd: 1.7, winStart: 0.4, winWidth: 0.24 };
-  openFishModal();
-}
-
-function openFishModal() {
-  const bt = document.getElementById('box-title');
-  const bb = document.getElementById('box-body');
-  bt.textContent = '🎣 Рыбалка';
-  if (!fishing) { document.getElementById('box-modal').style.display = 'none'; return; }
-  if (fishing.stage === 'wait') {
-    bb.innerHTML = '<div style="text-align:center;padding:14px"><div style="font-size:28px">🌊🎣🌊</div><div style="margin-top:8px;color:#38bdf8;font-weight:800">Ждём клёв... Осталось: <span id="f-wait">' + Math.ceil(fishing.timer) + '</span> сек.</div><button class="btn" style="margin-top:12px" onclick="fishing=null;document.getElementById(\'box-modal\').style.display=\'none\'">Смотать удочку</button></div>';
-  } else {
-    bb.innerHTML = '<div style="text-align:center"><div style="font-size:13px;color:#fde047;font-weight:800">Подсечка! Этап ' + (11 - fishing.qteLeft) + ' из 10</div><div style="position:relative;height:26px;background:#1e293b;border:1px solid #475569;border-radius:8px;margin:12px 0;overflow:hidden"><div id="f-zone" style="position:absolute;top:0;bottom:0;background:rgba(74,222,128,.4);border:1px solid #4ade80"></div><div id="f-cur" style="position:absolute;top:0;bottom:0;width:6px;background:#fde047"></div></div><button class="btn" style="background:#16a34a;border-color:#4ade80;padding:8px 18px" onclick="hitFishQTE()">🎯 ПОДКРУТИТЬ!</button></div>';
+  const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
+  const b = builds[c + ',' + r];
+  if (b && b.type === 'codeGate') {
+    if (b.open) { b.open = false; return; }
+    const pin = prompt('Введите PIN-код ворот:');
+    if (pin === b.pin) { b.open = true; addFloat(c * TILE + 24, r * TILE, '🔓 Открыто', '#4ade80'); }
+    else addFloat(c * TILE + 24, r * TILE, '❌ Неверный код', '#ef4444');
+    return;
   }
-  document.getElementById('box-modal').style.display = 'flex';
-}
-
-function hitFishQTE() {
-  if (!fishing || fishing.stage !== 'qte') return;
-  const hit = fishing.pos >= fishing.winStart && fishing.pos <= fishing.winStart + fishing.winWidth;
-  if (!hit) {
-    addFloat(player.x, player.y - 26, 'Сорвалась! Попробуй снова', '#f87171');
-    fishing = null; document.getElementById('box-modal').style.display = 'none'; return;
+  if (b && b.type === 'farmPlot' && b.grow >= 100) {
+    b.crop = null; b.grow = 0;
+    inv.wheat = (inv.wheat || 0) + 2;
+    addFloat(c * TILE + 24, r * TILE, '+2 🌾', '#fde047');
+    saveLocal(); renderHotbar();
+    return;
   }
-  fishing.qteLeft--;
-  if (fishing.qteLeft <= 0) {
-    const rare = Math.random() < 0.25;
-    const fId = rare ? 'goldFish' : 'rawFish';
-    inv[fId] = (inv[fId] || 0) + 1;
-    fishing = null; document.getElementById('box-modal').style.display = 'none';
-    addFloat(player.x, player.y - 30, 'Поймано: ' + (ITEMS[fId]?.name || fId) + '!', '#4ade80');
-    saveLocal(); updHUD(); renderHotbar();
-  } else {
-    fishing.winWidth = Math.max(0.11, fishing.winWidth - 0.012);
-    fishing.spd = Math.min(3.4, fishing.spd + 0.16);
-    fishing.winStart = 0.12 + Math.random() * (0.72 - fishing.winWidth);
-    openFishModal();
-  }
-}
-
-function openBookModal() {
-  const bt = document.getElementById('box-title');
-  const bb = document.getElementById('box-body');
-  bt.textContent = '📖 Книги и Записи';
-  let html = '<div style="margin-bottom:10px"><input id="b-title" class="in" style="width:100%;margin-bottom:6px" placeholder="Название книги..."><textarea id="b-txt" class="in" style="width:100%;height:70px" placeholder="Напиши текст книги..."></textarea><button class="btn" style="margin-top:6px;border-color:#f59e0b" onclick="signBook()">✍️ Подписать и запечатать навсегда</button></div><hr style="border-color:#334155;margin:10px 0">';
-  if (!books.length) html += '<div style="color:#94a3b8;font-size:12px">Пока нет запечатанных книг.</div>';
-  books.forEach((bk, idx) => {
-    html += '<div class="row" style="flex-direction:column;align-items:flex-start"><div style="font-weight:800;color:#fde047">#' + (idx + 1) + ' ' + bk.title + ' <span style="font-size:11px;color:#94a3b8">(автор: ' + bk.author + ')</span></div><div style="font-size:12px;margin-top:4px;white-space:pre-wrap">' + bk.text + '</div></div>';
-  });
-  bb.innerHTML = html;
-  document.getElementById('box-modal').style.display = 'flex';
-}
-
-function signBook() {
-  if ((inv.book || 0) <= 0) { addFloat(player.x, player.y - 24, 'Нужна Книга с пером!', '#f87171'); return; }
-  const title = (document.getElementById('b-title').value || 'Без названия').trim();
-  const text = (document.getElementById('b-txt').value || '').trim();
-  if (!text) return;
-  inv.book--;
-  books.unshift({ title, text, author: nick, date: new Date().toLocaleDateString('ru-RU') });
-  saveLocal(); renderHotbar(); openBookModal();
-}
-
-function interactBuild(b) {
-  const bt = document.getElementById('box-title');
-  const bb = document.getElementById('box-body');
-  if (b.type === 'sign') {
-    bt.textContent = '🪧 Табличка';
-    bb.innerHTML = '<input id="s-inp" class="in" style="width:100%" value="' + (b.text || '') + '" placeholder="Текст таблички..."><button class="btn" style="margin-top:8px;border-color:#f59e0b" onclick="saveSign(' + b.c + ',' + b.r + ')">Сохранить</button>';
-    document.getElementById('box-modal').style.display = 'flex';
-  } else if (b.type === 'farmPlot') {
-    bt.textContent = '🌱 Грядка';
-    if (!b.crop) {
-      bb.innerHTML = '<div style="display:flex;gap:8px"><button class="btn" onclick="plantCrop(' + b.c + ',' + b.r + ',\'wheatSeed\')">🌾 Пшеница</button><button class="btn" onclick="plantCrop(' + b.c + ',' + b.r + ',\'berrySeed\')">🫐 Ягоды</button></div>';
-    } else if (b.grow >= 100) {
-      const res = b.crop === 'wheatSeed' ? 'wheat' : 'berry';
-      inv[res] = (inv[res] || 0) + 2;
-      b.crop = null; b.grow = 0;
-      document.getElementById('box-modal').style.display = 'none';
-      addFloat(b.c * TILE + 24, b.r * TILE, '+2 ' + (ITEMS[res]?.ico || ''), '#4ade80');
-      saveLocal(); renderHotbar();
-    } else {
-      bb.innerHTML = '<div style="color:#4ade80">Растёт: ' + Math.floor(b.grow) + '%</div>';
-    }
-    document.getElementById('box-modal').style.display = 'flex';
-  } else if (b.type === 'kitchen') {
-    bt.textContent = '🍳 Кухня';
-    bb.innerHTML = '<div class="row"><span>🍞 Хлеб (2×🌾)</span><button class="btn" onclick="cookFood(\'bread\',{wheat:2})">Испечь</button></div><div class="row"><span>🥧 Пирог (2×🫐 + 1×🌾)</span><button class="btn" onclick="cookFood(\'berryPie\',{berry:2,wheat:1})">Испечь</button></div><div class="row"><span>🍣 Жареная рыба (1×🐟)</span><button class="btn" onclick="cookFood(\'cookedFish\',{rawFish:1})">Пожарить</button></div>';
-    document.getElementById('box-modal').style.display = 'flex';
-  } else if (b.type === 'vending') {
-    bt.textContent = '🏪 Торговый автомат';
-    bb.innerHTML = '<div class="row"><span>💚 1 Изумруд → 30 🪙</span><button class="btn" onclick="tradeCoins(true)">Продать</button></div><div class="row"><span>🪙 30 Монет → 1 💚 Изумруд</span><button class="btn" onclick="tradeCoins(false)">Купить</button></div>';
-    document.getElementById('box-modal').style.display = 'flex';
-  } else if (b.type === 'codeGate') {
-    const code = prompt('Введи код ворот (по умолчанию 1234):', b.code || '1234');
-    if (code === (b.code || '1234')) {
-      b.open = !b.open;
-      addFloat(b.c * TILE + 24, b.r * TILE, b.open ? '🔓 Ворота открыты' : '🔒 Ворота закрыты', '#38bdf8');
-    } else {
-      addFloat(b.c * TILE + 24, b.r * TILE, '❌ Неверный код', '#ef4444');
-    }
-  }
-}
-
-function saveSign(c, r) {
-  const b = builds[c + ',' + r]; if (!b) return;
-  b.text = (document.getElementById('s-inp').value || '').slice(0, 40);
-  document.getElementById('box-modal').style.display = 'none';
-  saveLocal(); dbSet('/fac2_w_' + srvId + '/builds', builds);
-}
-function plantCrop(c, r, seed) {
-  const b = builds[c + ',' + r]; if (!b || (inv[seed] || 0) <= 0) return;
-  inv[seed]--; b.crop = seed; b.grow = 1;
-  document.getElementById('box-modal').style.display = 'none';
-  saveLocal(); renderHotbar();
-}
-function cookFood(out, cost) {
-  if (!Object.entries(cost).every(([k, v]) => (inv[k] || 0) >= v)) return;
-  Object.entries(cost).forEach(([k, v]) => inv[k] -= v);
-  inv[out] = (inv[out] || 0) + 1;
-  food = Math.min(100, food + 25); hp = Math.min(100, hp + 10);
-  saveLocal(); updHUD(); renderHotbar();
-}
-function tradeCoins(sell) {
-  if (sell) {
-    if ((inv.emerald || 0) < 1) return;
-    inv.emerald--; coins += 30;
-  } else {
-    if (coins < 30) return;
-    coins -= 30; inv.emerald = (inv.emerald || 0) + 1;
-  }
-  saveLocal(); updHUD(); renderHotbar();
-}
-
-function useSlot(px, py) {
   const id = slots[sel];
-  if (!id) { mineUnder(); return; }
-  if (id === 'rod') { startFishing(); return; }
-  if (id === 'book') { openBookModal(); return; }
-  if (id === 'pistol') { shoot(); return; }
-  if (['bread', 'berryPie', 'cookedFish', 'berry'].includes(id) && (inv[id] || 0) > 0) {
-    inv[id]--; food = Math.min(100, food + 30); hp = Math.min(100, hp + 15);
-    addFloat(player.x, player.y - 24, '🍖 +30 Сытость', '#4ade80');
-    saveLocal(); updHUD(); renderHotbar(); return;
+  const it = id ? ITEMS[id] : null;
+  if (!id || !it || (inv[id] || 0) <= 0) {
+    mineUnder(wx, wy);
+  } else {
+    useSlot(wx, wy);
   }
-  if (['lumberBot', 'farmerBot', 'minerBot', 'repairBot', 'guardBot'].includes(id) && (inv[id] || 0) > 0) {
-    inv[id]--; bots.push({ kind: id, x: player.x + 20, y: player.y, energy: 100, cd: 0 });
-    addFloat(player.x, player.y - 26, '🤖 ' + ITEMS[id].name + ' выпущен!', '#38bdf8');
-    saveLocal(); renderHotbar(); return;
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('keydown', e => {
+  if (document.activeElement && document.activeElement.id === 'chat-in') return;
+  keys[e.code] = true;
+  if (e.code === 'KeyE') openInv();
+  if (e.code === 'KeyR') rotDir();
+  if (e.code === 'KeyG') pickupDrops(true);
+  if (e.code === 'KeyF') useSlot(mouse.x + cam.x, mouse.y + cam.y);
+  if (e.code.startsWith('Digit')) {
+    const n = Number(e.code.replace('Digit', '')) - 1;
+    if (n >= 0 && n < 9) { sel = n; renderHotbar(); }
   }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  const worldX = typeof px === 'number' ? px : (player.x + DIRS[dir][0] * 48);
-  const worldY = typeof py === 'number' ? py : (player.y + DIRS[dir][1] * 48);
-  const c = Math.floor(worldX / TILE), r = Math.floor(worldY / TILE);
-  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
-  const k = c + ',' + r;
-  if (builds[k]) { interactBuild(builds[k]); return; }
-
-  const it = ITEMS[id];
-  if (!it || !it.place || (inv[id] || 0) <= 0) { mineUnder(); return; }
-  const tile = map[r][c];
-  if (tile === 'water' && id !== 'bridge') { addFloat(c * TILE + 24, r * TILE, 'Нужен Мост!', '#38bdf8'); return; }
-  if (id === 'bridge' && tile !== 'water') { addFloat(c * TILE + 24, r * TILE, 'Мост ставится на воду', '#fbbf24'); return; }
-
-  inv[id]--;
-  builds[k] = { type: id, c, r, dir, grow: 0, crop: null, text: id === 'sign' ? 'База' : '', code: '1234', open: false, powered: true };
-  addSparks(c * TILE + 24, r * TILE + 24, '#38bdf8', 8);
-  saveLocal(); dbSet('/fac2_w_' + srvId + '/builds', builds);
-  updHUD(); renderHotbar();
+function openDev() {
+  if (!devOpen) {
+    const p = prompt('Введите PIN разработчика:');
+    if (p !== DEV_PIN) { if (p !== null) alert('❌ Неверный PIN'); return; }
+    devOpen = true;
+  }
+  const selEl = document.getElementById('dev-sel'); selEl.innerHTML = '';
+  Object.entries(ITEMS).forEach(([k, v]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = v.ico + ' ' + v.name;
+    selEl.appendChild(o);
+  });
+  document.getElementById('dev-modal').style.display = 'flex';
 }
 
-function shoot() {
-  if ((inv.ammo || 0) <= 0) { addFloat(player.x, player.y - 22, 'Нет патронов!', '#ef4444'); return; }
-  inv.ammo--;
-  const spd = 560;
-  bullets.push({ x: player.x, y: player.y, vx: DIRS[dir][0] * spd, vy: DIRS[dir][1] * spd, life: 1.1 });
-  addSparks(player.x + DIRS[dir][0] * 14, player.y + DIRS[dir][1] * 14, '#fde047', 4);
-  renderHotbar();
+function devGive() {
+  const id = document.getElementById('dev-sel').value;
+  const cnt = Math.max(1, Math.min(999, Number(document.getElementById('dev-cnt').value) || 1));
+  if (id.endsWith('Bot')) {
+    bots.push({ kind: id, x: player.x + 20, y: player.y + 20, energy: 100, cd: 1 });
+  } else {
+    inv[id] = (inv[id] || 0) + cnt;
+    if (!slots.includes(id)) {
+      const f = slots.findIndex(x => !x);
+      if (f !== -1) slots[f] = id;
+    }
+  }
+  saveLocal(); updHUD(); renderHotbar(); closeModals();
 }
 
-function addChat(who, txt) {
+function devSetPeace() {
+  const mins = Math.max(1, Number(document.getElementById('dev-peace').value) || 10);
+  peaceUntil = Date.now() + mins * 60000;
+  bugs = [];
+  document.getElementById('dev-peace-txt').textContent = '🕊️ Мирный режим включён на ' + mins + ' мин.';
+}
+
+async function devReset() {
+  const who = (document.getElementById('dev-nick').value || nick).trim();
+  const defSlots = ['pistol', 'rod', 'drill', 'furnace', 'windmill', 'belt', 'bread', 'wall', 'bridge'];
+  if (who === nick) {
+    inv = startInv();
+    slots = defSlots.slice();
+    bots = [];
+    saveLocal(); renderHotbar();
+  }
+  await dbSet('/fac2_p_' + srvId + '_' + encodeURIComponent(who), { inv: startInv(), slots: defSlots, hp: 100, food: 100, shieldHp: 0, bots: [] });
+  alert('🔄 Инвентарь игрока ' + who + ' сброшен!');
+}
+
+function addChat(who, txt, prefixTag, prefixCol) {
   const box = document.getElementById('chat-msgs');
+  if (!box) return;
   const d = document.createElement('div');
-  d.innerHTML = '<b style="color:#38bdf8">' + who + ':</b> ' + txt.replace(/</g, '&lt;');
-  box.appendChild(d); box.scrollTop = box.scrollHeight;
+  let prefHtml = '';
+  if (prefixTag) {
+    if (prefixCol === '#090d14') {
+      prefHtml = '<span style="color:#090d14;background:#94a3b8;padding:0 4px;border-radius:4px;font-weight:900;margin-right:4px">' + prefixTag + '</span>';
+    } else {
+      prefHtml = '<span style="color:' + (prefixCol || '#fde047') + ';font-weight:900;margin-right:4px">' + prefixTag + '</span>';
+    }
+  }
+  d.innerHTML = prefHtml + '<b style="color:#38bdf8">' + who + ':</b> ' + txt.replace(/</g, '&lt;');
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
 }
+
 async function sendChat() {
   const inp = document.getElementById('chat-in');
   const txt = (inp.value || '').trim();
   if (!txt || !srvId) return;
   inp.value = '';
-  addChat(nick, txt);
-  await dbSet('/fac2_chat_' + srvId + '/' + Date.now(), { who: nick, txt });
+  const pf = getMyFacPrefix();
+  addChat(nick, txt, pf.tag, pf.col);
+  await dbSet('/fac2_chat_' + srvId + '_' + Date.now(), { who: nick, txt, prefix: pf.tag, prefixCol: pf.col });
 }
-
-function openDev() {
-  if (!devOpen) {
-    const pin = prompt('Введите PIN разработчика:');
-    if (pin !== DEV_PIN) { alert('Неверный PIN!'); return; }
-    devOpen = true;
-  }
-  const selEl = document.getElementById('dev-sel'); selEl.innerHTML = '';
-  Object.entries(ITEMS).forEach(([k, v]) => {
-    const o = document.createElement('option'); o.value = k; o.textContent = v.ico + ' ' + v.name; selEl.appendChild(o);
-  });
-  document.getElementById('dev-modal').style.display = 'flex';
-}
-function devGive() {
-  const k = document.getElementById('dev-sel').value;
-  const n = Math.max(1, parseInt(document.getElementById('dev-cnt').value, 10) || 1);
-  inv[k] = (inv[k] || 0) + n;
-  saveLocal(); updHUD(); renderHotbar();
-  addFloat(player.x, player.y - 28, '+' + n + ' ' + (ITEMS[k]?.ico || ''), '#c084fc');
-}
-function devSetPeace() {
-  const m = Math.max(1, parseInt(document.getElementById('dev-peace').value, 10) || 10);
-  peaceUntil = Date.now() + m * 60000;
-  document.getElementById('dev-peace-txt').textContent = 'Мир ' + m + ' мин.';
-}
-function devReset() {
-  const target = (document.getElementById('dev-nick').value || '').trim() || nick;
-  if (target === nick) { inv = startInv(); coins = 0; hp = 100; food = 100; shieldHp = 0; bots = []; }
-  localStorage.removeItem('fac2_p_' + srvId + '_' + target);
-  saveLocal(); updHUD(); renderHotbar();
-  addFloat(player.x, player.y - 28, 'Сброс: ' + target, '#f87171');
-}
-function devToggleDay() {
-  dayMin = (Math.floor(dayMin / 60) % 24 >= 20 || Math.floor(dayMin / 60) % 24 < 6) ? 12 * 60 : 21 * 60;
-  updHUD();
-}
-
-const keys = {};
-window.addEventListener('keydown', e => {
-  if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-  keys[e.code] = true;
-  if (e.code === 'KeyE') openInv();
-  if (e.code === 'KeyG') pickupDrops(true);
-  if (e.code === 'KeyR') rotDir();
-  if (e.code === 'KeyF') shoot();
-  if (e.code === 'Space') { e.preventDefault(); mineUnder(); }
-  if (e.code.startsWith('Digit')) {
-    const num = parseInt(e.code.replace('Digit', ''), 10);
-    if (num >= 1 && num <= 9) { sel = num - 1; renderHotbar(); }
-  }
-});
-window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-cv.addEventListener('mousedown', e => {
-  if (!srvId) return;
-  const wx = e.clientX + cam.x, wy = e.clientY + cam.y;
-  if (e.button === 2) { mineUnder(); return; }
-  useSlot(wx, wy);
-});
-cv.addEventListener('contextmenu', e => e.preventDefault());
-
-let cam = { x: 0, y: 0 }, lastT = performance.now();
 
 function step(dt) {
-  if (!srvId || !map.length) return;
-  dayMin = (dayMin + dt * 4) % (24 * 60);
+  if (!srvId) return;
 
-  if (fishing) {
-    if (fishing.stage === 'wait') {
-      fishing.timer -= dt;
-      const wEl = document.getElementById('f-wait');
-      if (wEl) wEl.textContent = Math.max(0, Math.ceil(fishing.timer));
-      if (fishing.timer <= 0) {
-        fishing.stage = 'qte';
-        fishing.winStart = 0.25 + Math.random() * 0.45;
-        openFishModal();
-      }
-    } else if (fishing.stage === 'qte') {
-      fishing.pos += fishing.spd * dt;
-      if (fishing.pos > 1 || fishing.pos < 0) { fishing.spd = -fishing.spd; fishing.pos = Math.max(0, Math.min(1, fishing.pos)); }
-      const zEl = document.getElementById('f-zone'), cEl = document.getElementById('f-cur');
-      if (zEl) { zEl.style.left = (fishing.winStart * 100) + '%'; zEl.style.width = (fishing.winWidth * 100) + '%'; }
-      if (cEl) cEl.style.left = (fishing.pos * 100) + '%';
-    }
-  }
-
-  let vx = 0, vy = 0;
-  if (keys['KeyW'] || keys['ArrowUp']) { vy -= 1; dir = 3; }
-  if (keys['KeyS'] || keys['ArrowDown']) { vy += 1; dir = 1; }
-  if (keys['KeyA'] || keys['ArrowLeft']) { vx -= 1; dir = 2; }
-  if (keys['KeyD'] || keys['ArrowRight']) { vx += 1; dir = 0; }
-  if (vx && vy) { vx *= 0.7071; vy *= 0.7071; }
-  const baseSpd = (inv.exoSuit || 0) > 0 ? 275 : 185;
-  const nx = Math.max(24, Math.min(COLS * TILE - 24, player.x + vx * baseSpd * dt));
-  const ny = Math.max(24, Math.min(ROWS * TILE - 24, player.y + vy * baseSpd * dt));
-  const nc = Math.floor(nx / TILE), nr = Math.floor(ny / TILE);
-  const nb = builds[nc + ',' + nr];
-  const blocked = (map[nr] && map[nr][nc] === 'water' && (!nb || nb.type !== 'bridge')) || (nb && (nb.type === 'wall' || (nb.type === 'codeGate' && !nb.open)));
-  if (!blocked) { player.x = nx; player.y = ny; }
-
-  food = Math.max(0, food - dt * 0.12);
-  if (food <= 0) hp = Math.max(0, hp - dt * 1.2);
-
-  if ((inv.shieldMk || 0) > 0 && shieldHp < 100 && (inv.battery || 0) > 0 && Math.random() < dt * 0.4) {
-    inv.battery--;
-    shieldHp = Math.min(100, shieldHp + 50);
-    addFloat(player.x, player.y - 30, '💠 Щит заряжен (+50)', '#38bdf8');
-  }
-
-  const prevHr = Math.floor((dayMin - dt * 4) / 60) % 24;
-  const hr = Math.floor(dayMin / 60) % 24;
-  if (prevHr === 23 && hr === 0) {
-    dayCount++;
+  const srvTime = getServerTimeState();
+  const prevDay = dayCount;
+  dayMin = srvTime.curDayMin;
+  dayCount = srvTime.curDayCount;
+  if (dayCount !== prevDay) {
     bloodMoon = (dayCount % 5 === 0);
     if (bloodMoon) addFloat(player.x, player.y - 44, '🩸 КРОВАВАЯ ЛУНА! Идёт Матка-жук!', '#ef4444');
   }
 
+  const hr = Math.floor(dayMin / 60) % 24;
+  food = Math.max(0, food - dt * 0.25);
+  if (food <= 0) hp = Math.max(0, hp - dt * 2.5);
+  if ((inv.shieldMk || 0) > 0 && shieldHp < 100) shieldHp = Math.min(100, shieldHp + dt * 4);
+
+  if (fishing) {
+    fishing.pos += fishing.dir * dt * 68;
+    if (fishing.pos >= 98) { fishing.pos = 98; fishing.dir = -1; }
+    if (fishing.pos <= 0) { fishing.pos = 0; fishing.dir = 1; }
+    const cur = document.getElementById('fish-cur');
+    if (cur) cur.style.left = fishing.pos + '%';
+  }
+
+  if (mining) {
+    const bx = mining.c * TILE + 24, by = mining.r * TILE + 24;
+    if (Math.hypot(bx - player.x, by - player.y) > 115) {
+      mining = null;
+    } else {
+      mining.prog += dt;
+      if (Math.random() < dt * 6) addSparks(bx, by, '#fde047', 2);
+      if (mining.prog >= mining.dur) {
+        const dropId = mining.item;
+        inv[dropId] = (inv[dropId] || 0) + 1;
+        addSparks(bx, by, '#4ade80', 12);
+        addFloat(bx, by - 12, '+1 ' + (ITEMS[dropId]?.ico || '') + ' ' + (ITEMS[dropId]?.name || ''), '#4ade80');
+        mining = null;
+        saveLocal(); updHUD(); renderHotbar();
+      }
+    }
+  }
+
+  let vx = 0, vy = 0;
+  if (keys['KeyA'] || keys['ArrowLeft']) { vx -= 1; dir = 2; }
+  if (keys['KeyD'] || keys['ArrowRight']) { vx += 1; dir = 0; }
+  if (keys['KeyW'] || keys['ArrowUp']) { vy -= 1; dir = 3; }
+  if (keys['KeyS'] || keys['ArrowDown']) { vy += 1; dir = 1; }
+  if (vx || vy) {
+    const l = Math.hypot(vx, vy);
+    const spd = (inv.exoSuit || 0) > 0 ? 275 : 195;
+    const nx = Math.max(24, Math.min(COLS * TILE - 24, player.x + (vx / l) * spd * dt));
+    const ny = Math.max(24, Math.min(ROWS * TILE - 24, player.y + (vy / l) * spd * dt));
+    const tc = Math.floor(nx / TILE), tr = Math.floor(ny / TILE);
+    const b = builds[tc + ',' + tr];
+    const blocked = (map[tr] && map[tr][tc] === 'water' && (!b || b.type !== 'bridge')) || (b && (b.type === 'wall' || (b.type === 'codeGate' && !b.open)));
+    if (!blocked) { player.x = nx; player.y = ny; }
+  }
+
+  pickupDrops(false);
+
   const night = hr >= 20 || hr < 6;
   if (night && Date.now() > peaceUntil) {
-    const maxBugs = bloodMoon ? 16 : 8;
-    if (bugs.length < maxBugs && Math.random() < dt * (bloodMoon ? 0.8 : 0.4)) {
+    const maxBugs = bloodMoon ? 6 : 3;
+    const spawnChance = bloodMoon ? 0.14 : 0.08;
+    if (bugs.length < maxBugs && Math.random() < dt * spawnChance) {
       const a = Math.random() * Math.PI * 2;
-      bugs.push({ x: player.x + Math.cos(a) * 440, y: player.y + Math.sin(a) * 440, hp: bloodMoon ? 90 : 60, maxHp: bloodMoon ? 90 : 60, atk: 0 });
+      bugs.push({
+        x: Math.max(40, Math.min(COLS * TILE - 40, player.x + Math.cos(a) * 620)),
+        y: Math.max(40, Math.min(ROWS * TILE - 40, player.y + Math.sin(a) * 620)),
+        hp: bloodMoon ? 80 : 50,
+        maxHp: bloodMoon ? 80 : 50,
+        atk: 0
+      });
     }
-    if (bloodMoon && !bugs.some(b => b.boss)) {
+    if (bloodMoon && !bloodMoonBossSpawned) {
+      bloodMoonBossSpawned = true;
       const a = Math.random() * Math.PI * 2;
-      bugs.push({ x: player.x + Math.cos(a) * 480, y: player.y + Math.sin(a) * 480, hp: 650, maxHp: 650, atk: 0, boss: true });
+      bugs.push({
+        x: Math.max(40, Math.min(COLS * TILE - 40, player.x + Math.cos(a) * 650)),
+        y: Math.max(40, Math.min(ROWS * TILE - 40, player.y + Math.sin(a) * 650)),
+        hp: 450,
+        maxHp: 450,
+        atk: 0,
+        boss: true
+      });
     }
   } else {
     bugs = [];
     bloodMoon = false;
+    bloodMoonBossSpawned = false;
   }
 
-  Object.values(builds).forEach(b => {
-    const hasPower = Object.values(builds).some(p => (p.type === 'windmill' || p.type === 'solar' || p.type === 'pole') && Math.hypot(p.c - b.c, p.r - b.r) <= 7);
-    b.powered = hasPower || ['furnace', 'infFurnace', 'farmPlot', 'kitchen', 'bridge', 'wall', 'sign'].includes(b.type);
-    if (!b.powered) return;
+  const allB = Object.values(builds);
+  const gens = allB.filter(b => b.type === 'windmill' || (b.type === 'solar' && !night) || b.type === 'pole');
+  allB.forEach(b => {
+    b.powered = gens.some(g => Math.hypot(g.c - b.c, g.r - b.r) <= 6);
+    const dVec = DIRS[b.dir || 0] ||;
+    const outX = (b.c + dVec[0]) * TILE + 24;
+    const outY = (b.r + dVec[1]) * TILE + 24;
 
-    if (b.type === 'farmPlot' && b.crop && b.grow < 100) b.grow = Math.min(100, b.grow + dt * 9);
-    if (b.type === 'drill' && Math.random() < dt * 0.45) {
-      const t = map[b.r] && map[b.r][b.c];
-      const mapOre = { ironOre: 'ironOre', copperOre: 'copperOre', coal: 'coal', wood: 'wood' };
-      if (t && mapOre[t]) drops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, id: mapOre[t], n: 1 });
+    if (b.type === 'drill' && b.powered) {
+      const t = map[b.r] ? map[b.r][b.c] : null;
+      if (t === 'ironOre' || t === 'copperOre' || t === 'coal') {
+        b.prog = (b.prog || 0) + dt * 0.45;
+        if (b.prog >= 1) { b.prog = 0; drops.push({ x: outX, y: outY, id: t, n: 1 }); }
+      }
     }
-    if (b.type === 'pumpjack' && map[b.r] && map[b.r][b.c] === 'oilSpot' && Math.random() < dt * 0.35) {
-      drops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, id: 'crudeOil', n: 1 });
+    if (b.type === 'pumpjack' && b.powered && map[b.r] && map[b.r][b.c] === 'oilSpot') {
+      b.prog = (b.prog || 0) + dt * 0.35;
+      if (b.prog >= 1) { b.prog = 0; drops.push({ x: outX, y: outY, id: 'crudeOil', n: 1 }); }
     }
-    if (b.type === 'pump' && map[b.r] && map[b.r][b.c] === 'water' && Math.random() < dt * 0.35) {
-      drops.push({ x: b.c * TILE + 24, y: b.r * TILE + 24, id: 'rawWater', n: 1 });
+    if (b.type === 'pump' && map[b.r] && map[b.r][b.c] === 'water') {
+      b.prog = (b.prog || 0) + dt * 0.5;
+      if (b.prog >= 1) { b.prog = 0; drops.push({ x: outX, y: outY, id: 'rawWater', n: 1 }); }
     }
-    if ((b.type === 'furnace' || b.type === 'infFurnace') && Math.random() < dt * 0.3) {
-      if ((inv.ironOre || 0) > 0) { inv.ironOre--; inv.ironPlate = (inv.ironPlate || 0) + 1; }
-      else if ((inv.copperOre || 0) > 0) { inv.copperOre--; inv.copperPlate = (inv.copperPlate || 0) + 1; }
+    if ((b.type === 'furnace' && b.powered) || b.type === 'infFurnace') {
+      const spd = b.type === 'infFurnace' ? 1.5 : 0.5;
+      b.prog = (b.prog || 0) + dt * spd;
+      if (b.prog >= 1) {
+        b.prog = 0;
+        if ((inv.ironOre || 0) > 0) { inv.ironOre--; drops.push({ x: outX, y: outY, id: 'ironPlate', n: 1 }); }
+        else if ((inv.copperOre || 0) > 0) { inv.copperOre--; drops.push({ x: outX, y: outY, id: 'copperPlate', n: 1 }); }
+      }
+    }
+    if (b.type === 'farmPlot' && b.crop === 'wheat') {
+      b.grow = Math.min(100, (b.grow || 0) + dt * 4);
     }
     if (b.type === 'belt') {
-      for (let i = drops.length - 1; i >= 0; i--) {
+      for (let i = 0; i < drops.length; i++) {
         const d = drops[i];
         if (Math.floor(d.x / TILE) === b.c && Math.floor(d.y / TILE) === b.r) {
-          d.x += DIRS[b.dir || 0][0] * 55 * dt;
-          d.y += DIRS[b.dir || 0][1] * 55 * dt;
+          d.x += dVec[0] * 55 * dt;
+          d.y += dVec[1] * 55 * dt;
         }
       }
     }
@@ -847,7 +980,7 @@ function step(dt) {
 
   bots.forEach(bot => {
     bot.cd = Math.max(0, (bot.cd || 0) - dt);
-    const nearCharger = Object.values(builds).some(b => b.type === 'charger' && Math.hypot(b.c * TILE + 24 - bot.x, b.r * TILE + 24 - bot.y) < 95);
+    const nearCharger = allB.some(b => b.type === 'charger' && Math.hypot(b.c * TILE + 24 - bot.x, b.r * TILE + 24 - bot.y) < 95);
     if (nearCharger) bot.energy = Math.min(100, bot.energy + dt * 25);
     else bot.energy = Math.max(0, bot.energy - dt * 1.4);
     if (bot.energy <= 0) return;
@@ -856,20 +989,26 @@ function step(dt) {
       const target = bugs[0];
       if (target) {
         const dx = target.x - bot.x, dy = target.y - bot.y, dist = Math.hypot(dx, dy) || 1;
-        bot.x += (dx / dist) * 140 * dt; bot.y += (dy / dist) * 140 * dt;
+        bot.x += (dx / dist) * 140 * dt;
+        bot.y += (dy / dist) * 140 * dt;
         if (dist < 190 && bot.cd <= 0 && (inv.ammo || 0) > 0) {
-          bot.cd = 0.7; inv.ammo--;
+          bot.cd = 0.7;
+          inv.ammo--;
           bullets.push({ x: bot.x, y: bot.y, vx: (dx / dist) * 520, vy: (dy / dist) * 520, life: 0.7 });
         }
       }
     } else if (bot.kind === 'lumberBot' && bot.cd <= 0) {
-      bot.cd = 3.5; inv.wood = (inv.wood || 0) + 1;
+      bot.cd = 3.5;
+      inv.wood = (inv.wood || 0) + 1;
     } else if (bot.kind === 'minerBot' && bot.cd <= 0) {
-      bot.cd = 3.2; inv.ironOre = (inv.ironOre || 0) + 1;
+      bot.cd = 3.2;
+      inv.ironOre = (inv.ironOre || 0) + 1;
     } else if (bot.kind === 'farmerBot' && bot.cd <= 0) {
-      bot.cd = 4.0; inv.wheat = (inv.wheat || 0) + 1;
+      bot.cd = 4.0;
+      inv.wheat = (inv.wheat || 0) + 1;
     } else if (bot.kind === 'repairBot' && bot.cd <= 0) {
-      bot.cd = 3.0; hp = Math.min(100, hp + 2);
+      bot.cd = 3.0;
+      hp = Math.min(100, hp + 2);
     }
   });
 
@@ -877,7 +1016,8 @@ function step(dt) {
     const bg = bugs[i];
     const dx = player.x - bg.x, dy = player.y - bg.y, dist = Math.hypot(dx, dy) || 1;
     const spd = bg.boss ? 58 : 78;
-    bg.x += (dx / dist) * spd * dt; bg.y += (dy / dist) * spd * dt;
+    bg.x += (dx / dist) * spd * dt;
+    bg.y += (dy / dist) * spd * dt;
     bg.atk = Math.max(0, bg.atk - dt);
     if (dist < 28 && bg.atk <= 0) {
       bg.atk = 1.1;
@@ -896,22 +1036,32 @@ function step(dt) {
     }
   }
 
+  if (hp <= 0) {
+    killPlayer(food <= 0 ? '💀 Вы погибли от голода!' : '💀 Вас загрызли жуки!');
+  }
+
   for (let i = bullets.length - 1; i >= 0; i--) {
     const bl = bullets[i];
-    bl.x += bl.vx * dt; bl.y += bl.vy * dt; bl.life -= dt;
+    bl.x += bl.vx * dt;
+    bl.y += bl.vy * dt;
+    bl.life -= dt;
     let hit = false;
     for (let j = bugs.length - 1; j >= 0; j--) {
       const bg = bugs[j];
       if (Math.hypot(bg.x - bl.x, bg.y - bl.y) < (bg.boss ? 30 : 18)) {
-        bg.hp -= 25; hit = true;
+        bg.hp -= 25;
+        hit = true;
         addSparks(bl.x, bl.y, '#fde047', 5);
         if (bg.hp <= 0) {
           addSparks(bg.x, bg.y, bg.boss ? '#c084fc' : '#4ade80', bg.boss ? 24 : 10);
           if (bg.boss) {
-            coins += 150; inv.emerald = (inv.emerald || 0) + 10; inv.infFurnace = (inv.infFurnace || 0) + 1;
+            coins += 150;
+            inv.emerald = (inv.emerald || 0) + 10;
+            inv.infFurnace = (inv.infFurnace || 0) + 1;
             addFloat(bg.x, bg.y - 30, '👑 БОСС ПОВЕРЖЕН! +150 🪙 +10 💚 +1 💠', '#fde047');
           } else {
-            coins += 10; inv.emerald = (inv.emerald || 0) + 1;
+            coins += 10;
+            inv.emerald = (inv.emerald || 0) + 1;
             addFloat(bg.x, bg.y - 24, '+10 🪙 +1 💚', '#4ade80');
           }
           bugs.splice(j, 1);
@@ -923,27 +1073,35 @@ function step(dt) {
   }
 
   for (let i = sparks.length - 1; i >= 0; i--) {
-    sparks[i].x += sparks[i].vx * dt; sparks[i].y += sparks[i].vy * dt; sparks[i].life -= dt;
+    sparks[i].x += sparks[i].vx * dt;
+    sparks[i].y += sparks[i].vy * dt;
+    sparks[i].life -= dt;
     if (sparks[i].life <= 0) sparks.splice(i, 1);
   }
   for (let i = floats.length - 1; i >= 0; i--) {
-    floats[i].y -= 24 * dt; floats[i].life -= dt;
+    floats[i].y -= 24 * dt;
+    floats[i].life -= dt;
     if (floats[i].life <= 0) floats.splice(i, 1);
   }
 
   cam.x = Math.max(0, Math.min(COLS * TILE - cv.width, player.x - cv.width / 2));
   cam.y = Math.max(0, Math.min(ROWS * TILE - cv.height, player.y - cv.height / 2));
+  aimAngle = Math.atan2((mouse.y + cam.y) - player.y, (mouse.x + cam.x) - player.x);
   updHUD();
 }
 
 function draw() {
-  cv.width = window.innerWidth; cv.height = window.innerHeight;
-  ctx.fillStyle = '#090d14'; ctx.fillRect(0, 0, cv.width, cv.height);
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+  ctx.fillStyle = '#090d14';
+  ctx.fillRect(0, 0, cv.width, cv.height);
   if (!map.length) return;
 
   const now = performance.now();
-  const c0 = Math.max(0, Math.floor(cam.x / TILE)), c1 = Math.min(COLS - 1, Math.ceil((cam.x + cv.width) / TILE));
-  const r0 = Math.max(0, Math.floor(cam.y / TILE)), r1 = Math.min(ROWS - 1, Math.ceil((cam.y + cv.height) / TILE));
+  const c0 = Math.max(0, Math.floor(cam.x / TILE));
+  const c1 = Math.min(COLS - 1, Math.ceil((cam.x + cv.width) / TILE));
+  const r0 = Math.max(0, Math.floor(cam.y / TILE));
+  const r1 = Math.min(ROWS - 1, Math.ceil((cam.y + cv.height) / TILE));
 
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
@@ -969,17 +1127,24 @@ function draw() {
       const cx = sx + 24, cy = sy + 24;
       if (t === 'ironOre' || t === 'copperOre' || t === 'coal') {
         const pal = t === 'ironOre' ? ['#94a3b8', '#cbd5e1'] : t === 'copperOre' ? ['#ea580c', '#fb923c'] : ['#1e293b', '#475569'];
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx + 2, cy + 4, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = pal[0]; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = pal[1]; ctx.beginPath(); ctx.arc(cx - 4, cy - 4, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(cx + 2, cy + 4, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal[0];
+        ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal[1];
+        ctx.beginPath(); ctx.arc(cx - 4, cy - 4, 7, 0, Math.PI * 2); ctx.fill();
       } else if (t === 'oilSpot') {
-        ctx.fillStyle = '#1e1b4b'; ctx.beginPath(); ctx.ellipse(cx, cy, 18, 13, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath(); ctx.ellipse(cx, cy, 18, 13, 0.2, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.5; ctx.stroke();
       } else if (t === 'wood') {
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx + 3, cy + 5, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(cx + 3, cy + 5, 17, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#78350f'; ctx.fillRect(cx - 3, cy + 4, 6, 12);
-        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(cx, cy - 2, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(cx - 4, cy - 6, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(cx, cy - 2, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(cx - 4, cy - 6, 10, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
@@ -1024,6 +1189,21 @@ function draw() {
     }
   });
 
+  if (mining) {
+    const mx = mining.c * TILE - cam.x;
+    const my = mining.r * TILE - cam.y;
+    const pct = Math.min(1, mining.prog / mining.dur);
+
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(mx + 2, my + 2, TILE - 4, TILE - 4);
+
+    ctx.fillStyle = 'rgba(9, 13, 20, 0.9)';
+    ctx.fillRect(mx + 4, my - 10, TILE - 8, 6);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(mx + 4, my - 10, (TILE - 8) * pct, 6);
+  }
+
   drops.forEach(d => {
     const dx = d.x - cam.x, dy = d.y - cam.y + Math.sin(now * 0.006 + d.x) * 2;
     ctx.fillStyle = 'rgba(15,23,42,0.75)'; ctx.beginPath(); ctx.arc(dx, dy, 10, 0, Math.PI * 2); ctx.fill();
@@ -1065,7 +1245,6 @@ function draw() {
   });
 
   const px = player.x - cam.x, py = player.y - cam.y;
-  const ang = ANGLES[dir] || 0;
   ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(px, py + 12, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
 
   if (shieldHp > 0) {
@@ -1075,13 +1254,37 @@ function draw() {
 
   ctx.save();
   ctx.translate(px, py);
-  ctx.rotate(ang);
+  ctx.rotate(aimAngle);
   ctx.fillStyle = '#334155'; ctx.fillRect(-12, -8, 6, 16);
   ctx.fillStyle = (inv.exoSuit || 0) > 0 ? '#a855f7' : '#2563eb';
   ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(2, 0, 9, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#94a3b8'; ctx.fillRect(8, 4, 14, 4);
   ctx.restore();
+
+  const pf = getMyFacPrefix();
+  ctx.font = 'bold 12px sans-serif';
+  if (pf.tag) {
+    const tagTxt = pf.tag + ' ';
+    const tagW = ctx.measureText(tagTxt).width;
+    const nickW = ctx.measureText(nick).width;
+    const startX = px - (tagW + nickW) / 2;
+
+    ctx.textAlign = 'left';
+    if (pf.col === '#090d14') {
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(startX - 3, py - 31, tagW, 14);
+    }
+    ctx.fillStyle = pf.col;
+    ctx.fillText(tagTxt, startX, py - 20);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(nick, startX + tagW, py - 20);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(nick, px, py - 20);
+  }
 
   sparks.forEach(sp => {
     ctx.fillStyle = sp.col; ctx.globalAlpha = Math.max(0, sp.life * 2.5);
@@ -1114,32 +1317,41 @@ function draw() {
 setInterval(async () => {
   if (!srvId) return;
   saveLocal();
-  await dbSet('/fac2_w_' + srvId, { builds, dayMin, dayCount });
-  await dbSet('/fac2_p_' + srvId + '_' + encodeURIComponent(nick), { inv, slots, coins, hp, food, shieldHp, bots, books });
-  const chatData = await dbGet('/fac2_chat_' + srvId);
-  if (chatData && typeof chatData === 'object') {
-    const entries = Object.values(chatData).slice(-12);
-    const box = document.getElementById('chat-msgs');
-    box.innerHTML = '';
-    entries.forEach(m => {
-      if (m && m.txt) {
-        const d = document.createElement('div');
-        d.innerHTML = '<b style="color:#38bdf8">' + (m.who || 'Игрок') + ':</b> ' + m.txt.replace(/</g, '&lt;');
-        box.appendChild(d);
-      }
-    });
-    box.scrollTop = box.scrollHeight;
-  }
-}, 5000);
+  await dbSet('/fac2_w_' + srvId, { builds });
+  await dbSet('/fac2_p_' + srvId + '_' + encodeURIComponent(nick), { inv, slots, hp, food, shieldHp, bots });
 
+  try {
+    const res = await fetch(SB_URL + '?player_id=like.fac2_chat_' + encodeURIComponent(srvId) + '_*&select=player_id,save_data', {
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        rows.sort((a, b) => a.player_id.localeCompare(b.player_id));
+        const box = document.getElementById('chat-msgs');
+        box.innerHTML = '';
+        rows.slice(-14).forEach(r => {
+          try {
+            const m = JSON.parse(r.save_data);
+            if (m && m.txt) addChat(m.who || 'Игрок', m.txt, m.prefix, m.prefixCol);
+          } catch (e) {}
+        });
+      }
+    }
+  } catch (e) {}
+}, 4000);
+
+loadServerList();
 renderHotbar();
 function loop(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000);
   lastT = t;
-  step(dt); draw();
+  step(dt);
+  draw();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
+<script src="titles.js"></script>
 </body>
 </html>
