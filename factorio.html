@@ -473,6 +473,8 @@ function rotDir() {
   dir = (dir + 1) % 4;
   const c = Math.floor((mouse.x + cam.x) / TILE), r = Math.floor((mouse.y + cam.y) / TILE);
   const b = builds[c + ',' + r];
+ 
+ 
   if (b) { b.dir = ((b.dir || 0) + 1) % 4; addFloat(c * TILE + 24, r * TILE, '🔄 ' + ARROWS[b.dir], '#38bdf8'); }
 }
 
@@ -738,8 +740,12 @@ cv.addEventListener('mousedown', e => {
     mineUnder(wx, wy);
     return;
   }
-  const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
+    const c = Math.floor(wx / TILE), r = Math.floor(wy / TILE);
   const b = builds[c + ',' + r];
+  if (b && (b.type === 'furnace' || b.type === 'infFurnace')) {
+    openFurnace(b);
+    return;
+  }
   if (b && b.type === 'codeGate') {
     if (b.open) { b.open = false; return; }
     const pin = prompt('Введите PIN-код ворот:');
@@ -747,6 +753,7 @@ cv.addEventListener('mousedown', e => {
     else addFloat(c * TILE + 24, r * TILE, '❌ Неверный код', '#ef4444');
     return;
   }
+
   if (b && b.type === 'farmPlot' && b.grow >= 100) {
     b.crop = null; b.grow = 0;
     inv.wheat = (inv.wheat || 0) + 2;
