@@ -458,6 +458,8 @@ async function loadFromCloud() {
     if (typeof userData.coins === 'number') localStorage.setItem('gc_coins', String(userData.coins));
     if (userData.records) localStorage.setItem('gc_records', JSON.stringify(userData.records));
     if (userData.titlesData) localStorage.setItem('gc_titles_' + targetNick, JSON.stringify(userData.titlesData));
+    if (userData.prefix) localStorage.setItem('gc_active_prefix', userData.prefix);
+    if (userData.prefixCol) localStorage.setItem('gc_active_prefix_col', userData.prefixCol);
     if (typeof userData.playtimeSec === 'number') localStorage.setItem('gc_playtime_' + targetNick, String(userData.playtimeSec));
 
     if (typeof getU === 'function' && typeof setU === 'function') {
