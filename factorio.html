@@ -318,21 +318,36 @@ function genMap(seedStr) {
   for (let i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
-  map = [];
-  for (let r = 0; r < ROWS; r++) {
-    const row = [];
-    for (let c = 0; c < COLS; c++) {
-      const v = rnd();
-      if (Math.hypot(c - COLS / 2, r - ROWS / 2) < 5) row.push('grass');
-      else if (v < 0.045) row.push('water');
-      else if (v < 0.085) row.push('ironOre');
-      else if (v < 0.12) row.push('copperOre');
-      else if (v < 0.15) row.push('coal');
-      else if (v < 0.165) row.push('oilSpot');
-      else if (v < 0.24) row.push('wood');
-      else row.push('grass');
+  map = Array.from({ length: ROWS }, () => Array(COLS).fill('grass'));
+
+  const paintBlob = (cx, cy, rad, tile, density) => {
+    for (let r = Math.max(1, Math.floor(cy - rad)); r <= Math.min(ROWS - 2, Math.ceil(cy + rad)); r++) {
+      for (let c = Math.max(1, Math.floor(cx - rad)); c <= Math.min(COLS - 2, Math.ceil(cx + rad)); c++) {
+        if (Math.hypot(c - COLS / 2, r - ROWS / 2) < 7) continue;
+        const d = Math.hypot(c - cx, r - cy);
+        if (d <= rad && rnd() < density) map[r][c] = tile;
+      }
     }
-    map.push(row);
+  };
+
+  for (let i = 0; i < 5; i++) {
+    paintBlob(6 + rnd() * (COLS - 12), 6 + rnd() * (ROWS - 12), 2.6 + rnd() * 1.8, 'water', 0.92);
+  }
+
+  const patches = [
+    { tile: 'ironOre',   count: 7, rad: 2.2, dens: 0.78 },
+    { tile: 'copperOre', count: 6, rad: 2.1, dens: 0.78 },
+    { tile: 'coal',      count: 6, rad: 2.0, dens: 0.78 },
+    { tile: 'oilSpot',   count: 4, rad: 1.3, dens: 0.85 }
+  ];
+  patches.forEach(p => {
+    for (let i = 0; i < p.count; i++) {
+      paintBlob(5 + rnd() * (COLS - 10), 5 + rnd() * (ROWS - 10), p.rad, p.tile, p.dens);
+    }
+  });
+
+  for (let i = 0; i < 10; i++) {
+    paintBlob(4 + rnd() * (COLS - 8), 4 + rnd() * (ROWS - 8), 2.4 + rnd() * 1.5, 'wood', 0.45);
   }
 }
 
