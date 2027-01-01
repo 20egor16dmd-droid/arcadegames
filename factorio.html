@@ -132,6 +132,16 @@
   </div>
 </div>
 
+<div class="modal" id="furn-modal" onclick="if(event.target===this)closeModals()">
+  <div class="box" style="max-width:420px;border-color:#f97316">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="color:#fb923c;font-size:18px">🔥 Плавильня</h2>
+      <button class="btn" onclick="closeModals()">✕</button>
+    </div>
+    <div id="furn-body" style="margin-top:12px"></div>
+  </div>
+</div>
+
 <canvas id="cv"></canvas>
 <script>
 const SB_URL = 'https://' + 'jmqoerglbesshsqhuqsg.supabase.co/rest/v1/saves';
